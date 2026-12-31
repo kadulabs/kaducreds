@@ -1,0 +1,67 @@
+# Requisitos
+
+La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los códigos, que no cambian ni se vuelven a usar.
+
+## El recorrido
+
+1. Una persona técnica prepara los datos de un título: sus microcredenciales, qué se aprende en ellas y cómo se evalúan.
+2. Con las notas de una promoción, `kaducreds` genera una credencial por cada microcredencial superada, y otra por el título completo.
+3. Las sella con el sello de la universidad.
+4. Cada estudiante recibe las suyas, en su cartera Europass o por otra vía.
+5. Quien recibe una la comprueba, y ve qué dice y quién la emitió.
+
+## Las etapas
+
+| Etapa | Qué permite | Estado |
+|---|---|---|
+| 1 | Validar, sellar y verificar credenciales ya escritas | Terminada |
+| 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | |
+| 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | |
+| 4 | Verlas y comprobarlas en una página web de la universidad | |
+
+## Etapa 1: validar, sellar y verificar
+
+| Requisito | Qué |
+|---|---|
+| RF-VAL-01 | Validar una credencial con las reglas de la Comisión Europea, sin conexión, y decir qué propiedad falla y dónde |
+| RF-SEL-01 | Sellar en el formato que usa Europass (JAdES), en los niveles B, T, LT y LTA |
+| RF-SEL-02 | Usar la clave donde esté: un fichero `.p12`, un token o HSM, o un prestador de firma remota |
+| RF-SEL-03 | No sellar lo que está mal: una credencial que no es válida, la de otra organización, o con un certificado revocado |
+| RF-SEL-04 | Sellar muchas credenciales de una vez, sin que una que falla impida las demás |
+| RF-SEL-05 | Probarlo todo sin certificado, con un sello que se crea solo y que no se puede confundir con uno real |
+| RF-VER-01 | Comprobar que nadie ha cambiado una credencial desde que se selló |
+| RF-VER-02 | Decir si el certificado es de confianza, con las listas europeas o con las autoridades que se elijan |
+| RF-VER-03 | Tener en cuenta cuándo se selló: un certificado que caduca o se revoca después no invalida lo que ya selló |
+| RF-VER-04 | Comprobar que quien la emite es quien la sella |
+| RF-VER-05 | Distinguir lo que está mal de lo que no se ha podido comprobar |
+| RF-VER-06 | Verificar sin conexión lo que lleve dentro todo lo necesario |
+| RF-VER-07 | Preguntar a quien la emitió si la ha anulado. **Pendiente** |
+| RF-USO-01 | Usarlo como comando y como librería, con los mismos resultados, y con respuestas que otro programa pueda leer |
+
+## Etapa 2: del título y las notas a la credencial
+
+| Requisito | Qué |
+|---|---|
+| RF-GEN-01 | Comprobar los datos de un título y sus notas, y decir qué está mal, en qué línea y cómo se corrige |
+| RF-GEN-02 | Calcular qué ha superado cada estudiante |
+| RF-GEN-03 | Generar una credencial por cada microcredencial superada y otra por el título, enlazadas entre sí |
+| RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
+| RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
+
+## Etapas 3 y 4
+
+| Requisito | Qué |
+|---|---|
+| RF-IMP-01 | Leer los datos de un título de un documento de Word con una plantilla conocida, y decir qué falta |
+| RF-ENT-01 | Dejar una credencial en la cartera Europass de un estudiante |
+| RF-VIS-01 | Una página web, con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica |
+
+## Lo que se exige siempre
+
+| Requisito | Qué |
+|---|---|
+| RNF-01 | Ninguna credencial, ni los datos de un estudiante, sale de la máquina donde se ejecuta, salvo al dejarla en su cartera |
+| RNF-02 | Para cualquier universidad: ninguna referencia a una concreta en el código |
+| RNF-03 | Los secretos no están nunca en un fichero de configuración, en un error ni en lo que se escribe |
+| RNF-04 | Lo que se sella lo acepta la librería oficial de la Comisión Europea, y lo que sella ella se acepta aquí. Se comprueba con cada cambio |
+| RNF-05 | Sólo bibliotecas con licencias compatibles con Apache 2.0 |
