@@ -12,7 +12,12 @@ El comando no hace nada que no haga la librería: lee ficheros, la llama y lo cu
 
 ```mermaid
 flowchart TB
-    CLI["cli: el comando"] --> SIGN["sign: sellar una credencial"]
+    CLI["cli: el comando"] --> ISSUE["issue: generar credenciales"]
+    CLI --> SIGN["sign: sellar una credencial"]
+    ISSUE --> PROGRAMME["programme: el título y las notas"]
+    ISSUE --> DIPLOMA["diploma: la imagen y el PDF"]
+    ISSUE --> ELM
+    PROGRAMME --> DATA["data: leer datos y decir qué está mal"]
     CLI --> VERIFY["verify: comprobarla"]
     SIGN --> ELM["elm: el modelo europeo"]
     VERIFY --> ELM
@@ -25,15 +30,43 @@ flowchart TB
 
 | Directorio | Qué hay |
 |---|---|
+| `packages/kaducreds/src/data` | Leer un fichero de datos y decir todo lo que está mal, con su línea |
+| `packages/kaducreds/src/programme` | Los datos de un título, las notas y qué ha superado cada estudiante |
+| `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
+| `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de la credencial, `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
 | `packages/kaducreds/src/elm` | Leer una credencial, validarla y saber quién dice que la emite |
 | `packages/kaducreds/src/seal` | El sello: `jades.ts` lo escribe y lo lee; `timestamp.ts` pide y comprueba sellos de tiempo, y `revocation.ts`, si un certificado está revocado |
 | `packages/kaducreds/src/keys` | Las claves. Todas son un `SealKey`, así que quien sella no sabe dónde está |
 | `packages/kaducreds/src/trust` | Las listas europeas y el camino de un certificado hasta alguien de confianza |
 | `packages/kaducreds/src/test-seal` | Una autoridad y sus servicios, para probar. También son el apoyo de las pruebas |
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
-| `packages/kaducreds/resources` | [Ficheros de otros](../../packages/kaducreds/resources/README.md): las reglas y los contextos europeos |
-| `examples` | Una credencial inventada |
+| `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
+| `examples` | Una universidad, un título y unas notas inventados, y una credencial suelta |
 | `tests/interop` | Las pruebas con programas de otros |
+
+## Generar
+
+El título se escribe en JSON y las notas, en CSV. Los formatos están en [la guía](../issue.md). Primero se comprueba todo, y sólo si no hay ningún error
+se genera algo.
+
+- **Los tipos, lo que se comprueba y el esquema para los editores son lo mismo**: `programme/schema.ts`. Si cambia, una prueba pide volver a
+  escribir `resources/programme.schema.json`.
+- **La línea de cada error la busca `data/json-lines.ts`**, porque ninguna biblioteca de las que se usan la da.
+- **Un error no lleva datos del estudiante**, sólo la línea.
+- **Las notas son enteros**, en centésimas, y los pesos suman 100: la media es exacta. Se redondea a una décima, y ésa es la que se compara.
+
+La credencial sigue el modelo europeo (ELM v3), y su forma está dibujada en `issue/build-credential.ts`. Tres cosas que no se ven en el modelo:
+
+- **Lo que es igual para todos tiene un identificador fijo**, que sale del NIF de la universidad y de los códigos. El logro de un estudiante
+  también: así es el mismo en la microcredencial de diciembre y en el título de julio.
+- **Un día empieza a las cero horas de donde está la universidad.** Con la hora de otro sitio, en la credencial sería el día anterior.
+- **Los conceptos europeos** (modalidad, nivel, áreas de estudio…) se citan por su dirección. Están en `resources/vocabularies.json`, que escribe
+  `node scripts/update_vocabularies.ts`.
+
+El diploma se dibuja leyendo la credencial, y no los datos: así no puede decir otra cosa. El mismo dibujo se guarda en PNG, dentro de la credencial, y
+en PDF. El PNG lleva una paleta de 256 colores y ocupa menos de la mitad.
+
+Para añadir un idioma hacen falta sus textos en `issue/words.ts` y `diploma/words.ts`, y los nombres de los conceptos.
 
 ## Validar
 
@@ -107,6 +140,8 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | Certificados y mensajes en ASN.1 | `@peculiar/x509`, `@peculiar/asn1-*`, `asn1js` y `reflect-metadata`, que necesita la primera |
 | JSON-LD y grafos | `jsonld`, `n3`, `rdfxml-streaming-parser` |
 | Las reglas SHACL | `rdf-validate-shacl` |
+| Los datos de un título y de la configuración | `typebox` |
+| Dibujar el diploma | `@napi-rs/canvas`, que lleva Skia dentro, el motor de dibujo de Chrome. Es un programa compilado para cada sistema, de unos 35 MB |
 | Un token o un HSM | `pkcs11js`, que sólo instala quien lo usa |
 | Criptografía y red | Node.js |
 | Desarrollo | TypeScript, Vitest, oxlint, Prettier, pnpm |

@@ -1,5 +1,7 @@
+import type { Mistake } from './data/mistakes.ts'
 import type { Problem } from './elm/validate.ts'
 import type { Pkcs11Problem } from './keys/pkcs11.ts'
+import { mistakeMessages } from './mistake-messages.ts'
 
 // All that people read, except the texts of the commands, that are in `cli/texts.ts`. In Spanish, as in all the project.
 
@@ -24,6 +26,18 @@ export function describeProblems(problems: readonly Problem[]): string {
   const shown = problems.slice(0, MOST_PROBLEMS).map(describeProblem)
   return listOf(more > 0 ? [...shown, `y ${more} más`] : shown)
 }
+
+export function describeMistake({ code, line, path, details }: Mistake): string {
+  const text = (mistakeMessages[code] as (details: unknown) => string)(details)
+  const place = [line && `línea ${line}`, path].filter(Boolean).join(', ')
+  return capitalize(place ? `${place}: ${text}` : text)
+}
+
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
+/** All of them: who corrects a file wants to do it once. */
+export const describeMistakes = (mistakes: readonly Mistake[]): string =>
+  listOf(mistakes.map(describeMistake))
 
 const PKCS11_PROBLEMS: Record<Pkcs11Problem, string> = {
   'pin-incorrect': 'el PIN no es correcto',
@@ -51,6 +65,14 @@ export const errorMessages = {
     `La credencial dice que la emite «${issuer}», y el sello es de «${seal}»${sealId ? ` (${sealId})` : ''}. No se ha sellado.`,
   'already-sealed': () => 'La credencial ya está sellada.',
   'not-sealed': () => 'La credencial no está sellada.',
+
+  // The data of a programme, and the grades
+  'programme-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
+    `Los datos del título no están bien:${describeMistakes(mistakes)}`,
+  'grades-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
+    `Las notas no están bien:${describeMistakes(mistakes)}`,
+  'issued-not-valid': ({ code, problems }: { code: string; problems: Problem[] }) =>
+    `La credencial de ${code} no cumple el modelo europeo. Es un fallo de Kadu Creds, y no de tus datos:${describeProblems(problems)}`,
 
   // The seal
   'seal-not-understood': ({ reason }: { reason: string }) => `El sello no se entiende (${reason}).`,
@@ -107,6 +129,13 @@ export const errorMessages = {
     `No se puede leer la configuración ${file}: ${reason}`,
   'config-option-unknown': ({ file, option }: { file: string; option: string }) =>
     `La opción «${option}» de ${file} no existe.`,
+  'config-wrong': ({ file, mistakes }: { file: string; mistakes: readonly Mistake[] }) =>
+    `La configuración ${file} no está bien:${describeMistakes(mistakes)}`,
+  'logo-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer el logotipo ${file}: ${reason}`,
+  'logo-not-an-image': ({ file }: { file: string }) => `El logotipo ${file} no es una imagen SVG ni PNG.`,
+  'logo-too-big': ({ file, most }: { file: string; most: number }) =>
+    `El logotipo ${file} ocupa más de ${most / 1000} kB.`,
   'level-unknown': ({ level, levels }: { level: unknown; levels: readonly string[] }) =>
     `El nivel «${String(level)}» no existe. Puede ser: ${levels.join(', ')}.`,
   'certificate-file-not-readable': ({ file, reason }: { file: string; reason: string }) =>

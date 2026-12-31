@@ -1,0 +1,94 @@
+// What is wrong in the data of a programme or in the grades, and how to correct it. In Spanish, as in all the project.
+
+const quoted = (items: readonly string[]): string => items.map((item) => `«${item}»`).join(', ')
+const shorten = (value: unknown): string => {
+  const text = JSON.stringify(value) ?? 'nada'
+  return text.length > 60 ? `${text.slice(0, 57)}…` : text
+}
+const orSimilar = (similar: string | undefined): string => (similar ? ` ¿Querías decir «${similar}»?` : '')
+const JSON_HINTS = {
+  'extra-comma': 'sobra una coma, o falta un valor',
+  'missing-comma': 'falta una coma al final',
+  quotes: 'los nombres y los textos van entre comillas dobles',
+  colon: 'entre el nombre de un campo y su valor van dos puntos',
+  'broken-text':
+    'unas comillas no se cierran, o hay un salto de línea dentro de un texto, que se escribe \\n',
+  unfinished: 'el fichero se acaba antes de tiempo, y falta cerrar alguna llave o algún corchete',
+  'more-than-one': 'sobra algo después del final',
+}
+export type JsonHint = keyof typeof JSON_HINTS
+
+export const mistakeMessages = {
+  // The file of the programme
+  'json-wrong': ({ hint, near }: { hint: JsonHint; near: string }) =>
+    `no es JSON correcto: ${JSON_HINTS[hint]}${near ? ` («${near}»)` : ''}.`,
+  'field-missing': ({ name, help }: { name: string; help: string | undefined }) =>
+    `falta «${name}»${help ? `: ${help}` : ''}.`,
+  'field-unknown': ({ name, similar }: { name: string; similar: string | undefined }) =>
+    `el campo «${name}» no existe.${orSimilar(similar)}`,
+  'field-repeated': () => 'el campo está dos veces.',
+  'value-wrong': ({ value, help }: { value: unknown; help: string | undefined }) =>
+    `${shorten(value)} no vale.${help ? ` Lo que va aquí: ${help}.` : ''}`,
+  'text-wrong': ({ value }: { value: unknown }) =>
+    `${shorten(value)} no vale. Tiene que ser un texto, o uno por idioma: { "es": "…", "en": "…" }.`,
+  'code-repeated': ({ value }: { value: string }) => `el código «${value}» ya está en otro sitio.`,
+  'column-reserved': ({ value }: { value: string }) =>
+    `«${value}» es el nombre de otra columna de las notas. Elige otro código.`,
+  'outcome-unknown': ({ value, codes }: { value: string; codes: readonly string[] }) =>
+    `«${value}» no está en los resultados de aprendizaje del título, que son ${quoted(codes)}.`,
+  'concept-unknown': ({ value, list }: { value: string; list: 'isced-f' | 'language' | 'country' }) =>
+    ({
+      'isced-f': `«${value}» no es un código de área de estudio (ISCED-F 2013). Están en http://data.europa.eu/snb/isced-f/25831c2.`,
+      language: `el idioma «${value}» no se conoce. Se escribe con dos letras, como «es», «en» o «ca».`,
+      country: `el país «${value}» no se conoce. Se escribe con dos letras, como «ES» o «PT». Se admiten los del Espacio Económico Europeo.`,
+    })[list],
+  'time-zone-unknown': ({ value }: { value: string }) =>
+    `la zona horaria «${value}» no existe. Son como «Europe/Madrid».`,
+  'weight-missing': ({ code }: { code: string }) =>
+    `«${code}» no tiene peso («weight»), y con la escala "0-10" hace falta.`,
+  'weights-sum': ({ sum }: { sum: number }) => `los pesos suman ${sum}, y tienen que sumar 100.`,
+  'not-with-pass-fail': ({ name }: { name: string }) =>
+    `«${name}» no tiene sentido con la escala "pass-fail". Quítalo, o cambia la escala.`,
+  'credits-sum': ({ total, sum }: { total: number; sum: number }) =>
+    `el título dice ${total} ECTS, y sus partes suman ${sum}.`,
+  'translation-missing': ({ language }: { language: string }) =>
+    `falta la traducción («${language}»). Si un texto del título está traducido, tienen que estarlo todos.`,
+
+  // The file with the grades. Without the data of the student: the line is enough to find them.
+  'not-utf8': () =>
+    'el fichero no está en UTF-8, y los acentos saldrían mal. En Excel, guárdalo como «CSV UTF-8 (delimitado por comas)».',
+  'grades-empty': () => 'no hay ninguna fila.',
+  'quote-open': () => 'hay unas comillas que se abren y no se cierran.',
+  'column-missing': ({ name, units }: { name: string; units: readonly string[] | undefined }) =>
+    `falta la columna «${name}»${units ? `, que hace falta para ${units.join(', ')}` : ''}.`,
+  'column-unknown': ({ name, similar }: { name: string; similar: string | undefined }) =>
+    `la columna «${name}» no se conoce.${orSimilar(similar)}`,
+  'column-repeated': ({ name }: { name: string }) => `la columna «${name}» está dos veces.`,
+  'cells-count': ({ cells, columns }: { cells: number; columns: number }) =>
+    `tiene ${cells} celdas, y la cabecera, ${columns}. Si un texto lleva el separador dentro, va entre comillas.`,
+  'cell-empty': ({ name }: { name: string }) => `falta «${name}».`,
+  'id-wrong': () =>
+    '«id» da nombre a los ficheros, y sólo puede tener letras sin acentos, cifras, puntos y guiones.',
+  'email-wrong': () => '«email» no es una dirección de correo.',
+  'date-wrong': ({ value }: { value: string }) =>
+    `«${value}» no es una fecha. Se escribe con el año delante, como 2026-01-20.`,
+  'date-before-start': ({ unit, start }: { unit: string; start: string }) =>
+    `la fecha es anterior al comienzo de ${unit}, que es ${start}.`,
+  'date-in-future': () => 'la fecha aún no ha llegado, y la credencial no valdría hasta entonces.',
+  'yes-or-no': ({ name, value }: { name: string; value: string }) =>
+    `«${name}» tiene que ser SÍ o NO, y es «${value}».`,
+  'unit-unknown': ({ value, codes }: { value: string; codes: readonly string[] }) =>
+    `el título no tiene ninguna parte «${value}». Tiene ${quoted(codes)}.`,
+  'row-repeated': ({ unit, line }: { unit: string; line: number }) =>
+    `las notas de este estudiante en ${unit} ya están en la línea ${line}.`,
+  'student-differs': ({ name, line }: { name: string; line: number }) =>
+    `«${name}» no es igual que en la línea ${line}, que es del mismo estudiante.`,
+  'mark-missing': ({ name }: { name: string }) =>
+    `falta la nota de «${name}». Si no se presentó, no pongas la fila.`,
+  'mark-wrong': ({ name, value }: { name: string; value: string }) =>
+    `la nota de «${name}» es «${value}», y tiene que ser un número de 0 a 10, con dos decimales como mucho.`,
+  'pass-or-fail': ({ name, value }: { name: string; value: string }) =>
+    `«${name}» tiene que ser APTO o NO APTO, y es «${value}».`,
+  'cell-not-used': ({ name, unit }: { name: string; unit: string }) =>
+    `«${name}» no se evalúa en ${unit}. Deja la celda vacía.`,
+} as const

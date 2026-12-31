@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { readJson } from './data/read-json.ts'
 import { KaducredsError, reasonOf } from './errors.ts'
+import { ConfigSchema, type InstitutionConfig, reviewInstitution } from './institution.ts'
 import { type KeyConfig, keyTypes } from './keys/index.ts'
 import { type Level, levels } from './seal/jades.ts'
 
@@ -11,6 +13,7 @@ export interface Config {
     level?: Level
     timestampUrl?: string
   }
+  institution?: InstitutionConfig
   trust?: {
     /** Files with the certificates in which who verifies trusts, besides the European lists. */
     roots?: string[]
@@ -20,7 +23,7 @@ export interface Config {
 }
 
 const KNOWN: Record<string, readonly string[]> = {
-  '': ['seal', 'trust'],
+  '': ['institution', 'seal', 'trust'],
   seal: ['key', 'level', 'timestampUrl'],
   trust: ['roots', 'europeanLists'],
 }
@@ -28,9 +31,11 @@ const KNOWN: Record<string, readonly string[]> = {
 const PATHS = ['file', 'key', 'certificate', 'directory'] as const
 
 export async function readConfig(file: string): Promise<Config> {
+  let text: string
   let config: Config
   try {
-    config = JSON.parse(await readFile(file, 'utf8')) as Config
+    text = await readFile(file, 'utf8')
+    config = JSON.parse(text) as Config
   } catch (error) {
     throw new KaducredsError('config-not-readable', { file, reason: reasonOf(error) })
   }
@@ -44,7 +49,9 @@ export async function readConfig(file: string): Promise<Config> {
         option: [section, unknown].filter(Boolean).join('.'),
       })
   }
-  const { seal, trust } = config
+  const { mistakes } = readJson(text, ConfigSchema, reviewInstitution)
+  if (mistakes.length > 0) throw new KaducredsError('config-wrong', { file, mistakes })
+  const { institution, seal, trust } = config
   if (seal) {
     if (!keyTypes.includes(seal.key?.type))
       throw new KaducredsError('key-type-unknown', { type: seal.key?.type, types: keyTypes })
@@ -55,6 +62,9 @@ export async function readConfig(file: string): Promise<Config> {
   const key: Record<string, unknown> = { ...seal?.key }
   for (const name of PATHS) if (typeof key[name] === 'string') key[name] = absolute(key[name])
   return {
+    ...(institution && {
+      institution: { ...institution, ...(institution.logo && { logo: absolute(institution.logo) }) },
+    }),
     ...(seal && { seal: { ...seal, key: key as unknown as KeyConfig } }),
     ...(trust && { trust: { ...trust, roots: (trust.roots ?? []).map(absolute) } }),
   }

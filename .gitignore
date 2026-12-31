@@ -25,3 +25,4 @@ __pycache__/
 
 # The results of the examples
 *.sealed.jsonld
+/credentials/

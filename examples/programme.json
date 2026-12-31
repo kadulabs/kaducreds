@@ -1,0 +1,264 @@
+{
+  "$schema": "../packages/kaducreds/resources/programme.schema.json",
+  "language": "es",
+  "code": "COM",
+  "kind": { "es": "Título de experto", "en": "Expert diploma" },
+  "title": { "es": "Comunicación de la ciencia", "en": "Science Communication" },
+  "description": {
+    "es": "Contar la ciencia a cualquier persona: en una sala, por escrito y en vídeo.",
+    "en": "Telling science to anyone: in a room, in writing and on video."
+  },
+  "graduateProfile": {
+    "es": "Prepara para comunicar resultados de investigación en universidades, museos, medios y administraciones.",
+    "en": "It prepares for communicating research results in universities, museums, media and public administrations."
+  },
+  "organiser": { "es": "Unidad de Cultura Científica", "en": "Science Outreach Unit" },
+  "website": "https://example.org/comunicacion-de-la-ciencia",
+  "ects": 12,
+  "eqfLevel": 6,
+  "fieldsOfStudy": ["0321"],
+  "mode": "hybrid",
+  "learningSetting": "formal",
+  "teachingLanguages": ["es"],
+  "start": "2025-10-06",
+  "entryRequirements": {
+    "es": "Tener un título de grado o equivalente, de cualquier área.",
+    "en": "A bachelor's degree or equivalent, in any field."
+  },
+  "entryMustBeProven": true,
+  "occupations": [
+    {
+      "uri": "http://data.europa.eu/esco/occupation/a47f82d3-4cf7-4abf-bb36-2c8cbad28234",
+      "label": { "es": "periodista", "en": "journalist" }
+    }
+  ],
+  "learningOutcomes": [
+    {
+      "code": "CON 1",
+      "kind": "knowledge",
+      "text": {
+        "es": "Explicar cómo se forma la opinión de una persona sobre un tema científico.",
+        "en": "Explain how people form their opinions on a scientific topic."
+      }
+    },
+    {
+      "code": "CON 2",
+      "kind": "knowledge",
+      "text": {
+        "es": "Distinguir qué se puede publicar de lo que han hecho otros, y con qué licencia.",
+        "en": "Tell what can be published of other people's work, and under which licence."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/e2103a1d-4a84-47a9-b4f7-774787573449",
+          "label": { "es": "legislación en materia de derechos de autor", "en": "copyright legislation" }
+        }
+      ]
+    },
+    {
+      "code": "HAB 1",
+      "kind": "skill",
+      "text": {
+        "es": "Preparar y dar una charla de diez minutos que se entienda sin conocimientos previos.",
+        "en": "Prepare and give a ten-minute talk that can be followed without prior knowledge."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/fd446407-b08e-49da-b8e3-7e7c79618c3f",
+          "label": { "es": "realizar presentaciones en público", "en": "conduct public presentations" }
+        },
+        {
+          "uri": "http://data.europa.eu/esco/skill/abe138ec-e084-47c7-abe3-e7f371f05eae",
+          "label": { "es": "interactuar con un público", "en": "interact with an audience" }
+        }
+      ]
+    },
+    {
+      "code": "HAB 2",
+      "kind": "skill",
+      "text": {
+        "es": "Escribir un artículo de divulgación a partir de un trabajo de investigación.",
+        "en": "Write an outreach article based on a research paper."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/c8c8f437-21dc-474a-aea6-f0a9946aef05",
+          "label": { "es": "reescribir artículos", "en": "rewrite articles" }
+        }
+      ]
+    },
+    {
+      "code": "HAB 3",
+      "kind": "skill",
+      "text": {
+        "es": "Escribir el guion de un vídeo corto, grabarlo y montarlo.",
+        "en": "Script, record and edit a short video."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/5ce80f97-b385-4a41-9339-a6593d0709c1",
+          "label": { "es": "editar vídeos", "en": "perform video editing" }
+        }
+      ]
+    },
+    {
+      "code": "COM 1",
+      "kind": "competence",
+      "text": {
+        "es": "Elegir el mensaje, el medio y el tono según a quién se quiere llegar.",
+        "en": "Choose the message, the medium and the tone depending on the audience."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/254235cd-d928-49d1-ae51-b7c909404fe1",
+          "label": {
+            "es": "adaptar el estilo de la comunicación al destinatario",
+            "en": "adapt communication style according to recipient"
+          }
+        }
+      ]
+    },
+    {
+      "code": "COM 2",
+      "kind": "competence",
+      "text": {
+        "es": "Comprobar un dato antes de contarlo, y decir lo que no se sabe.",
+        "en": "Check a fact before telling it, and say what is not known."
+      },
+      "esco": [
+        {
+          "uri": "http://data.europa.eu/esco/skill/7dd94ad3-13d6-43fe-8b94-51fcbf67ced9",
+          "label": { "es": "evaluar la información", "en": "evaluate information" }
+        }
+      ]
+    }
+  ],
+  "microcredentials": [
+    {
+      "code": "COM-1",
+      "title": { "es": "Comunicar la ciencia en público", "en": "Communicating Science in Public" },
+      "description": {
+        "es": "Preparar y dar una charla de divulgación para personas que no son especialistas.",
+        "en": "Preparing and giving an outreach talk for people who are not specialists."
+      },
+      "ects": 3,
+      "hours": 75,
+      "weeks": 8,
+      "standalone": true,
+      "subjects": [
+        { "title": { "es": "El público y el mensaje", "en": "The audience and the message" }, "ects": 1 },
+        { "title": { "es": "La charla", "en": "The talk" }, "ects": 2 }
+      ],
+      "learningOutcomes": ["CON 1", "HAB 1", "COM 1"],
+      "assessment": {
+        "description": {
+          "es": "Se evalúa la charla y cómo se ha preparado.",
+          "en": "The talk is assessed, and so is its preparation."
+        },
+        "scale": "0-10",
+        "minimum": 5,
+        "supervised": true,
+        "identityVerified": true,
+        "parts": [
+          {
+            "code": "SE 1",
+            "title": { "es": "Plan de la charla", "en": "Plan of the talk" },
+            "weight": 40
+          },
+          {
+            "code": "SE 2",
+            "title": { "es": "Charla ante un tribunal", "en": "Talk before a panel" },
+            "weight": 60
+          }
+        ],
+        "requirements": [
+          {
+            "code": "ASISTENCIA",
+            "title": { "es": "Asistir al 80 % de los talleres", "en": "Attending 80% of the workshops" }
+          }
+        ]
+      }
+    },
+    {
+      "code": "COM-2",
+      "title": { "es": "Escribir para quien no es especialista", "en": "Writing for Non-specialists" },
+      "description": {
+        "es": "Convertir un trabajo de investigación en un texto que cualquiera quiera leer.",
+        "en": "Turning a research paper into a text that anyone would want to read."
+      },
+      "ects": 3,
+      "hours": 75,
+      "weeks": 8,
+      "start": "2025-12-15",
+      "standalone": true,
+      "learningOutcomes": ["CON 2", "HAB 2", "COM 2"],
+      "assessment": {
+        "scale": "0-10",
+        "supervised": false,
+        "identityVerified": true,
+        "parts": [
+          {
+            "code": "SE 1",
+            "title": {
+              "es": "Titular y resumen de tres noticias",
+              "en": "Headline and summary of three news items"
+            },
+            "weight": 30
+          },
+          {
+            "code": "SE 2",
+            "title": { "es": "Artículo de divulgación", "en": "Outreach article" },
+            "weight": 70
+          }
+        ]
+      }
+    },
+    {
+      "code": "COM-3",
+      "title": { "es": "Ciencia en vídeo y en redes", "en": "Science on Video and Social Media" },
+      "description": {
+        "es": "Contar un resultado en menos de dos minutos, sin perder el rigor.",
+        "en": "Telling a result in less than two minutes, without losing rigour."
+      },
+      "ects": 3,
+      "hours": 75,
+      "weeks": 8,
+      "start": "2026-02-16",
+      "standalone": true,
+      "learningOutcomes": ["CON 2", "HAB 3", "COM 1"],
+      "assessment": {
+        "scale": "pass-fail",
+        "supervised": false,
+        "identityVerified": false,
+        "parts": [
+          {
+            "code": "SE 1",
+            "title": { "es": "Vídeo de menos de dos minutos", "en": "Video of less than two minutes" }
+          }
+        ]
+      }
+    }
+  ],
+  "finalProject": {
+    "code": "PROYECTO",
+    "title": { "es": "Proyecto final", "en": "Final Project" },
+    "description": {
+      "es": "Una campaña sobre un resultado de investigación real, de principio a fin.",
+      "en": "A campaign on a real research result, from beginning to end."
+    },
+    "ects": 3,
+    "hours": 75,
+    "start": "2026-04-13",
+    "learningOutcomes": ["HAB 1", "HAB 2", "COM 1", "COM 2"],
+    "assessment": {
+      "scale": "0-10",
+      "minimum": 5,
+      "supervised": true,
+      "identityVerified": true,
+      "parts": [
+        { "code": "SE 1", "title": { "es": "Memoria", "en": "Report" }, "weight": 50 },
+        { "code": "SE 2", "title": { "es": "Defensa", "en": "Defence" }, "weight": 50 }
+      ]
+    }
+  }
+}

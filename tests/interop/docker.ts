@@ -16,15 +16,18 @@ export interface RunOptions {
   /** What it can read, and nothing else. */
   directory: string
   environment?: Record<string, string>
+  /** Instead of the one of the image. */
+  entrypoint?: string
 }
 
 /** Run it and get what it writes. It shares the network of the machine, to reach the services of the test seal. */
 export async function runImage(
   image: string,
   args: readonly string[],
-  { directory, environment = {} }: RunOptions,
+  { directory, environment = {}, entrypoint }: RunOptions,
 ): Promise<string> {
   const options = ['--rm', '--network', 'host', '--volume', `${directory}:/work:ro`, '--workdir', '/work']
+  if (entrypoint) options.push('--entrypoint', entrypoint)
   const variables = Object.entries(environment).flatMap(([name, value]) => ['--env', `${name}=${value}`])
   const { stdout } = await run('docker', ['run', ...options, ...variables, image, ...args], {
     maxBuffer: 64 * 1024 * 1024,

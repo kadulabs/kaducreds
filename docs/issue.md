@@ -1,0 +1,156 @@
+# Generar credenciales
+
+Para quien va a emitir los títulos o las microcredenciales de una universidad. Con los datos de un título y las notas de una promoción,
+`kaducreds` prepara una credencial por cada microcredencial superada y otra por el título completo, con su diploma. Después sólo queda
+[sellarlas](seal.md).
+
+Hacen falta tres ficheros:
+
+| Fichero | Quién lo prepara | Cada cuánto |
+|---|---|---|
+| [`kaducreds.json`](#la-universidad): qué universidad es | Quien instala el programa | Una vez |
+| [El título](#el-título), en JSON | Quien lo gestiona, con ayuda técnica | Una vez, y al cambiar algo |
+| [Las notas](#las-notas), en CSV | La secretaría, con lo que diga el acta | Con cada acta |
+
+Los tres están en [`examples`](../examples), con una universidad, un título y unas personas inventados. Para probarlo con ellos, desde una copia
+del repositorio:
+
+```bash
+pnpm kaducreds check examples/programme.json examples/grades.csv
+pnpm kaducreds issue examples/programme.json examples/grades.csv --config examples/kaducreds.json
+```
+
+## La universidad
+
+```json
+{
+  "institution": {
+    "name": "Universidad de Ejemplo",
+    "taxId": "Q0000000J",
+    "country": "ES",
+    "address": "Plaza Mayor, 1, 28000 Madrid",
+    "website": "https://example.org",
+    "color": "#7b1e3a",
+    "logo": "logo.svg"
+  }
+}
+```
+
+| Opción | |
+|---|---|
+| `name` | El nombre oficial |
+| `taxId` | El NIF. **Tiene que ser el del certificado del sello**: si no, `sign` no sella |
+| `country`, `address`, `website` | El país, con dos letras, la dirección postal y la página web |
+| `color` | Su color, con `#` y seis cifras o letras de la A a la F. Si no se dice, un azul |
+| `logo` | Un fichero SVG o PNG, de hasta 500 kB, junto a la configuración. Si es apaisado (al menos dos veces y media más ancho que alto), se entiende que lleva el nombre dentro; si no, el nombre se escribe al lado |
+| `logoForDark` | `true` si el logotipo está hecho para un fondo oscuro |
+| `quality` | El sistema interno de garantía de calidad: `name`, y su página en `website` |
+| `timeZone` | La zona horaria. Si no se dice, `Europe/Madrid` |
+
+El nombre, el color y el logotipo se llaman igual que en Kadu Forms, y sirven los mismos.
+
+## El título
+
+Lo más fácil es copiar [el ejemplo](../examples/programme.json) y cambiarlo. Un editor como Visual Studio Code explica cada campo y marca los
+errores si la primera línea dice dónde está [el esquema](../packages/kaducreds/resources/programme.schema.json), como en el ejemplo.
+
+Un título tiene:
+
+- **Lo general**: nombre, créditos, nivel europeo (`eqfLevel`: el grado es 6 y el máster, 7), área de estudio
+  ([ISCED-F](http://data.europa.eu/snb/isced-f/25831c2)), modalidad, idioma y requisitos de acceso.
+- **Los resultados de aprendizaje** (`learningOutcomes`), cada uno con un código. Se pueden relacionar con las capacidades de
+  [ESCO](https://esco.ec.europa.eu/es), que es lo que entienden los servicios de empleo europeos.
+- **Las microcredenciales** (`microcredentials`), y un proyecto final si lo hay (`finalProject`). El proyecto cuenta para el título y no tiene
+  credencial propia.
+
+Cada parte dice qué resultados de aprendizaje consigue y cómo se evalúa (`assessment`):
+
+| `scale` | Cómo se califica |
+|---|---|
+| `0-10` | Con un número. Cada prueba tiene su peso, y entre todas suman 100. Se supera con un 5, o con lo que diga `minimum` |
+| `pass-fail` | Apto o no apto. Se supera con todas las pruebas aptas |
+
+Con las dos puede haber además `requirements`: lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases.
+
+### En varios idiomas
+
+Un texto va tal cual, en el idioma principal (`language`), o en los dos que se admiten hoy, castellano e inglés:
+
+```json
+"title": { "es": "Comunicación de la ciencia", "en": "Science Communication" }
+```
+
+Si un texto está traducido, tienen que estarlo todos. La credencial y el diploma salen en los dos idiomas.
+
+## Las notas
+
+Un fichero con una fila por estudiante y parte del título. Se puede preparar en una hoja de cálculo y guardarlo como **CSV UTF-8**:
+
+| id | givenName | familyName | email | unit | SE 1 | SE 2 | ASISTENCIA | date | entryProven |
+|---|---|---|---|---|---|---|---|---|---|
+| 0001 | Marcos | Ejemplo Ejemplo | `marcos@example.org` | COM-1 | 7,75 | 9 | SÍ | 2025-12-04 | |
+| 0002 | Inés | Muestra Ejemplo | `ines@example.org` | COM-3 | APTO | | | 2026-04-09 | SÍ |
+
+- **`id`** identifica al estudiante en la universidad, como el número de expediente. Va dentro de la credencial y en el nombre de los ficheros,
+  así que mejor que no sea el DNI.
+- **`email`** hace falta para dejar la credencial en su cartera Europass. Es opcional.
+- **`unit`** es el código de la microcredencial o del proyecto.
+- **Las notas** van en columnas con el código de cada prueba o requisito. Una que no es de esa parte se deja vacía.
+- **`date`** es la fecha del acta, y desde ella vale la credencial. No puede ser posterior a hoy.
+- **`entryProven`** sólo cuenta si el título dice `entryMustBeProven`: es `SÍ` cuando consta que cumple los requisitos de acceso. Basta con una
+  fila.
+
+Quien no se presentó no lleva fila. Las líneas que empiezan por `#` no cuentan.
+
+La nota final es la media según los pesos, redondeada a una décima, y **es la redondeada la que se compara con la mínima**: un 4,95 es un 5,0.
+
+## Comprobar
+
+```bash
+kaducreds check titulo.json              # sólo el título
+kaducreds check titulo.json notas.csv    # y qué ha superado cada estudiante
+```
+
+No escribe nada. Dice todo lo que está mal, con su línea:
+
+```text
+✘ notas.csv: hay 2 errores
+  - Línea 3: falta la nota de «SE 1». Si no se presentó, no pongas la fila.
+  - Línea 8: «01/07/2026» no es una fecha. Se escribe con el año delante, como 2026-01-20.
+```
+
+Los errores no llevan el nombre de nadie: el número de línea basta para encontrarlo.
+
+## Generar
+
+```bash
+kaducreds issue titulo.json notas.csv --output credenciales
+kaducreds sign credenciales/*.jsonld
+```
+
+De cada credencial salen dos ficheros, con el identificador del estudiante y el código de lo que ha superado:
+
+| Fichero | Qué es |
+|---|---|
+| `0002-COM-1.jsonld` | La credencial, con el diploma dentro. **Es lo que hay que sellar**: sin sello no demuestra nada |
+| `0002-COM-1.pdf` | El diploma, para imprimirlo o enseñarlo. Es una copia: no va firmado, y lo dice |
+
+Si alguno ya existe, no se escribe ninguno.
+
+> [!IMPORTANT]
+> Una credencial sellada no se puede retirar todavía. Mira un par de diplomas antes de sellar toda una promoción.
+
+Una persona puede tener la credencial de una microcredencial en diciembre y la del título en julio: las dos dicen que es el mismo logro.
+
+> [!WARNING]
+> Los ficheros tienen el nombre, el correo y las notas de los estudiantes. No los dejes en una carpeta compartida ni en un repositorio.
+
+## Lo que no hace
+
+- Una microcredencial suelta, que no es parte de ningún título.
+- Otras escalas, como la de A a F, ni mención o matrícula de honor.
+- Otros idiomas que no sean castellano e inglés.
+- El diploma tiene letras latinas. Un nombre en cirílico o en griego sale con las fuentes del ordenador, si las tiene: hay que mirarlo antes de
+  sellar.
+
+Si hace falta algo de esto, la credencial también se puede escribir de otra forma y [sellarla](seal.md) con lo mismo.

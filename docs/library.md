@@ -24,6 +24,31 @@ const { result, checks } = await verifyCredential(await readFile('diploma.sealed
 console.log(result, checks.seal.code) // 'verified' 'sealed'
 ```
 
+## Generar
+
+```ts
+import { issueCredentials, openInstitution, readConfig, readGrades, readProgramme } from 'kaducreds'
+
+const programme = readProgramme(await readFile('titulo.json'))
+const records = readGrades(await readFile('notas.csv'), programme) // qué ha superado cada estudiante
+const { institution } = await readConfig('kaducreds.json')
+
+for await (const { student, code, credential, pdf } of issueCredentials({
+  institution: await openInstitution(institution!),
+  programme,
+  records,
+})) {
+  await writeFile(`${student.id}-${code}.pdf`, pdf)
+  await writeFile(`${student.id}-${code}.jsonld`, JSON.stringify(await signCredential(credential, { key })))
+}
+```
+
+- **`readProgramme`** y **`readGrades`** también admiten texto. Si algo está mal, el error lleva en `details.mistakes` todos los fallos, cada uno
+  con su línea, y `describeMistake` lo cuenta en castellano.
+- **`issueCredentials`** las da de una en una, ya validadas y sin sellar. Los formatos están en [la guía](issue.md).
+
+## Sellar y comprobar
+
 - **`openKey`** admite [las mismas claves que el comando](seal.md#la-configuración). Abre una vez el dispositivo, sella todas las que hagan
   falta y ciérralo.
 - **Una clave que no esté en la lista**, como la de otro servicio de firma, es un objeto con `algorithm`, `chain`, `sign` y `close`: el tipo

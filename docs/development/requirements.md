@@ -15,7 +15,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | Etapa | Qué permite | Estado |
 |---|---|---|
 | 1 | Validar, sellar y verificar credenciales ya escritas | Terminada |
-| 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | |
+| 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | Terminada |
 | 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | |
 | 4 | Verlas y comprobarlas en una página web de la universidad | |
 
@@ -47,6 +47,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-03 | Generar una credencial por cada microcredencial superada y otra por el título, enlazadas entre sí |
 | RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
 | RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
+| RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título. **Pendiente** |
 
 ## Etapas 3 y 4
 

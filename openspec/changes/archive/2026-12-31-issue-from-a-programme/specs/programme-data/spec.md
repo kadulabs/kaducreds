@@ -1,0 +1,81 @@
+# Datos de un título
+
+## ADDED Requirements
+
+### Requirement: Los datos de un título se comprueban enteros
+
+Antes de usar los datos de un título se deben (MUST) comprobar todos, y decir de una vez todo lo que está mal: en qué línea, en qué parte y
+cómo se corrige. No se debe (MUST NOT) generar nada con un título que tenga algún error.
+
+#### Scenario: Varios errores a la vez
+
+- **GIVEN** un título al que le falta un campo, con un nombre de campo mal escrito y con un valor que no existe
+- **WHEN** se comprueba
+- **THEN** se dicen los tres, cada uno con su línea
+
+#### Scenario: Lo que no cuadra
+
+- **WHEN** los créditos de las partes no suman los del título, los pesos de una evaluación no suman 100, un código está repetido o una parte
+  cita un resultado de aprendizaje que no existe
+- **THEN** se dice cuál es y cuánto suma, o cuáles hay
+
+#### Scenario: Un código europeo que no existe
+
+- **WHEN** el área de estudio o el idioma no está en el vocabulario europeo
+- **THEN** es un error del título, y no de la credencial
+
+#### Scenario: Traducido a medias
+
+- **GIVEN** un título con algún texto en inglés
+- **WHEN** a otro le falta la traducción
+- **THEN** se dice cuál es
+
+### Requirement: Las notas se comprueban con el título
+
+Cada fila de las notas se debe (MUST) comprobar con lo que dice el título de esa parte: cómo se evalúa, con qué escala y qué requisitos tiene. Los
+errores deben (MUST) decir la línea del fichero, como la muestra un editor o una hoja de cálculo.
+
+#### Scenario: Una nota que falta y otra imposible
+
+- **GIVEN** unas notas donde una fila no tiene una de las notas de su parte, y otra tiene un 11
+- **WHEN** se comprueban
+- **THEN** se dicen las dos, cada una con su línea
+
+#### Scenario: Datos que se contradicen
+
+- **WHEN** un estudiante aparece con dos nombres, o con dos filas de la misma parte
+- **THEN** se dicen las dos líneas
+
+#### Scenario: Una fecha que aún no ha llegado
+
+- **WHEN** la fecha del acta es posterior a hoy
+- **THEN** se dice, porque la credencial no valdría hasta ese día
+
+#### Scenario: Guardado por una hoja de cálculo
+
+- **WHEN** el fichero usa `;` o `,`, comillas, la coma decimal o `SÍ` y `APTO`
+- **THEN** se entiende
+
+#### Scenario: Con los acentos rotos
+
+- **WHEN** el fichero no está en UTF-8
+- **THEN** no se lee, y se dice cómo guardarlo
+
+### Requirement: Qué ha superado cada estudiante
+
+Una parte está superada si se cumplen sus requisitos y la nota llega a la mínima. La nota final debe (MUST) ser la media según los pesos,
+redondeada a una décima, y es la redondeada la que se compara. El título se obtiene con todas sus partes superadas y, si el título lo pide, con la
+titulación de acceso acreditada.
+
+#### Scenario: Justo en el límite
+
+- **GIVEN** una nota mínima de 5 y una media de 4,95
+- **WHEN** se calcula
+- **THEN** la nota es 5,0 y la parte está superada
+
+#### Scenario: Falta algo
+
+- **GIVEN** un estudiante con todo superado menos una parte, y otro sin acreditar la titulación de acceso
+- **WHEN** se calcula
+- **THEN** ninguno obtiene el título, y se dice por qué en cada caso
+- **AND** los dos conservan las microcredenciales que han superado

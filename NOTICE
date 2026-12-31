@@ -1,10 +1,17 @@
 Kadu Creds
 Copyright 2026 The Kadu Creds Authors
 
-This product includes files published by others, without changes, in packages/kaducreds/resources:
+This product includes files published by others in packages/kaducreds/resources. They have not been changed, except
+vocabularies.json, which is an extract:
 
 - edc-generic-full.rdf and edc-generic-no-cv.rdf: European Learning Model, application profile for European Digital
   Credentials, version 1.2.0. © European Union. Creative Commons Attribution 4.0 International.
 - edc-ap-context.jsonld: JSON-LD context of the same model. © European Union. European Union Public Licence 1.2.
 - vc-v1.jsonld: context of the Verifiable Credentials Data Model. Copyright © World Wide Web Consortium. W3C Software
   and Document License: https://www.w3.org/copyright/software-license-2023/
+- vocabularies.json: concepts of the European vocabularies that a credential can cite, with their names in Spanish and in
+  English. © European Union. Creative Commons Attribution 4.0 International.
+- fonts/IbarraRealNova-*.ttf: Copyright 2007 The Ibarra Real Nova Project Authors
+  (https://github.com/googlefonts/ibarrareal). SIL Open Font License 1.1.
+- fonts/PublicSans-*.ttf: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans). SIL Open
+  Font License 1.1.

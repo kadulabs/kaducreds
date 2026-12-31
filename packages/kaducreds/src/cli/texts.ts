@@ -1,6 +1,13 @@
+import type { Mistake } from '../data/mistakes.ts'
 import { textOf } from '../elm/issuer.ts'
 import type { Problem } from '../elm/validate.ts'
-import { describeProblems, formatDate } from '../messages.ts'
+import { codesFor } from '../issue/issue.ts'
+import { words } from '../issue/words.ts'
+import type { Text } from '../languages.ts'
+import { describeMistake, describeProblems, formatDate } from '../messages.ts'
+import type { Award, StudentRecord, UnitResult } from '../programme/results.ts'
+import { languagesOf } from '../programme/review-programme.ts'
+import { type Programme, unitsOf } from '../programme/schema.ts'
 import { levels } from '../seal/jades.ts'
 import type { SealDetails, Verification } from '../verify.ts'
 
@@ -9,6 +16,10 @@ import type { SealDetails, Verification } from '../verify.ts'
 export const help = `Uso: kaducreds <orden> [opciones]
 
 Órdenes:
+  check <título> [<notas>] Comprueba los datos de un título (.json) y sus notas
+                           (.csv), y dice qué ha superado cada estudiante
+  issue <título> <notas>   Genera las credenciales de quienes han superado algo, con
+                           su diploma en PDF. Están sin sellar
   validate <fichero>       Comprueba que una credencial cumple el modelo europeo
   sign <fichero…>          Sella una credencial, o varias
   verify <fichero>         Comprueba una credencial sellada: si alguien la ha
@@ -18,10 +29,11 @@ export const help = `Uso: kaducreds <orden> [opciones]
 
 Opciones:
   --config <fichero>       La configuración (kaducreds.json si no se dice otra)
-  --json                   Da el resultado en JSON (validate y verify)
+  --json                   Da el resultado en JSON (check, validate y verify)
   --offline                No usa la red (verify)
-  --output <fichero>       Dónde dejar la credencial sellada (sign). Si no se dice,
-                           diploma.jsonld se sella en diploma.sealed.jsonld
+  --output <dónde>         En qué fichero dejar la credencial sellada (sign), o en qué
+                           carpeta las credenciales (issue). Si no se dice,
+                           diploma.sealed.jsonld y ./credentials
   --level <nivel>          ${levels.join(', ')} (sign). Si no se dice, el de la configuración, o LTA
   --skip-checks            Sella sin comprobar nada antes (sign). Sólo para pruebas
   --organization <nombre>  A nombre de quién es el sello (test-seal)
@@ -31,8 +43,8 @@ Opciones:
 Contraseñas y PIN: sólo en variables de entorno (KADUCREDS_PASSWORD, KADUCREDS_PIN
 o KADUCREDS_CLIENT_SECRET, según dónde esté la clave).
 
-Termina con 0 si todo está bien, 1 si la credencial no es válida, 2 si no se ha
-podido hacer lo que se pedía y 3 si no se ha podido comprobar todo.
+Termina con 0 si todo está bien, 1 si la credencial o los datos no son válidos, 2
+si no se ha podido hacer lo que se pedía y 3 si no se ha podido comprobar todo.
 `
 
 export const messages = {
@@ -42,6 +54,10 @@ export const messages = {
     `A la opción «${option}» le falta el valor, o tiene uno que no le corresponde.`,
   optionNotOf: (option: string, command: string) => `La opción «--${option}» no es de la orden «${command}».`,
   fileMissing: () => 'Falta el fichero de la credencial.',
+  programmeMissing: () => 'Falta el fichero con los datos del título.',
+  programmeAndGrades: () => 'Hacen falta dos ficheros: el de los datos del título y el de las notas.',
+  institutionMissing: (file: string, isThere: boolean) =>
+    `${isThere ? `En ${file} no está` : `No existe ${file}, donde se dice cuál es`} la universidad que emite las credenciales («institution»). Con «--config» se dice otro fichero. Qué hay que poner: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#la-universidad`,
   tooMany: (argument: string) => `Sobra «${argument}»: esta orden sólo admite uno.`,
   outputForOne: () => 'Con «--output» sólo se puede sellar una credencial.',
   organizationIncomplete: () => '«--organization» y «--organization-id» van siempre juntas.',
@@ -63,6 +79,74 @@ export const describeValidation = (problems: readonly Problem[]): string =>
   problems.length === 0
     ? '✔ La credencial cumple el modelo europeo.'
     : `✘ La credencial no cumple el modelo europeo:${describeProblems(problems)}`
+
+const MOST_MISTAKES = 50
+
+export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): string {
+  const more = mistakes.length - MOST_MISTAKES
+  const lines = mistakes.slice(0, MOST_MISTAKES).map((one) => `  - ${describeMistake(one)}`)
+  const title = `✘ ${file}: ${mistakes.length === 1 ? 'hay un error' : `hay ${mistakes.length} errores`}`
+  return [title, ...lines, ...(more > 0 ? [`  y ${more} más`] : [])].join('\n')
+}
+
+const spanish = new Intl.ListFormat('es', { type: 'conjunction' })
+const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
+const inSpanish = (text: Text): string => (typeof text === 'string' ? text : textOf(text)) ?? ''
+
+export function describeProgramme(programme: Programme): string {
+  const { title, code, ects } = programme
+  const languages = languagesOf(programme).map((one) => languageNames.of(one) ?? one)
+  const units = unitsOf(programme)
+  const width = Math.max(...units.map((unit) => unit.code.length))
+  return [
+    `✔ «${inSpanish(title)}» (${code}): ${ects} ECTS. Las credenciales salen en ${spanish.format(languages)}.`,
+    ...units.map((unit) => `  ${unit.code.padEnd(width)}  ${unit.ects} ECTS  ${inSpanish(unit.title)}`),
+  ].join('\n')
+}
+
+/** Without the names: what is written in a terminal can end in a record. */
+export function describeRecords(records: readonly StudentRecord[], programme: Programme): string {
+  const total = records.flatMap((record) => codesFor(record, programme)).length
+  return [
+    `✔ Notas de ${records.length === 1 ? 'un estudiante' : `${records.length} estudiantes`}: ${credentials(total)}.`,
+    ...records.flatMap((record) => {
+      const { student, results, award } = record
+      const codes = codesFor(record, programme)
+      const failed = results.filter(({ passed }) => !passed)
+      return [
+        `  ${student.id}: ${codes.length > 0 ? spanish.format(codes) : 'ninguna credencial'}`,
+        ...failed.map((result) => `    ${result.unit.code}, sin superar: ${whyNot(result)}`),
+        ...(award.awarded ? [] : [`    Sin el título: ${whyWithoutAward(award)}`]),
+      ]
+    }),
+  ].join('\n')
+}
+
+const credentials = (count: number): string => (count === 1 ? 'una credencial' : `${count} credenciales`)
+
+const whyNot = ({ mark, requirementsNotMet }: UnitResult): string =>
+  requirementsNotMet.length > 0
+    ? `no cumple ${spanish.format(requirementsNotMet)}`
+    : `la calificación es ${words.es.finalMark(mark)}`
+
+const whyWithoutAward = ({ unitsMissing, entryNotProven }: Award & { awarded: false }): string =>
+  [
+    unitsMissing.length > 0 &&
+      `${unitsMissing.length === 1 ? 'falta' : 'faltan'} ${spanish.format(unitsMissing)}`,
+    entryNotProven && 'no consta que cumpla los requisitos de acceso (entryProven)',
+  ]
+    .filter(Boolean)
+    .join(', y ')
+
+export const describeIssuing = {
+  issued: (file: string) => `✔ ${file}`,
+  summary: (count: number, students: number, directory: string) =>
+    count === 0
+      ? 'Nadie ha superado nada todavía: no hay ninguna credencial.'
+      : `${count === 1 ? 'Una credencial' : `${count} credenciales`} de ${students === 1 ? 'un estudiante' : `${students} estudiantes`}, con su PDF. Aún no valen: hay que sellarlas.
+
+  kaducreds sign ${directory}/*.jsonld`,
+}
 
 export const describeSealing = {
   sealed: (file: string, output: string) => `✔ ${file} → ${output}`,

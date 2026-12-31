@@ -1,4 +1,4 @@
-import { chmod, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +18,7 @@ beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), 'kaducreds-hsm-'))
   await saveTestPki(pki, directory)
   await copyFile(examplePath, join(directory, 'credential.jsonld'))
+  await cp(new URL('../../examples', import.meta.url), join(directory, 'examples'), { recursive: true })
   for (const name of ['seal', 'seal-ecdsa']) {
     const key = { type: 'pkcs11', library: '/usr/lib/softhsm/libsofthsm2.so', token: name, label: name }
     const config = { seal: { key, timestampUrl: services.timestampUrl } }
@@ -58,4 +59,14 @@ test.concurrent('with a wrong PIN, it says so', async () => {
 
 test.concurrent('without the device, it says which one it looks for', async () => {
   await expect(seal('seal', '1234', 'other')).rejects.toThrow('No se encuentra el dispositivo «seal»')
+})
+
+test.concurrent('it also draws the diplomas, in a machine without any font', async () => {
+  const files = ['examples/programme.json', 'examples/grades.csv', '--config', 'examples/kaducreds.json']
+  const entrypoint = '/app/node_modules/.bin/kaducreds'
+  const out = await runImage(image, ['issue', ...files, '--output', '/tmp/credentials'], {
+    directory,
+    entrypoint,
+  })
+  expect(out).toContain('6 credenciales de 3 estudiantes, con su PDF.')
 })

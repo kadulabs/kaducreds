@@ -1,4 +1,4 @@
-import { copyFile, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, cp, readFile, writeFile } from 'node:fs/promises'
 import { afterAll, describe, expect, test } from 'vitest'
 import { openTerminal } from './command.ts'
 import { examplePath } from './support.ts'
@@ -69,6 +69,23 @@ describe('from nothing to a verified credential', () => {
 })
 
 describe('several credentials', () => {
+  // Here, and not with the other tests of `issue`: the services of the test seal are always in the same port.
+  test('the ones of the example are sealed all at once, and the issuer is the one of the seal', async () => {
+    await cp(new URL('../../../examples', import.meta.url), at('.'), { recursive: true })
+    expect((await kaducreds('issue', 'programme.json', 'grades.csv')).code).toBe(0)
+    const names = ['0001-COM-1', '0002-COM-1', '0002-COM-2', '0002-COM-3', '0002-COM', '0003-COM-3']
+    const config = ['--config', 'test-seal/kaducreds.json']
+    const files = names.map((name) => `credentials/${name}.jsonld`)
+    const sealed = await kaducreds('sign', ...files, ...config)
+    expect(sealed).toMatchObject({ code: 0, error: '' })
+    expect(sealed.out).toContain('Selladas 6 de 6.')
+    for (const name of ['0001-COM-1', '0002-COM']) {
+      const { code, out } = await kaducreds('verify', `credentials/${name}.sealed.jsonld`, ...config)
+      expect(code, out).toBe(0)
+      expect(out).toContain('La emite «Universidad de Ejemplo», que es quien la ha sellado.')
+    }
+  })
+
   test('one that is wrong does not stop the others', async () => {
     const { issuer: _issuer, ...wrong } = await readJson('diploma.jsonld')
     await writeFile(at('wrong.jsonld'), JSON.stringify(wrong))

@@ -1,0 +1,15 @@
+{
+  "institution": {
+    "name": { "es": "Universidad de Ejemplo", "en": "Example University" },
+    "taxId": "Q0000000J",
+    "country": "ES",
+    "address": "Plaza Mayor, 1, 28000 Madrid",
+    "website": "https://example.org",
+    "color": "#7b1e3a",
+    "logo": "logo.svg",
+    "quality": {
+      "name": { "es": "Sistema interno de garantía de calidad", "en": "Internal quality assurance system" },
+      "website": "https://example.org/calidad"
+    }
+  }
+}

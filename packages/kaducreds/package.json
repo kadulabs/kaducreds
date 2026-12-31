@@ -33,6 +33,7 @@
     "types": "tsc"
   },
   "dependencies": {
+    "@napi-rs/canvas": "catalog:",
     "@peculiar/asn1-cms": "catalog:",
     "@peculiar/asn1-ess": "catalog:",
     "@peculiar/asn1-ocsp": "catalog:",
@@ -45,7 +46,8 @@
     "n3": "catalog:",
     "rdf-validate-shacl": "catalog:",
     "rdfxml-streaming-parser": "catalog:",
-    "reflect-metadata": "catalog:"
+    "reflect-metadata": "catalog:",
+    "typebox": "catalog:"
   },
   "devDependencies": {
     "@rdfjs/types": "catalog:",

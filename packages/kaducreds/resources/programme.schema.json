@@ -1,0 +1,972 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "language",
+    "code",
+    "kind",
+    "title",
+    "ects",
+    "eqfLevel",
+    "fieldsOfStudy",
+    "mode",
+    "learningSetting",
+    "teachingLanguages",
+    "start",
+    "entryRequirements",
+    "learningOutcomes",
+    "microcredentials"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "language": {
+      "enum": [
+        "es",
+        "en"
+      ],
+      "description": "el idioma principal, en el que están los textos que no dicen ninguno (\"es\" o \"en\")"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "un código corto y único, sin espacios ni acentos, como \"COM-1\""
+    },
+    "kind": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "qué tipo de título es, como \"Título de experto\""
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "el nombre del título, como tiene que salir en el diploma"
+    },
+    "description": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "de qué trata, en una o dos frases"
+    },
+    "graduateProfile": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "para qué prepara"
+    },
+    "organiser": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "qué departamento, centro o instituto lo organiza"
+    },
+    "website": {
+      "type": "string",
+      "pattern": "^https?://\\S+$",
+      "description": "una dirección web, como \"https://example.org\""
+    },
+    "ects": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "los créditos ECTS, un número mayor que 0"
+    },
+    "eqfLevel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "el nivel del Marco Europeo de Cualificaciones, de 1 a 8 (el grado es 6, y el máster, 7)"
+    },
+    "fieldsOfStudy": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "las áreas de estudio, con su código ISCED-F 2013 entre comillas, como [\"0321\"]"
+    },
+    "mode": {
+      "enum": [
+        "in-person",
+        "online",
+        "hybrid"
+      ],
+      "description": "cómo se imparte (\"in-person\", \"online\" o \"hybrid\")"
+    },
+    "learningSetting": {
+      "enum": [
+        "formal",
+        "non-formal"
+      ],
+      "description": "si es enseñanza formal (\"formal\") o no (\"non-formal\")"
+    },
+    "teachingLanguages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "description": "en qué idiomas se imparte, como [\"es\", \"en\"]"
+    },
+    "start": {
+      "type": "string",
+      "format": "date",
+      "description": "el día en que empieza, como \"2026-10-01\""
+    },
+    "entryRequirements": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "es": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "en": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        }
+      ],
+      "description": "qué hace falta para matricularse"
+    },
+    "entryMustBeProven": {
+      "type": "boolean",
+      "description": "si para obtener el título hay que haber acreditado los requisitos de acceso (true o false). Si es que sí, las notas llevan la columna entryProven"
+    },
+    "occupations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "uri",
+          "label"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string",
+            "pattern": "^http://data\\.europa\\.eu/esco/occupation/[0-9a-fA-F-]+$",
+            "description": "su dirección en ESCO, como \"http://data.europa.eu/esco/skill/…\" (se busca en https://esco.ec.europa.eu)"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "su nombre en ESCO"
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "las ocupaciones de ESCO para las que prepara"
+    },
+    "learningOutcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "kind",
+          "text"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "un código único, como \"CON 1\""
+          },
+          "kind": {
+            "enum": [
+              "knowledge",
+              "skill",
+              "competence"
+            ],
+            "description": "de qué tipo es (\"knowledge\", \"skill\" o \"competence\")"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "qué sabe o sabe hacer quien lo supera"
+          },
+          "esco": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "uri",
+                "label"
+              ],
+              "properties": {
+                "uri": {
+                  "type": "string",
+                  "pattern": "^http://data\\.europa\\.eu/esco/skill/[0-9a-fA-F-]+$",
+                  "description": "su dirección en ESCO, como \"http://data.europa.eu/esco/skill/…\" (se busca en https://esco.ec.europa.eu)"
+                },
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "es": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ],
+                  "description": "su nombre en ESCO"
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "las capacidades de ESCO que le corresponden"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "todos los resultados de aprendizaje del título, con su texto"
+    },
+    "microcredentials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "title",
+          "description",
+          "ects",
+          "hours",
+          "learningOutcomes",
+          "assessment"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "description": "un código corto y único, sin espacios ni acentos, como \"COM-1\""
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "el nombre, sin «Microcredencial universitaria en», que se añade solo"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "de qué trata, en una o dos frases"
+          },
+          "ects": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "los créditos ECTS, un número mayor que 0"
+          },
+          "hours": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "las horas de trabajo del estudiante, contando las clases"
+          },
+          "weeks": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "cuántas semanas dura, un número entero"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "description": "el día en que empieza, como \"2026-10-01\". Si no se dice, el del título"
+          },
+          "standalone": {
+            "type": "boolean",
+            "description": "si se puede cursar suelta, sin el resto del título (true o false)"
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "title"
+              ],
+              "properties": {
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "es": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ],
+                  "description": "el nombre de la asignatura o del módulo"
+                },
+                "ects": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "los créditos ECTS, un número mayor que 0"
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "las asignaturas o los módulos que tiene"
+          },
+          "learningOutcomes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "description": "los códigos de los resultados de aprendizaje que se consiguen, como [\"CON 1\", \"HAB 2\"]"
+          },
+          "assessment": {
+            "type": "object",
+            "required": [
+              "scale",
+              "supervised",
+              "identityVerified",
+              "parts"
+            ],
+            "properties": {
+              "description": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "es": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "en": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                ],
+                "description": "cómo es la evaluación, en una o dos frases"
+              },
+              "scale": {
+                "enum": [
+                  "0-10",
+                  "pass-fail"
+                ],
+                "description": "cómo se califica: con un número (\"0-10\"), o como apto o no apto (\"pass-fail\")"
+              },
+              "minimum": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10,
+                "description": "la nota mínima para superarla, de 0 a 10. Si no se dice, un 5"
+              },
+              "supervised": {
+                "type": "boolean",
+                "description": "si alguien vigila las pruebas (true o false)"
+              },
+              "identityVerified": {
+                "type": "boolean",
+                "description": "si se comprueba la identidad de quien las hace (true o false)"
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "title"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "un código único en esta evaluación, como \"SE 1\". Es el nombre de su columna en las notas"
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "es": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "en": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "minProperties": 1
+                        }
+                      ],
+                      "description": "en qué consiste"
+                    },
+                    "weight": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100,
+                      "description": "cuánto cuenta para la nota, en tanto por ciento y sin decimales, de 1 a 100"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "description": "las pruebas que cuentan para la nota"
+              },
+              "requirements": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "title"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "\\S",
+                      "description": "un código único en esta evaluación, como \"SE 1\". Es el nombre de su columna en las notas"
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "es": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            },
+                            "en": {
+                              "type": "string",
+                              "pattern": "\\S"
+                            }
+                          },
+                          "additionalProperties": false,
+                          "minProperties": 1
+                        }
+                      ],
+                      "description": "en qué consiste"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "description": "lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases"
+              }
+            },
+            "additionalProperties": false,
+            "description": "cómo se evalúa"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "description": "las microcredenciales que forman el título"
+    },
+    "finalProject": {
+      "type": "object",
+      "required": [
+        "code",
+        "title",
+        "description",
+        "ects",
+        "hours",
+        "learningOutcomes",
+        "assessment"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "un código corto y único, sin espacios ni acentos, como \"COM-1\""
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "es": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "en": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ],
+          "description": "el nombre, sin «Microcredencial universitaria en», que se añade solo"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "es": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "en": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          ],
+          "description": "de qué trata, en una o dos frases"
+        },
+        "ects": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "los créditos ECTS, un número mayor que 0"
+        },
+        "hours": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "las horas de trabajo del estudiante, contando las clases"
+        },
+        "weeks": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "cuántas semanas dura, un número entero"
+        },
+        "start": {
+          "type": "string",
+          "format": "date",
+          "description": "el día en que empieza, como \"2026-10-01\". Si no se dice, el del título"
+        },
+        "standalone": {
+          "type": "boolean",
+          "description": "si se puede cursar suelta, sin el resto del título (true o false)"
+        },
+        "subjects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "es": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "en": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                ],
+                "description": "el nombre de la asignatura o del módulo"
+              },
+              "ects": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "los créditos ECTS, un número mayor que 0"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "las asignaturas o los módulos que tiene"
+        },
+        "learningOutcomes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "minItems": 1,
+          "description": "los códigos de los resultados de aprendizaje que se consiguen, como [\"CON 1\", \"HAB 2\"]"
+        },
+        "assessment": {
+          "type": "object",
+          "required": [
+            "scale",
+            "supervised",
+            "identityVerified",
+            "parts"
+          ],
+          "properties": {
+            "description": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "es": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "en": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    }
+                  },
+                  "additionalProperties": false,
+                  "minProperties": 1
+                }
+              ],
+              "description": "cómo es la evaluación, en una o dos frases"
+            },
+            "scale": {
+              "enum": [
+                "0-10",
+                "pass-fail"
+              ],
+              "description": "cómo se califica: con un número (\"0-10\"), o como apto o no apto (\"pass-fail\")"
+            },
+            "minimum": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "la nota mínima para superarla, de 0 a 10. Si no se dice, un 5"
+            },
+            "supervised": {
+              "type": "boolean",
+              "description": "si alguien vigila las pruebas (true o false)"
+            },
+            "identityVerified": {
+              "type": "boolean",
+              "description": "si se comprueba la identidad de quien las hace (true o false)"
+            },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "title"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "un código único en esta evaluación, como \"SE 1\". Es el nombre de su columna en las notas"
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "es": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 1
+                      }
+                    ],
+                    "description": "en qué consiste"
+                  },
+                  "weight": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "description": "cuánto cuenta para la nota, en tanto por ciento y sin decimales, de 1 a 100"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "minItems": 1,
+              "description": "las pruebas que cuentan para la nota"
+            },
+            "requirements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "title"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "\\S",
+                    "description": "un código único en esta evaluación, como \"SE 1\". Es el nombre de su columna en las notas"
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "es": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "en": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        },
+                        "additionalProperties": false,
+                        "minProperties": 1
+                      }
+                    ],
+                    "description": "en qué consiste"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "description": "lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases"
+            }
+          },
+          "additionalProperties": false,
+          "description": "cómo se evalúa"
+        }
+      },
+      "additionalProperties": false,
+      "description": "el proyecto final, si lo hay. Cuenta para el título, y no tiene credencial propia"
+    }
+  },
+  "additionalProperties": false,
+  "description": "los datos de un título, entre llaves"
+}

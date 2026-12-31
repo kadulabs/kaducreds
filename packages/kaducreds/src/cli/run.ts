@@ -1,9 +1,8 @@
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, parse } from 'node:path'
 import { parseArgs } from 'node:util'
 import { readCertificates } from '../certificates.ts'
-import { type Config, readConfig } from '../config.ts'
 import { readCredential } from '../elm/credential.ts'
 import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
@@ -14,12 +13,13 @@ import { createTestSeal } from '../test-seal/index.ts'
 import { EXAMPLE_ORGANIZATION } from '../test-seal/pki.ts'
 import { europeanLists } from '../trust/european-lists.ts'
 import { verifyCredential } from '../verify.ts'
+import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
+import { check, issue } from './programme.ts'
 import {
   describeSealing,
   describeTestSeal,
   describeValidation,
   describeVerification,
-  fileReasons,
   help,
   messages,
 } from './texts.ts'
@@ -35,16 +35,6 @@ export interface Output {
   error(text: string): void
 }
 
-/** Something that who writes the command has to correct. */
-class CommandError extends Error {
-  readonly showHelp: boolean
-  constructor(message: string, { showHelp = true }: { showHelp?: boolean } = {}) {
-    super(message)
-    this.showHelp = showHelp
-  }
-}
-
-const DEFAULT_CONFIG = 'kaducreds.json'
 const DEFAULT_TEST_SEAL = 'test-seal'
 
 const OPTIONS = {
@@ -65,7 +55,28 @@ interface Command {
   run(positionals: readonly string[], values: Values, output: Output): Promise<ExitCode>
 }
 
-const COMMANDS: ReadonlyMap<string, Command> = new Map([
+const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  [
+    'check',
+    {
+      options: ['json'],
+      run: async (files, values, { out }) => {
+        const { correct, text } = await check(files, values)
+        out(text)
+        return correct ? EXIT.ok : EXIT.notValid
+      },
+    },
+  ],
+  [
+    'issue',
+    {
+      options: ['config', 'output'],
+      run: async (files, values, { out }) => {
+        await issue(files, values, out)
+        return EXIT.ok
+      },
+    },
+  ],
   ['validate', { options: ['json'], run: validate }],
   ['sign', { options: ['config', 'output', 'level', 'skip-checks'], run: sign }],
   ['verify', { options: ['config', 'json', 'offline'], run: verify }],
@@ -111,7 +122,7 @@ async function validate(files: readonly string[], { json }: Values, { out }: Out
 async function sign(files: readonly string[], values: Values, { out, error }: Output): Promise<ExitCode> {
   if (files.length === 0) throw new CommandError(messages.fileMissing())
   if (files.length > 1 && values.output) throw new CommandError(messages.outputForOne())
-  const config = await findConfig(values)
+  const config = await findConfig(values.config)
   if (!config?.seal) {
     const missing = config ? messages.sealMissing : messages.configMissing
     throw new CommandError(missing(values.config ?? DEFAULT_CONFIG), { showHelp: false })
@@ -151,7 +162,7 @@ async function sign(files: readonly string[], values: Values, { out, error }: Ou
 
 async function verify(files: readonly string[], values: Values, { out }: Output): Promise<ExitCode> {
   const content = await read(onlyOne(files))
-  const trust = (await findConfig(values))?.trust
+  const trust = (await findConfig(values.config))?.trust
   const verification = await verifyCredential(content, {
     roots: await readCertificates(trust?.roots ?? []),
     lists: trust?.europeanLists === false ? false : europeanLists({ cacheDirectory: cacheDirectory() }),
@@ -197,32 +208,6 @@ function levelOf(level: string | undefined): Level | undefined {
   if (level !== undefined && !levels.includes(level as Level))
     throw new KaducredsError('level-unknown', { level, levels })
   return level as Level | undefined
-}
-
-async function read(file: string): Promise<Buffer> {
-  try {
-    return await readFile(file)
-  } catch (error) {
-    const { code = '', message } = error as NodeJS.ErrnoException
-    throw new CommandError(messages.fileNotReadable(file, fileReasons[code] ?? message), { showHelp: false })
-  }
-}
-
-const exists = (file: string): Promise<boolean> =>
-  access(file).then(
-    () => true,
-    () => false,
-  )
-
-/** Before sealing, and not only after: a seal has a cost, and in some services also a price. */
-async function assertFree(file: string): Promise<void> {
-  if (await exists(file)) throw new CommandError(messages.fileExists(file), { showHelp: false })
-}
-
-/** The one that is said has to exist. The default one, only if it is needed. */
-async function findConfig({ config }: Values): Promise<Config | undefined> {
-  if (config === undefined && !(await exists(DEFAULT_CONFIG))) return undefined
-  return readConfig(config ?? DEFAULT_CONFIG)
 }
 
 /** `diploma.jsonld` → `diploma.sealed.jsonld` */

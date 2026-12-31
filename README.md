@@ -4,8 +4,8 @@ Credenciales digitales europeas para universidades: títulos y microcredenciales
 comprobar sin llamar a quien los emitió. Es una librería de TypeScript y un comando, `kaducreds`, con licencia libre.
 
 > [!NOTE]
-> El proyecto está empezando. Hoy **valida, sella y verifica** credenciales ya escritas. Crearlas a partir de los datos de un título y
-> de las notas, con su diploma, es [lo siguiente](docs/development/requirements.md).
+> El proyecto está empezando. Hoy **genera, sella y verifica** credenciales. Leer los datos de un título de un documento de Word,
+> dejarlas en la cartera de cada estudiante y una página para verlas es [lo siguiente](docs/development/requirements.md).
 
 ## Qué es una credencial digital europea
 
@@ -73,33 +73,45 @@ Cuál usar depende de lo que necesites:
 
 ## Probarlo
 
-Con [Node.js](https://nodejs.org/) 24 o posterior, [pnpm](https://pnpm.io/installation) y un sello de prueba, que se crea solo:
+Con [Node.js](https://nodejs.org/) 24 o posterior y [pnpm](https://pnpm.io/installation). El título, las notas y la universidad del ejemplo
+son inventados, y el sello es de prueba y se crea solo:
 
 ```bash
 git clone https://github.com/kadulabs/kaducreds.git && cd kaducreds
 pnpm install
 
+pnpm kaducreds issue examples/programme.json examples/grades.csv --config examples/kaducreds.json
 pnpm kaducreds test-seal
-pnpm kaducreds sign examples/credential.jsonld --config test-seal/kaducreds.json
-pnpm kaducreds verify examples/credential.sealed.jsonld --config test-seal/kaducreds.json
+pnpm kaducreds sign credentials/*.jsonld --config test-seal/kaducreds.json
+pnpm kaducreds verify credentials/0002-COM.sealed.jsonld --config test-seal/kaducreds.json
 ```
 
-El último responde:
+La carpeta `credentials` tiene ahora seis credenciales, cada una con su diploma en PDF. La última orden comprueba la del título completo:
 
 ```text
-✔ Credencial verificada: «Microcredencial Universitaria en Comunicar la ciencia en público»
+✔ Credencial verificada: «Comunicación de la ciencia»
 
   ✔ Formato       Cumple el modelo europeo.
   ✔ Sello         Es de «Universidad de Ejemplo» (VATES-Q0000000J), y nadie ha cambiado nada.
                   Sellada el 31 de diciembre de 2026, según un sello de tiempo de confianza.
+                  Se confía en «AUTORIDAD DE PRUEBA (SIN VALOR)» porque lo dice tu configuración, no porque esté en las listas europeas.
+                  Nivel LTA.
   ✔ Emisor        La emite «Universidad de Ejemplo», que es quien la ha sellado.
   ✔ Vigencia      No caduca.
+  · Anulación     No dice dónde preguntar si la han anulado.
+  · Acreditación  Dice que tiene «Sistema interno de garantía de calidad». No se comprueba.
 ```
 
-Cambia una letra de `examples/credential.sealed.jsonld` y vuelve a comprobarla. La Universidad de Ejemplo y sus estudiantes no existen.
+Cambia una letra de `credentials/0002-COM.sealed.jsonld` y vuelve a comprobarla. Éste es su diploma, que lleva el nombre, el color y el
+logotipo de cada universidad:
+
+![Diploma de la Universidad de Ejemplo: certifica que Inés Muestra Ejemplo ha superado el título de experto en Comunicación de la ciencia, de 12 créditos](docs/images/diploma.png)
 
 ## Qué hace
 
+- **Genera** las credenciales de una promoción con los datos de un título y las notas de sus actas: una por microcredencial superada y otra
+  por el título, enlazadas, en castellano y en inglés, y con el diploma en imagen y en PDF. Antes dice todo lo que está mal en esos datos, con
+  su línea.
 - **Valida** que una credencial cumple el modelo europeo (ELM v3), con las reglas que publica la Comisión Europea.
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
@@ -124,13 +136,14 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
 | `packages/viewer` | La página web para ver y comprobar credenciales, con la imagen de cada universidad. [Todavía no existe](docs/development/requirements.md) |
-| [`examples`](examples) | Una credencial inventada, para probar |
+| [`examples`](examples) | Una universidad, un título y unas notas inventados, para probar |
 | [`docs`](docs) | La documentación |
 
 ## Documentación
 
 | | |
 |---|---|
+| [Generar credenciales](docs/issue.md) | Los datos del título, las notas, la imagen de la universidad y el diploma |
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
 | [Comprobar](docs/verify.md) | Qué se comprueba, qué significa cada respuesta y cómo usarla desde otro programa |
 | [La librería](docs/library.md) | Usarlo desde TypeScript o JavaScript |
@@ -147,5 +160,5 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 
 ## Licencia
 
-[Apache 2.0](LICENSE). Los ficheros de `packages/kaducreds/resources` son de la Comisión Europea y del W3C, y tienen
-[las suyas](packages/kaducreds/resources/README.md).
+[Apache 2.0](LICENSE). Los ficheros de otros que hay en `packages/kaducreds/resources` (de la Comisión Europea y del W3C, y las letras del
+diploma) tienen [la suya](packages/kaducreds/resources/README.md).
