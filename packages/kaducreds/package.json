@@ -1,0 +1,66 @@
+{
+  "name": "kaducreds",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sella, valida y verifica credenciales digitales europeas (Europass, ELM v3)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": "./src/index.ts",
+  "bin": {
+    "kaducreds": "./src/cli/main.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "bin": {
+      "kaducreds": "./dist/cli/main.js"
+    }
+  },
+  "files": [
+    "dist",
+    "resources",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc --project tsconfig.build.json",
+    "prepack": "pnpm build && cp ../../LICENSE ../../NOTICE .",
+    "types": "tsc"
+  },
+  "dependencies": {
+    "@peculiar/asn1-cms": "catalog:",
+    "@peculiar/asn1-ess": "catalog:",
+    "@peculiar/asn1-ocsp": "catalog:",
+    "@peculiar/asn1-schema": "catalog:",
+    "@peculiar/asn1-tsp": "catalog:",
+    "@peculiar/asn1-x509": "catalog:",
+    "@peculiar/x509": "catalog:",
+    "asn1js": "catalog:",
+    "jsonld": "catalog:",
+    "n3": "catalog:",
+    "rdf-validate-shacl": "catalog:",
+    "rdfxml-streaming-parser": "catalog:",
+    "reflect-metadata": "catalog:"
+  },
+  "devDependencies": {
+    "@rdfjs/types": "catalog:",
+    "@types/jsonld": "catalog:",
+    "@types/n3": "catalog:",
+    "@types/node": "catalog:",
+    "pkcs11js": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "pkcs11js": "^2.1.7"
+  },
+  "peerDependenciesMeta": {
+    "pkcs11js": {
+      "optional": true
+    }
+  }
+}

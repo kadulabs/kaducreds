@@ -1,0 +1,10 @@
+# Written by tools, or by the rules of Markdown
+*.md
+pnpm-lock.yaml
+.agents/
+.claude/
+openspec/
+dist/
+target/
+# Of other people: they are kept as they were published
+packages/kaducreds/resources/

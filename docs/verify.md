@@ -1,0 +1,77 @@
+# Comprobar
+
+```bash
+kaducreds verify diploma.sealed.jsonld
+```
+
+## Qué se comprueba
+
+| | Qué | Está mal si |
+|---|---|---|
+| **Formato** | Cumple el modelo europeo | Falta algo obligatorio, o sobra algo que no existe |
+| **Sello** | Nadie la ha cambiado, el certificado es de un prestador de confianza, era bueno cuando se selló y no estaba revocado | Falla cualquiera de esas cosas |
+| **Emisor** | Quien dice que la emite es quien la ha sellado | Son organizaciones distintas |
+| **Vigencia** | Las fechas de la credencial | Ha caducado, o todavía no vale |
+| **Anulación** | Si dice dónde preguntar si la han anulado | Sólo informa: todavía no se pregunta |
+| **Acreditación** | Las acreditaciones que dice tener quien la emite | Sólo informa: nadie las comprueba |
+
+Que el **emisor** coincida es tan importante como el sello. Sin mirarlo, cualquier organización con un sello auténtico podría emitir
+títulos en nombre de otra.
+
+## Las tres respuestas
+
+| | Significa | El comando termina con |
+|---|---|---|
+| ✔ Verificada | Se ha comprobado todo y está bien | `0` |
+| ✘ No es válida | Algo está mal | `1` |
+| ? No se ha podido comprobar todo | Un servicio no responde, por ejemplo. Más tarde puede ser distinto | `3` |
+
+Termina con `2` si no se ha podido hacer: el fichero no existe, no es una credencial o la orden está mal escrita.
+
+## Desde otro programa
+
+`--json` da lo mismo, con códigos que no cambian y sin textos:
+
+```bash
+kaducreds verify diploma.sealed.jsonld --json | jq '.result, .checks.seal.code'
+```
+
+```json
+"rejected"
+"broken"
+```
+
+## En quién se confía
+
+En los prestadores de las [listas de confianza europeas](https://eidas.ec.europa.eu/efda/trust-services/browse/eidas/tls), que se
+descargan la primera vez y se guardan doce horas en `~/.cache/kaducreds`. Cuenta lo que decía la lista en el momento de sellar, y no lo que
+dice hoy.
+
+Para confiar además en otra autoridad, o sólo en ella, en `kaducreds.json`:
+
+```json
+{
+  "trust": {
+    "roots": ["autoridad-de-prueba.pem"],
+    "europeanLists": false
+  }
+}
+```
+
+## Sin conexión
+
+Con `--offline` no se pregunta nada a nadie: valen las listas que ya se hayan descargado y lo que el sello lleve dentro. Una credencial de
+nivel `LT` o `LTA` lleva todo lo que hace falta; con una de nivel `B` o `T` no se puede saber si el certificado estaba revocado, y así lo
+dice.
+
+## Sólo el formato
+
+`validate` sirve también antes de sellar, y dice qué falta y dónde:
+
+```console
+$ kaducreds validate diploma.jsonld
+✘ La credencial no cumple el modelo europeo:
+  - issuer: Less than 1 values (en urn:credential:…)
+```
+
+Los textos de cada problema son los de la herramienta que aplica las reglas europeas, y están en inglés.

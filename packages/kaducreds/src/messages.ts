@@ -1,0 +1,126 @@
+import type { Problem } from './elm/validate.ts'
+import type { Pkcs11Problem } from './keys/pkcs11.ts'
+
+// All that people read, except the texts of the commands, that are in `cli/texts.ts`. In Spanish, as in all the project.
+
+export const formatDate = (date: Date): string =>
+  date.toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Europe/Madrid',
+  })
+
+const listOf = (items: readonly string[]): string => items.map((item) => `\n  - ${item}`).join('')
+const MOST_PROBLEMS = 15
+
+export function describeProblem({ property, node, message }: Problem): string {
+  const text = message === '∅' ? 'no tiene ninguna propiedad del modelo europeo' : message
+  return [property && `${property}:`, text, node && `(en ${node})`].filter(Boolean).join(' ')
+}
+
+export function describeProblems(problems: readonly Problem[]): string {
+  const more = problems.length - MOST_PROBLEMS
+  const shown = problems.slice(0, MOST_PROBLEMS).map(describeProblem)
+  return listOf(more > 0 ? [...shown, `y ${more} más`] : shown)
+}
+
+const PKCS11_PROBLEMS: Record<Pkcs11Problem, string> = {
+  'pin-incorrect': 'el PIN no es correcto',
+  'pin-locked': 'el PIN está bloqueado. Desbloquéalo con el PIN de administración del dispositivo',
+  'pin-expired': 'el PIN ha caducado',
+  'token-missing': 'el dispositivo no está conectado',
+}
+
+export const errorMessages = {
+  // The credential
+  'file-not-json': () => 'El fichero no es JSON. Una credencial es un fichero .jsonld o .json.',
+  'not-a-credential': () =>
+    'El fichero no es una credencial digital europea: no es del tipo EuropeanDigitalCredential ni VerifiableCredential.',
+  'credential-not-valid': ({ problems }: { problems: Problem[] }) =>
+    `La credencial no cumple el modelo europeo, y no se ha sellado:${describeProblems(problems)}`,
+  'issuer-not-of-the-seal': ({
+    issuer,
+    seal,
+    sealId,
+  }: {
+    issuer: string
+    seal: string
+    sealId: string | undefined
+  }) =>
+    `La credencial dice que la emite «${issuer}», y el sello es de «${seal}»${sealId ? ` (${sealId})` : ''}. No se ha sellado.`,
+  'already-sealed': () => 'La credencial ya está sellada.',
+  'not-sealed': () => 'La credencial no está sellada.',
+
+  // The seal
+  'seal-not-understood': ({ reason }: { reason: string }) => `El sello no se entiende (${reason}).`,
+  'signature-not-understood': () => 'El dispositivo ha devuelto una firma que no se entiende.',
+  'signature-not-of-the-seal': () =>
+    'La firma que ha devuelto la clave no corresponde al certificado del sello. No se ha sellado nada.',
+  'timestamp-url-missing': ({ level }: { level: string }) =>
+    `El nivel ${level} necesita la dirección de un servicio de sellos de tiempo.`,
+  'timestamp-service-failed': ({ url, reason }: { url: string; reason: string }) =>
+    `El servicio de sellos de tiempo ${url} no ha dado ninguno: ${reason}`,
+  'timestamp-not-valid': ({ reason }: { reason: string }) => `El sello de tiempo no es válido (${reason}).`,
+  'certificate-revoked': ({ certificate, since }: { certificate: string; since: Date }) =>
+    `El certificado «${certificate}» está revocado desde el ${formatDate(since)}. No se ha sellado nada.`,
+  'chain-incomplete': ({ certificate, missing }: { certificate: string; missing: string }) =>
+    `No se encuentra el certificado de la autoridad «${missing}», que hace falta para «${certificate}». Añádelo al fichero del certificado.`,
+  'revocation-unavailable': ({ certificate, failures }: { certificate: string; failures: string[] }) =>
+    failures.length === 0
+      ? `El certificado «${certificate}» no dice dónde preguntar si está revocado.`
+      : `No se ha podido saber si el certificado «${certificate}» está revocado:${listOf(failures)}`,
+
+  // The key
+  'secret-missing': ({ variable }: { variable: string }) =>
+    `Falta la contraseña o el PIN. Ponlo en la variable de entorno ${variable}.`,
+  'key-type-unknown': ({ type, types }: { type: unknown; types: readonly string[] }) =>
+    `El tipo de clave «${String(type)}» no existe. Puede ser: ${types.join(', ')}.`,
+  'key-file-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer la clave ${file}: ${reason}`,
+  'key-without-certificate': ({ key }: { key: string }) =>
+    `Ningún certificado corresponde a la clave ${key}.`,
+  'key-kind-not-supported': ({ kind }: { kind: string }) =>
+    `No se admiten las claves de tipo ${kind}. Tiene que ser RSA, o ECDSA con las curvas P-256, P-384 o P-521.`,
+  'p12-wrong-password': () => 'La contraseña del fichero .p12 no es correcta.',
+  'p12-not-valid': () => 'El fichero no es un .p12 o un .pfx, o está dañado.',
+  'p12-without-key': () => 'El fichero .p12 no tiene ninguna clave privada.',
+  'p12-not-supported': ({ what }: { what: string }) =>
+    `El fichero .p12 usa un cifrado que no se admite (${what}), seguramente porque es antiguo. Vuelve a exportarlo con AES.`,
+  'pkcs11-module-missing': () =>
+    'Para usar un token o un HSM hace falta otra biblioteca. Instálala con: npm install pkcs11js',
+  'pkcs11-token-not-found': ({ token }: { token: string | undefined }) =>
+    token ? `No se encuentra el dispositivo «${token}».` : 'No hay ningún dispositivo conectado.',
+  'pkcs11-key-not-found': ({ label }: { label: string | undefined }) =>
+    `El dispositivo no tiene ninguna clave${label ? ` «${label}»` : ''} con su certificado.`,
+  'pkcs11-failed': ({ reason, problem }: { reason: string; problem: Pkcs11Problem | undefined }) =>
+    `El dispositivo ha dado un error: ${problem ? PKCS11_PROBLEMS[problem] : reason}`,
+  'csc-failed': ({ url, reason }: { url: string; reason: string }) =>
+    `El servicio de firma remota ${url} ha dado un error: ${reason}`,
+  'csc-without-certificate': ({ credential }: { credential: string }) =>
+    `El servicio de firma remota no ha dado el certificado de «${credential}».`,
+  'csc-key-not-enabled': ({ credential, status }: { credential: string; status: string }) =>
+    `La clave remota «${credential}» no se puede usar: su estado es «${status}».`,
+
+  // The configuration
+  'config-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer la configuración ${file}: ${reason}`,
+  'config-option-unknown': ({ file, option }: { file: string; option: string }) =>
+    `La opción «${option}» de ${file} no existe.`,
+  'level-unknown': ({ level, levels }: { level: unknown; levels: readonly string[] }) =>
+    `El nivel «${String(level)}» no existe. Puede ser: ${levels.join(', ')}.`,
+  'certificate-file-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer el certificado ${file}: ${reason}`,
+  'test-seal-not-found': ({ directory, reason }: { directory: string; reason: string }) =>
+    `En ${directory} no hay ningún sello de prueba (${reason}). Créalo con: kaducreds test-seal ${directory}`,
+  'test-services-failed': ({ port, reason }: { port: number; reason: string }) =>
+    `No se pueden arrancar los servicios del sello de prueba en el puerto ${port}: ${reason}`,
+
+  // The network
+  offline: () => 'sin conexión',
+  'request-failed': ({ method, url, reason }: { method: string; url: string; reason: string }) =>
+    `${method} ${url}: ${reason}`,
+  'list-without-https': ({ url }: { url: string }) => `${url} no usa HTTPS`,
+  'lists-unavailable': ({ url, reason }: { url: string; reason: string }) =>
+    `No se ha podido consultar la lista de prestadores de confianza ${url}: ${reason}`,
+} as const

@@ -1,0 +1,56 @@
+# Validación
+
+## Purpose
+
+Si una credencial cumple el modelo europeo de las credenciales de aprendizaje, y qué hay que corregir si no. Sirve antes de sellarla y al
+verificarla.
+
+## ADDED Requirements
+
+### Requirement: Las reglas de la Comisión Europea
+
+Una credencial debe (MUST) validarse con las reglas SHACL que publica la Comisión para las credenciales digitales europeas. El resultado dice
+si es válida y, de cada problema, la propiedad, el elemento y el motivo.
+
+#### Scenario: Una credencial correcta
+
+- **WHEN** se valida la credencial de ejemplo
+- **THEN** es válida y no tiene ningún problema
+
+#### Scenario: Falta algo obligatorio
+
+- **GIVEN** una credencial sin quien la emite
+- **WHEN** se valida
+- **THEN** no es válida, y un problema nombra la propiedad `issuer`
+
+#### Scenario: Una propiedad que no existe
+
+- **GIVEN** una credencial con una propiedad que no está en el modelo
+- **WHEN** se valida
+- **THEN** no es válida, y el problema dice cuál es
+
+### Requirement: Sin conexión
+
+Validar no debe (MUST NOT) pedir nada a la red, ni siquiera lo que la propia credencial diga que hace falta.
+
+#### Scenario: Un contexto de otro sitio
+
+- **GIVEN** una credencial con un contexto que no es de los europeos
+- **WHEN** se valida
+- **THEN** no es válida, el problema dice qué dirección es, y nadie la ha visitado
+
+### Requirement: Lo que no es una credencial
+
+Un fichero que no es JSON, o que no es una credencial, debe (MUST) dar un error que lo diga, y no una lista de problemas. El borrador que lee el
+emisor web de Europass sí es una credencial.
+
+#### Scenario: Un fichero de otra cosa
+
+- **WHEN** se abre un documento de Word
+- **THEN** el error dice que no es JSON y qué se espera
+
+#### Scenario: Un borrador del emisor web
+
+- **GIVEN** la credencial de ejemplo en la forma que lee el emisor web
+- **WHEN** se valida
+- **THEN** es válida

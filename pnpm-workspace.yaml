@@ -1,0 +1,31 @@
+packages:
+  - packages/*
+
+# The only place where the versions are written.
+catalog:
+  '@peculiar/asn1-cms': 3.3.0
+  '@peculiar/asn1-ess': 3.3.0
+  '@peculiar/asn1-ocsp': 3.3.0
+  '@peculiar/asn1-schema': 3.3.0
+  '@peculiar/asn1-tsp': 3.3.0
+  '@peculiar/asn1-x509': 3.3.0
+  '@peculiar/x509': 3.1.1
+  '@rdfjs/types': 2.0.1
+  '@types/jsonld': 1.5.15
+  '@types/node': 26.6.12
+  '@types/n3': 1.26.6
+  asn1js: 4.1.0
+  jsonld: 9.0.0
+  n3: 2.13.12
+  oxlint: 1.100.0
+  pkcs11js: 2.1.7
+  prettier: 3.10.3
+  rdf-validate-shacl: 0.7.0
+  rdfxml-streaming-parser: 3.3.1
+  reflect-metadata: 0.2.2
+  typescript: 7.1.2
+  vitest: 5.1.2
+
+allowBuilds:
+  # It compiles C++ to speak with a token or an HSM. Here only its types are used: tests/interop builds it in a container.
+  pkcs11js: false

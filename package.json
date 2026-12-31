@@ -1,0 +1,28 @@
+{
+  "name": "kaducreds-workspace",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "kaducreds": "node packages/kaducreds/src/cli/main.ts",
+    "build": "pnpm --filter kaducreds build",
+    "check": "pnpm lint && pnpm types && pnpm licenses:check && pnpm test",
+    "format": "prettier --write . && oxlint --fix",
+    "lint": "prettier --check . && oxlint --deny-warnings",
+    "types": "pnpm --recursive --parallel types && tsc --project tsconfig.json",
+    "test": "vitest run --project unit",
+    "licenses:check": "node scripts/check_licenses.ts",
+    "test:interop": "vitest run --project interop"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
