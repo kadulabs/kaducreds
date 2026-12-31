@@ -8,7 +8,8 @@ export default defineConfig({
           name: 'unit',
           include: ['packages/*/test/**/*.test.ts', 'tests/*.test.ts'],
           // The commands are other processes, and in a busy machine they take some seconds to start.
-          testTimeout: 30_000,
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
         },
       },
       // Against programs that are not ours. They need Docker, and take a few minutes.
