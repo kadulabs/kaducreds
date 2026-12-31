@@ -6,7 +6,7 @@ Kadu Creds sella y comprueba credenciales, pero hay que traerlas ya escritas. Es
 direcciones de vocabularios europeos, y un título con cuatro partes y treinta estudiantes son más de cien. Lo que una universidad tiene de
 verdad es la descripción del título y las notas de sus actas.
 
-Es la [segunda etapa](../../../docs/development/requirements.md#las-etapas), y con ella el recorrido queda entero hasta el sello.
+Es la [segunda etapa](../../../../docs/development/requirements.md#las-etapas), y con ella el recorrido queda entero hasta el sello.
 
 Al revisar el prototipo del que sale este código aparecieron cosas que no bastaba con traducir:
 
