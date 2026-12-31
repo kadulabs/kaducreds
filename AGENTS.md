@@ -13,7 +13,8 @@ cambio. El proceso está en [CONTRIBUTING.md](CONTRIBUTING.md), y cómo se repar
   `messages.ts` y `cli/texts.ts`, nunca sueltos en el código.
 - **Para cualquier universidad.** Ninguna referencia a una concreta, ni a sus personas, máquinas o títulos. En los ejemplos, la
   Universidad de Ejemplo, personas inventadas y `example.org`. Si falla la comprobación de contenido, quita el texto y no intentes
-  adivinar el término.
+  adivinar el término. La excepción es el contexto del README: qué universidades usan ya el formato europeo, con el enlace a donde lo
+  cuentan ellas, y sin decir más de lo que dicen.
 - **Ninguna credencial real** en el repositorio ni en una incidencia: tiene datos personales.
 - **Ninguna clave**, tampoco las de prueba: se crean al ejecutar. La contraseña y el PIN sólo se leen de variables de entorno.
 - **Lo que no se ha podido comprobar no está bien.** Al verificar, se dice que no se sabe. Cada comprobación de seguridad tiene una prueba

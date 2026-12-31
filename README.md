@@ -13,9 +13,12 @@ Es un fichero que la universidad entrega al estudiante. Dice qué ha aprendido, 
 **sello electrónico** de la universidad, como un título en papel lleva firma y sello. El sello demuestra dos cosas: quién la emitió, y
 que nadie ha cambiado una letra desde entonces.
 
-El formato es común a toda la Unión Europea (*European Digital Credentials for Learning*). La
-[Recomendación del Consejo de 2022](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32022H0627(02)) pide usarlo para las
-microcredenciales, que son formaciones breves que se pueden ir sumando hasta completar un título.
+El formato es de la Comisión Europea y es común a toda la Unión: *European Digital Credentials for Learning*, o EDC. Ella lo define como
+«[una versión digital verificable de una credencial expedida por una organización a un alumno para documentar su
+aprendizaje](https://europass.europa.eu/es/european-digital-credentials-learning)». Sirve para un título, un curso o un certificado de
+asistencia, y sobre todo para las **microcredenciales**: formaciones breves, que se pueden ir sumando hasta completar un título. La
+[Recomendación del Consejo de 2022](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX:32022H0627(02)) sobre microcredenciales
+cuenta con este formato para demostrar que son auténticas.
 
 ```mermaid
 flowchart LR
@@ -29,6 +32,44 @@ flowchart LR
 ```
 
 La universidad sólo interviene al principio. Después, la credencial circula y se comprueba sin depender de ella.
+
+## Quién lo usa ya
+
+En España, 23 universidades han construido juntas [CertiDigital](https://certidigital.es/), una plataforma para emitir estas credenciales.
+[La coordinan](https://unidigital.um.es/wp-content/uploads/2021/12/Ficha-Anexo-II_CertiDigital_UC3M-final.pdf) la Carlos III de Madrid,
+Castilla-La Mancha, Granada, Murcia, Oviedo y la Rovira i Virgili, y entre las demás están la Complutense, la Autónoma de Madrid,
+Salamanca, la Universitat de València, la Politècnica de València y la del País Vasco. Está
+[en producción desde abril de 2026](https://certidigital.es/2026/04/13/certidigital-ya-es-una-realidad-culminamos-con-exito-la-puesta-en-produccion-del-sistema/).
+
+Algunas cuentan lo que ya han emitido:
+
+| Universidad | Qué emite |
+|---|---|
+| [Zaragoza](https://microcredenciales.unizar.es/noticia/la-universidad-de-zaragoza-lidera-en-espana-la-emision-de-microcredenciales-digitales) | Más de 4.500 microcredenciales en 2024 |
+| [Pablo de Olavide](https://www.upo.es/formacionpermanente/certificacion-digital-europass/) | Todas sus microcredenciales |
+| [Alcalá](https://certidigital.es/2024/04/12/la-universidad-de-alcala-una-de-las-pioneras-en-la-certificacion-de-masteres-universitarios-mediante-credenciales-digitales/) | Las de un máster universitario, como prueba piloto, en 2024 |
+| [Murcia](https://www.um.es/web/atica/-/noticias/certidigital-credencial-digital) | La primera hecha con CertiDigital en un entorno real, en unas jornadas de diciembre de 2024 |
+
+## Qué es cada cosa
+
+Hay varias herramientas para lo mismo, y es fácil confundirlas. Todas usan el mismo formato: cambia quién las ofrece y para qué sirven.
+
+| | De quién es | Qué es |
+|---|---|---|
+| [Emisor de Europass](https://europa.eu/europass/digital-credentials/issuer/) | Comisión Europea | Una página web para crear credenciales a mano, rellenando formularios, y también para sellarlas y enviarlas |
+| [Visor de Europass](https://europa.eu/europass/digital-credentials/viewer/) | Comisión Europea | Una página web para abrir una credencial y comprobar si es auténtica. Es la comprobación oficial |
+| [Cartera Europass](https://europass.europa.eu/es/european-digital-credentials-learning) | Comisión Europea | El sitio donde cada estudiante guarda las suyas, y desde donde las comparte |
+| [CertiDigital](https://certidigital.es/) | Universidades españolas | Una plataforma común: parte del emisor de Europass y le añade usuarios, permisos y conexión con los programas de cada universidad |
+| **Kadu Creds** | Kadu Labs, con licencia libre | Una librería y un comando para hacerlo desde programas propios. No es una página web ni un servicio, y no depende de las anteriores |
+
+Cuál usar depende de lo que necesites:
+
+- **Ver cómo es una credencial, o emitirlas sin programar nada:** el emisor de Europass. Cualquiera puede preparar plantillas con él. Para
+  emitir de verdad [pide un sello electrónico](https://europass.europa.eu/en/how-issue-european-digital-credentials-learning) y un programa
+  que sólo funciona en Windows.
+- **Saber si es auténtica una que te han enviado:** el visor de Europass.
+- **Un servicio ya montado para una universidad española:** CertiDigital.
+- **Emitirlas o comprobarlas desde tus propios programas y en tus máquinas,** por ejemplo al cerrar las actas de un curso: Kadu Creds.
 
 ## Probarlo
 
@@ -69,18 +110,22 @@ Cambia una letra de `examples/credential.sealed.jsonld` y vuelve a comprobarla. 
 
 - **No se ha probado con el sello real de una universidad.** Se ha probado con sellos de prueba, con la
   [librería oficial de firma](https://github.com/esig/dss) de la Comisión Europea, que acepta los nuestros y nosotros los suyos, y
-  verificando una credencial real.
+  verificando una credencial real. Falta abrir una de las nuestras en el visor de Europass.
 - **No anula credenciales.** Si se emite una por error, el formato permite decir dónde preguntar si sigue siendo válida, pero aquí falta
   hacerlo.
 - **Las listas de confianza se descargan por HTTPS, pero no se comprueba su propia firma.**
   [Por qué](docs/development/architecture.md#las-listas-de-confianza).
 
-## Relación con otras herramientas
+## Qué hay en este repositorio
 
-La Comisión Europea tiene un [emisor web](https://europa.eu/europass/digital-credentials/issuer/), para crear credenciales a mano, y un
-[visor](https://europa.eu/europass/digital-credentials/viewer/), para comprobarlas. En España, las universidades trabajan juntas en el
-proyecto CertiDigital. Kadu Creds son las piezas para quien necesita automatizarlo o meterlo dentro de sus propias aplicaciones, y lo que
-produce se puede usar con todo lo demás.
+Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que comparten.
+
+| Carpeta | Qué es |
+|---|---|
+| [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
+| `packages/viewer` | La página web para ver y comprobar credenciales, con la imagen de cada universidad. [Todavía no existe](docs/development/requirements.md) |
+| [`examples`](examples) | Una credencial inventada, para probar |
+| [`docs`](docs) | La documentación |
 
 ## Documentación
 

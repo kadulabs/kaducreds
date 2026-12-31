@@ -5,8 +5,10 @@ que hacer, en [los requisitos](requirements.md).
 
 ## Vista general
 
-Un solo paquete, `kaducreds`, con la librería y el comando. El comando no hace nada que no haga la librería: lee ficheros, la llama y lo
-cuenta.
+Cada proyecto es un paquete, con su carpeta en `packages`, y en la raíz sólo está lo que comparten. Hoy hay uno, `kaducreds`, con la librería y
+el comando. El visor será otro, `packages/viewer`, y comprobará las credenciales con la librería.
+
+El comando no hace nada que no haga la librería: lee ficheros, la llama y lo cuenta.
 
 ```mermaid
 flowchart TB

@@ -4,6 +4,10 @@
 kaducreds verify diploma.sealed.jsonld
 ```
 
+Para comprobar una sola credencial sin instalar nada está el [visor de Europass](https://europa.eu/europass/digital-credentials/viewer/), la
+página oficial de la Comisión Europea. Este comando es para comprobar muchas, para hacerlo desde otro programa, o para que la credencial no
+salga de tu máquina. [Qué es cada cosa](../README.md#qué-es-cada-cosa).
+
 ## Qué se comprueba
 
 | | Qué | Está mal si |
