@@ -1,0 +1,10 @@
+Kadu Creds
+Copyright 2026 The Kadu Creds Authors
+
+This product includes files published by others, without changes, in packages/kaducreds/resources:
+
+- edc-generic-full.rdf and edc-generic-no-cv.rdf: European Learning Model, application profile for European Digital
+  Credentials, version 1.2.0. © European Union. Creative Commons Attribution 4.0 International.
+- edc-ap-context.jsonld: JSON-LD context of the same model. © European Union. European Union Public Licence 1.2.
+- vc-v1.jsonld: context of the Verifiable Credentials Data Model. Copyright © World Wide Web Consortium. W3C Software
+  and Document License: https://www.w3.org/copyright/software-license-2023/

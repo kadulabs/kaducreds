@@ -1,0 +1,40 @@
+# Las prácticas de https://github.com/micaelgallego/dev-with-agents que sigue este proyecto.
+version: 0.1.0
+
+practices:
+  bot-account:
+    identity: app
+    merge: automatic
+  agent-session:
+    machine: own
+    autonomy: batches
+  decision-log:
+    place: same-repository
+  issue-to-merge:
+    merge: squash
+    issue: always
+  specifications:
+    tool: openspec
+    scope: behaviour
+  checks-instead-of-review:
+    tests: own-code
+  public-and-private:
+    check: private-list
+  documentation-by-reader:
+    versions: tag
+
+# Llegan con la primera versión: releases y dependency-lanes.
+
+not-used:
+  compose-with-a-script: Es una librería y un comando, y no hay nada que desplegar. El visor, cuando llegue, lo cambiará.
+  configuration: Las opciones son un fichero de quien lo usa. No hay una instalación que configurar.
+  safe-containers: No se publica ninguna imagen. Las de las pruebas sólo existen mientras se ejecutan.
+  development-and-release: No hay contenedores que construir de dos maneras.
+  trial-and-production: No hay instalación. Para probar está el sello de prueba.
+  backup-and-way-back: No guarda datos.
+  upgrade-without-interruptions: No hay un servicio que interrumpir.
+  alerts-and-logs: No hay un servicio que vigilar.
+  little-own-code: El sello y su verificación son el producto, así que hay que escribirlos. A cambio, la lista de bibliotecas está cerrada.
+  optional-modules: Cada pieza se usa sola, con su orden y su función. No hay nada que activar.
+  maintenance-branch: Sólo se mantiene la última versión.
+  unattended-review: Hay pocas dependencias, y las revisa la sesión del agente.

@@ -1,0 +1,27 @@
+# Keys, passwords and the seals that are created to try it
+.env
+.env.*
+*.p12
+*.pfx
+*.key.pem
+/test-seal/
+
+# Dependencies and results of a build
+node_modules/
+dist/
+coverage/
+target/
+*.tgz
+__pycache__/
+
+# Editors and systems
+.idea/
+.vscode/
+.DS_Store
+
+# Copied when the package is made
+/packages/*/LICENSE
+/packages/*/NOTICE
+
+# The results of the examples
+*.sealed.jsonld
