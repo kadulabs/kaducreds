@@ -130,7 +130,7 @@ cartera.
 `import` debe (MUST) leer un documento de Word y escribir los datos del título en JSON, listos para `check` e `issue`. Con algún error no se debe (MUST NOT)
 escribir nada, ni encima de un fichero que ya exista.
 
-#### Scenario: Con todo bien
+#### Scenario: Un documento sin errores
 
 - **WHEN** se lee el ejemplo
 - **THEN** queda el JSON junto al documento, se ve un resumen del título y termina con `0`
