@@ -4,8 +4,8 @@ Credenciales digitales europeas para universidades: títulos y microcredenciales
 comprobar sin llamar a quien los emitió. Es una librería de TypeScript y un comando, `kaducreds`, con licencia libre.
 
 > [!NOTE]
-> El proyecto está empezando. Hoy **genera, sella, entrega y verifica** credenciales. Leer los datos de un título de un documento de Word y
-> una página para verlas es [lo siguiente](docs/development/requirements.md).
+> El proyecto está empezando. Hoy **genera, sella, entrega y verifica** credenciales. Una página web para verlas es
+> [lo siguiente](docs/development/requirements.md).
 
 ## Qué es una credencial digital europea
 
@@ -86,6 +86,9 @@ pnpm kaducreds sign credentials/*.jsonld --config test-seal/kaducreds.json
 pnpm kaducreds verify credentials/0002-COM.sealed.jsonld --config test-seal/kaducreds.json
 ```
 
+Los datos del título están en `examples/programme.json`. Salen de [un documento de Word](examples/programme.docx), y se pueden sacar otra vez con
+`pnpm kaducreds import examples/programme.docx --output titulo.json`.
+
 La carpeta `credentials` tiene ahora seis credenciales, cada una con su diploma en PDF. La última orden comprueba la del título completo:
 
 ```text
@@ -109,6 +112,7 @@ logotipo de cada universidad:
 
 ## Qué hace
 
+- **Lee** los datos de un título de [un documento de Word](docs/issue.md#en-word), escrito por quien lo dirige o lo gestiona, o de un fichero JSON.
 - **Genera** las credenciales de una promoción con los datos de un título y las notas de sus actas: una por microcredencial superada y otra
   por el título, enlazadas, en castellano y en inglés, y con el diploma en imagen y en PDF. Antes dice todo lo que está mal en esos datos, con
   su línea.
@@ -137,7 +141,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
 | `packages/viewer` | La página web para ver y comprobar credenciales, con la imagen de cada universidad. [Todavía no existe](docs/development/requirements.md) |
-| [`examples`](examples) | Una universidad, un título y unas notas inventados, para probar |
+| [`examples`](examples) | Una universidad, un título y unas notas inventados, para probar, y la plantilla de Word |
 | [`docs`](docs) | La documentación |
 
 ## Documentación

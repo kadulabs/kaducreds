@@ -12,6 +12,7 @@ import { EXAMPLE_ORGANIZATION } from '../test-seal/pki.ts'
 import { verifyCredential } from '../verify.ts'
 import { deposit } from './deposit.ts'
 import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
+import { importProgramme } from './import.ts'
 import { check, issue } from './programme.ts'
 import {
   describeSealing,
@@ -57,6 +58,17 @@ interface Command {
 }
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
+  [
+    'import',
+    {
+      options: ['config', 'output'],
+      run: async (files, values, { out }) => {
+        const { correct, text } = await importProgramme(files, values)
+        out(text)
+        return correct ? EXIT.ok : EXIT.notValid
+      },
+    },
+  ],
   [
     'check',
     {

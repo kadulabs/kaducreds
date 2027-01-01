@@ -27,6 +27,8 @@ export {
   checkDeposit,
   depositCredential,
 } from './wallet.ts'
+export type { WordConfig } from './word/config.ts'
+export { type WordProgramme, readProgrammeFromWord } from './word/read-word.ts'
 export {
   type Check,
   type CheckState,

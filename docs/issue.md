@@ -9,7 +9,7 @@ Hacen falta tres ficheros:
 | Fichero | Quién lo prepara | Cada cuánto |
 |---|---|---|
 | [`kaducreds.json`](#la-universidad): qué universidad es | Quien instala el programa | Una vez |
-| [El título](#el-título), en JSON | Quien lo gestiona, con ayuda técnica | Una vez, y al cambiar algo |
+| [El título](#el-título), en Word o en JSON | Quien lo dirige o lo gestiona | Una vez, y al cambiar algo |
 | [Las notas](#las-notas), en CSV | La secretaría, con lo que diga el acta | Con cada acta |
 
 Los tres están en [`examples`](../examples), con una universidad, un título y unas personas inventados. Para probarlo con ellos, desde una copia
@@ -51,10 +51,53 @@ El nombre, el color y el logotipo se llaman igual que en Kadu Forms, y sirven lo
 
 ## El título
 
+Se escribe en Word o en JSON, y lleva lo mismo en los dos.
+
+### En Word
+
+Rellena [la plantilla](../examples/programme-template.docx). Explica cada dato, dice cuáles son obligatorios y no pide nada técnico.
+[El ejemplo](../examples/programme.docx) ya está relleno:
+
+![Una página del ejemplo: la tabla de la microcredencial COM-1, con su nombre en castellano y en inglés, sus créditos y sus horas](images/programme-in-word.png)
+
+Después, conviértelo en los datos que usan las demás órdenes:
+
+```bash
+kaducreds import titulo.docx    # escribe titulo.json
+```
+
+Si algo está mal no escribe nada, y lo dice todo con los nombres que se ven en el documento:
+
+```text
+✘ titulo.docx: hay 3 errores
+  - Título, Empieza: "31/2/2026" no vale. Lo que va aquí: una fecha, como «6 de octubre de 2025».
+  - Prueba, fila 4 (SE 1), De: el título no tiene ninguna parte «COM-7». Tiene «COM-1», «COM-2», «COM-3», «PROYECTO».
+  - Microcredencial COM-2: falta «Créditos ECTS»: los créditos ECTS, un número mayor que 0.
+```
+
+- **Corrige siempre el Word**, borra el `.json` y repite la orden. Guarda el `.json` con las credenciales que emitas: dice con qué datos salieron.
+- **Cada dato se busca por su rótulo**, y no por su sitio. Puedes pegar las tablas en otro orden, o al final de la memoria de tu universidad. Las
+  tablas que no son de la plantilla no se leen, y se dice cuáles son.
+- **Si sólo lo quieres en castellano**, deja en blanco la columna «Inglés».
+- **Con el control de cambios**, cuenta el texto que quedaría al aceptarlos.
+- **Sirve también LibreOffice**, guardando como `.docx`. Un `.doc` antiguo o un documento con contraseña no se pueden leer.
+
+Una universidad puede tener los rótulos a su manera, por ejemplo en catalán. Se dice en `kaducreds.json`, con el de la plantilla a la izquierda:
+
+```json
+{
+  "word": {
+    "labels": { "Créditos ECTS": "Crèdits ECTS", "Horas de trabajo": "Hores de treball" }
+  }
+}
+```
+
+### En JSON
+
 Lo más fácil es copiar [el ejemplo](../examples/programme.json) y cambiarlo. Un editor como Visual Studio Code explica cada campo y marca los
 errores si la primera línea dice dónde está [el esquema](../packages/kaducreds/resources/programme.schema.json), como en el ejemplo.
 
-Un título tiene:
+### Qué lleva
 
 - **Lo general**: nombre, créditos, nivel europeo (`eqfLevel`: el grado es 6 y el máster, 7), área de estudio
   ([ISCED-F](http://data.europa.eu/snb/isced-f/25831c2)), modalidad, idioma y requisitos de acceso.

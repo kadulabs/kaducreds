@@ -13,7 +13,9 @@ El comando no hace nada que no haga la librería: lee ficheros, la llama y lo cu
 ```mermaid
 flowchart TB
     CLI["cli: el comando"] --> ISSUE["issue: generar credenciales"]
+    CLI --> WORD["word: el título, de un Word"]
     CLI --> SIGN["sign: sellar una credencial"]
+    WORD --> PROGRAMME
     ISSUE --> PROGRAMME["programme: el título y las notas"]
     ISSUE --> DIPLOMA["diploma: la imagen y el PDF"]
     ISSUE --> ELM
@@ -34,6 +36,7 @@ flowchart TB
 |---|---|
 | `packages/kaducreds/src/data` | Leer un fichero de datos y decir todo lo que está mal, con su línea |
 | `packages/kaducreds/src/programme` | Los datos de un título, las notas y qué ha superado cada estudiante |
+| `packages/kaducreds/src/word` | Los mismos datos de un título, de un documento de Word |
 | `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
 | `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de la credencial, `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
 | `packages/kaducreds/src/elm` | Leer una credencial, validarla y saber quién dice que la emite |
@@ -44,12 +47,12 @@ flowchart TB
 | `packages/kaducreds/src/wallet.ts` | Dejar una credencial en la cartera Europass |
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
-| `examples` | Una universidad, un título y unas notas inventados, y una credencial suelta |
+| `examples` | Una universidad, un título y unas notas inventados, una credencial suelta, y la plantilla de Word |
 | `tests/interop` | Las pruebas con programas de otros |
 
 ## Generar
 
-El título se escribe en JSON y las notas, en CSV. Los formatos están en [la guía](../issue.md). Primero se comprueba todo, y sólo si no hay ningún error
+El título se escribe en Word o en JSON y las notas, en CSV. Los formatos están en [la guía](../issue.md). Primero se comprueba todo, y sólo si no hay ningún error
 se genera algo.
 
 - **Los tipos, lo que se comprueba y el esquema para los editores son lo mismo**: `programme/schema.ts`. Si cambia, una prueba pide volver a
@@ -57,6 +60,22 @@ se genera algo.
 - **La línea de cada error la busca `data/json-lines.ts`**, porque ninguna biblioteca de las que se usan la da.
 - **Un error no lleva datos del estudiante**, sólo la línea.
 - **Las notas son enteros**, en centésimas, y los pesos suman 100: la media es exacta. Se redondea a una décima, y ésa es la que se compara.
+
+### De Word a los datos
+
+Un `.docx` es un ZIP con ficheros XML. `word/zip.ts` lo abre, `word/tables.ts` saca sus tablas y `word/read-word.ts` las convierte en los datos del
+título, que pasan por las mismas comprobaciones que los de un JSON.
+
+- **`word/template.ts` es la única lista de tablas y rótulos.** De ella salen lo que se lee, los nombres que dicen los errores, y la plantilla y el
+  ejemplo, que escribe `node scripts/write_word_template.ts`. Una prueba avisa si no están al día.
+- **Lo que no se entiende es un error, y no un hueco.** Un rótulo desconocido dentro de una tabla de la plantilla también: seguramente está mal
+  escrito, y su dato se perdería.
+- **Las comprobaciones no saben de dónde vienen los datos.** Cada lector les dice cómo nombrar un sitio (`Source`, en `data/read-json.ts`): con
+  su línea, o con su tabla y su fila.
+- **Un documento puede venir de cualquiera.** Lo que ocupa al descomprimirse tiene un límite, y el lector de XML no admite entidades definidas en el
+  documento, que es como se abren otros ficheros desde uno.
+
+### La credencial
 
 La credencial sigue el modelo europeo (ELM v3), y su forma está dibujada en `issue/build-credential.ts`. Tres cosas que no se ven en el modelo:
 
@@ -155,6 +174,7 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | JSON-LD y grafos | `jsonld`, `n3`, `rdfxml-streaming-parser` |
 | Las reglas SHACL | `rdf-validate-shacl` |
 | Los datos de un título y de la configuración | `typebox` |
+| El XML de un documento de Word | `@rubensworks/saxes`, que ya traía `rdfxml-streaming-parser` |
 | Dibujar el diploma | `@napi-rs/canvas`, que lleva Skia dentro, el motor de dibujo de Chrome. Es un programa compilado para cada sistema, de unos 35 MB |
 | Un token o un HSM | `pkcs11js`, que sólo instala quien lo usa |
 | Criptografía y red | Node.js |
@@ -165,6 +185,6 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | Qué | Con qué | Cuánto |
 |---|---|---|
 | `pnpm test` | Una autoridad de prueba con sus servicios, que se crea en cada fichero, y OpenSSL para los `.p12`. No usan internet | Segundos |
-| `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; y el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM). En Docker | Menos de un minuto, después de construir las imágenes |
+| `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM); el PDF, con Poppler; y los documentos de Word, guardados por LibreOffice. En Docker | Menos de un minuto, después de construir las imágenes |
 
-Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, y el visor y la cartera de Europass.
+Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, y el visor y la cartera de Europass, y rellenar la plantilla con Word.
