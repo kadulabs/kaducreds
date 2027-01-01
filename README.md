@@ -4,8 +4,8 @@ Credenciales digitales europeas para universidades: títulos y microcredenciales
 comprobar sin llamar a quien los emitió. Es una librería de TypeScript y un comando, `kaducreds`, con licencia libre.
 
 > [!NOTE]
-> El proyecto está empezando. Hoy **genera, sella y verifica** credenciales. Leer los datos de un título de un documento de Word,
-> dejarlas en la cartera de cada estudiante y una página para verlas es [lo siguiente](docs/development/requirements.md).
+> El proyecto está empezando. Hoy **genera, sella, entrega y verifica** credenciales. Leer los datos de un título de un documento de Word y
+> una página para verlas es [lo siguiente](docs/development/requirements.md).
 
 ## Qué es una credencial digital europea
 
@@ -115,14 +115,15 @@ logotipo de cada universidad:
 - **Valida** que una credencial cumple el modelo europeo (ELM v3), con las reglas que publica la Comisión Europea.
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
+- **Entrega** cada credencial en la cartera Europass del estudiante, que recibe un aviso. Lo que ya está entregado no se envía dos veces.
 - **Verifica** el sello, su fecha, si el certificado está revocado y si es de un prestador de las listas de confianza europeas.
-- **Funciona sin servicios de por medio.** Los datos del estudiante no salen de la máquina donde se ejecuta.
+- **Funciona sin servicios de por medio.** Los datos del estudiante no salen de la máquina donde se ejecuta, salvo que se entreguen en su cartera.
 
 ## Lo que todavía no hace
 
 - **No se ha probado con el sello real de una universidad.** Se ha probado con sellos de prueba, con la
   [librería oficial de firma](https://github.com/esig/dss) de la Comisión Europea, que acepta los nuestros y nosotros los suyos, y
-  verificando una credencial real. Falta abrir una de las nuestras en el visor de Europass.
+  verificando una credencial real. Falta abrir una de las nuestras en el visor de Europass y dejarla en una cartera, que sólo admite sellos reales.
 - **No anula credenciales.** Si se emite una por error, el formato permite decir dónde preguntar si sigue siendo válida, pero aquí falta
   hacerlo.
 - **Las listas de confianza se descargan por HTTPS, pero no se comprueba su propia firma.**
@@ -145,6 +146,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [Generar credenciales](docs/issue.md) | Los datos del título, las notas, la imagen de la universidad y el diploma |
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
+| [Entregar](docs/deliver.md) | La cartera Europass de cada estudiante, qué recibe y qué tiene que decidir la universidad |
 | [Comprobar](docs/verify.md) | Qué se comprueba, qué significa cada respuesta y cómo usarla desde otro programa |
 | [La librería](docs/library.md) | Usarlo desde TypeScript o JavaScript |
 

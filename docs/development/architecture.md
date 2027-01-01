@@ -19,6 +19,8 @@ flowchart TB
     ISSUE --> ELM
     PROGRAMME --> DATA["data: leer datos y decir qué está mal"]
     CLI --> VERIFY["verify: comprobarla"]
+    CLI --> WALLET["wallet: dejarla en una cartera"]
+    WALLET --> VERIFY
     SIGN --> ELM["elm: el modelo europeo"]
     VERIFY --> ELM
     SIGN --> KEYS["keys: la clave, donde esté"]
@@ -39,6 +41,7 @@ flowchart TB
 | `packages/kaducreds/src/keys` | Las claves. Todas son un `SealKey`, así que quien sella no sabe dónde está |
 | `packages/kaducreds/src/trust` | Las listas europeas y el camino de un certificado hasta alguien de confianza |
 | `packages/kaducreds/src/test-seal` | Una autoridad y sus servicios, para probar. También son el apoyo de las pruebas |
+| `packages/kaducreds/src/wallet.ts` | Dejar una credencial en la cartera Europass |
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
 | `examples` | Una universidad, un título y unas notas inventados, y una credencial suelta |
@@ -126,6 +129,17 @@ oficiales y se guarda una copia; una copia vieja vale si no se puede descargar o
 pide firma de XML y seguir los certificados que la Comisión va publicando para cambiarlos. Por lo mismo, una lista que sólo se publica por
 HTTP no se usa.
 
+## Entregar
+
+`wallet.ts` habla con la [API de la cartera Europass](https://europa.eu/europass/wallet/swagger-ui/index.html), la versión 2: un `POST` con la credencial en un
+formulario, y el correo del estudiante en la dirección. No pide ninguna clave. Lo que no se ve en su documentación, y que tiene su prueba:
+
+- **Un 200 no basta.** En mantenimiento contesta 200 con una página web, a lo que sea. Sólo cuenta si lleva el identificador de la credencial.
+- **`sendEmail` y `createTemporalWallet` van siempre.** La documentación dice que valen `false` si no se ponen, y en el código valen `true`.
+- **Un 409 es que ya la tiene.** También pasa cuando un envío llegó y se perdió la respuesta, así que después de un reintento es una buena noticia.
+- **El nombre del fichero acaba en `.jsonld`.** Por él decide si tiene que convertir una credencial antigua, en XML.
+- **Ningún error lleva la dirección de la petición**, que tiene el correo, y no se sigue una redirección.
+
 ## Los errores
 
 Lo que puede resolver una persona es un `KaducredsError`, con un código que no cambia y un mensaje en castellano que dice qué hacer. Cualquier
@@ -153,4 +167,4 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | `pnpm test` | Una autoridad de prueba con sus servicios, que se crea en cada fichero, y OpenSSL para los `.p12`. No usan internet | Segundos |
 | `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; y el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM). En Docker | Menos de un minuto, después de construir las imágenes |
 
-Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota y el visor de Europass.
+Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, y el visor y la cartera de Europass.
