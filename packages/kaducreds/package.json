@@ -41,6 +41,7 @@
     "@peculiar/asn1-tsp": "catalog:",
     "@peculiar/asn1-x509": "catalog:",
     "@peculiar/x509": "catalog:",
+    "@rubensworks/saxes": "catalog:",
     "asn1js": "catalog:",
     "jsonld": "catalog:",
     "n3": "catalog:",

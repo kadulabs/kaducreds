@@ -210,6 +210,9 @@ catalogs:
     '@rdfjs/types':
       specifier: 2.0.1
       version: 2.0.1
+    '@rubensworks/saxes':
+      specifier: 6.0.1
+      version: 6.0.1
     '@types/jsonld':
       specifier: 1.5.15
       version: 1.5.15
@@ -302,6 +305,9 @@ importers:
       '@peculiar/x509':
         specifier: 'catalog:'
         version: 3.1.1(@peculiar/asn1-schema@3.3.0(asn1js@4.1.0))(asn1js@4.1.0)
+      '@rubensworks/saxes':
+        specifier: 'catalog:'
+        version: 6.0.1
       asn1js:
         specifier: 'catalog:'
         version: 4.1.0

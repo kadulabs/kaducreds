@@ -4,14 +4,22 @@ import { Value } from 'typebox/value'
 import { JsonError, type Places, escapePointer, placesOf, readablePath } from './json-lines.ts'
 import { type Mistake, type Place, closest, mistake } from './mistakes.ts'
 
-/** Where a value of the file is, from its JSON pointer. */
-export type At = (pointer: string) => Place
+/** How to speak about a part of the data to who has written them. Each one is known by its JSON pointer. */
+export interface Source {
+  at(pointer: string): Place
+  /** How it is called in the file. */
+  nameOf(pointer: string): string
+  /** What has to be written there. */
+  helpOf(pointer: string): string | undefined
+}
+/** What a schema cannot say. */
+export type Review = (value: unknown, source: Source) => Mistake[]
 
 /** Read a file and say everything that does not agree with its schema, or with what `review` looks for afterwards. */
 export function readJson(
   text: string,
   schema: TSchema,
-  review: (value: unknown, at: At) => Mistake[],
+  review: Review,
 ): { value: unknown; mistakes: Mistake[] } {
   let places: Places
   try {
@@ -23,22 +31,38 @@ export function readJson(
     return { value: undefined, mistakes: [mistake('json-wrong', { line }, { hint, near })] }
   }
   const value: unknown = JSON.parse(text)
-  const at: At = (pointer) => {
-    const line = places.lines.get(pointer)
-    const path = readablePath(pointer)
-    return { ...(line && { line }), ...(path && { path }) }
+  const source: Source = {
+    at: (pointer) => {
+      const line = places.lines.get(pointer)
+      const path = readablePath(pointer)
+      return { ...(line && { line }), ...(path && { path }) }
+    },
+    nameOf: (pointer) => pointer.slice(pointer.lastIndexOf('/') + 1),
+    helpOf: helpFrom(schema),
   }
   const repeated = places.repeated.map(({ pointer, line }) =>
     mistake('field-repeated', { line, path: readablePath(pointer) }),
   )
-  const structure = [...repeated, ...wrongValues(schema, value, at)]
-  const mistakes = structure.length > 0 ? structure : review(value, at)
+  const structure = [...repeated, ...wrongValues(schema, value, source)]
+  const mistakes = structure.length > 0 ? structure : review(value, source)
   return { value, mistakes: mistakes.toSorted((a, b) => (a.line ?? 0) - (b.line ?? 0)) }
 }
 
+/** The description that the schema has. An element of a list is explained by its list. */
+export const helpFrom =
+  (schema: TSchema) =>
+  (pointer: string): string | undefined =>
+    descriptionOf(schemaAt(schema, pointer)) ?? descriptionOf(schemaAt(schema, pointer.replace(/\/\d+$/, '')))
+
 const MOST_ERRORS = 1000
 
-function wrongValues(root: TSchema, value: unknown, at: At): Mistake[] {
+/** What does not agree with the schema. Of what is in `known`, it has already been said that it is wrong. */
+export function wrongValues(
+  root: TSchema,
+  value: unknown,
+  { at, nameOf, helpOf }: Source,
+  known: ReadonlySet<string> = new Set(),
+): Mistake[] {
   // Of the whole library, that only gives eight if nobody asks for more.
   const { maxErrors } = Settings.Get()
   Settings.Set({ maxErrors: MOST_ERRORS })
@@ -56,12 +80,12 @@ function wrongValues(root: TSchema, value: unknown, at: At): Mistake[] {
     if (schemaPath.includes('/anyOf/')) return []
     switch (error.keyword) {
       case 'required':
-        return error.params.requiredProperties.map((name) =>
-          mistake('field-missing', at(pointer), {
-            name,
-            help: descriptionOf(schemaAt(root, `${pointer}/${name}`)),
-          }),
-        )
+        return error.params.requiredProperties
+          .map((name) => `${pointer}/${name}`)
+          .filter((missing) => !known.has(missing))
+          .map((missing) =>
+            mistake('field-missing', at(pointer), { name: nameOf(missing), help: helpOf(missing) }),
+          )
       case 'additionalProperties':
         return error.params.additionalProperties.map((name) =>
           mistake('field-unknown', at(`${pointer}/${escapePointer(name)}`), {
@@ -78,8 +102,7 @@ function wrongValues(root: TSchema, value: unknown, at: At): Mistake[] {
         return [
           mistake('value-wrong', at(pointer), {
             value: Value.Pointer.Get(value, pointer),
-            // An element of a list is explained by its list.
-            help: descriptionOf(schema) ?? descriptionOf(schemaAt(root, pointer.replace(/\/\d+$/, ''))),
+            help: helpOf(pointer),
           }),
         ]
     }

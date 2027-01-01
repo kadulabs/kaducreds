@@ -44,15 +44,31 @@ export const mistakeMessages = {
     })[list],
   'time-zone-unknown': ({ value }: { value: string }) =>
     `la zona horaria «${value}» no existe. Son como «Europe/Madrid».`,
-  'weight-missing': ({ code }: { code: string }) =>
-    `«${code}» no tiene peso («weight»), y con la escala "0-10" hace falta.`,
+  'weight-missing': ({ code, name }: { code: string; name: string }) =>
+    `«${code}» no tiene peso («${name}»), y hace falta para calificar de 0 a 10.`,
   'weights-sum': ({ sum }: { sum: number }) => `los pesos suman ${sum}, y tienen que sumar 100.`,
   'not-with-pass-fail': ({ name }: { name: string }) =>
-    `«${name}» no tiene sentido con la escala "pass-fail". Quítalo, o cambia la escala.`,
+    `«${name}» no tiene sentido si se califica como apto o no apto. Quítalo, o cambia cómo se califica.`,
   'credits-sum': ({ total, sum }: { total: number; sum: number }) =>
     `el título dice ${total} ECTS, y sus partes suman ${sum}.`,
   'translation-missing': ({ language }: { language: string }) =>
     `falta la traducción («${language}»). Si un texto del título está traducido, tienen que estarlo todos.`,
+
+  // The Word document
+  'table-missing': ({ name }: { name: string }) =>
+    `no hay ninguna tabla «${name}». Es el texto de su primera celda. La plantilla: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#en-word`,
+  'table-repeated': ({ name }: { name: string }) =>
+    `la tabla «${name}» está dos veces, y sólo puede haber una.`,
+  'table-without-language': ({ languages }: { languages: string }) =>
+    `la cabecera no dice en qué idioma están los textos. Falta la columna ${languages}.`,
+  'heading-unknown': ({ name, similar }: { name: string; similar: string | undefined }) =>
+    name
+      ? `«${name}» no es ningún dato de la plantilla.${orSimilar(similar)}`
+      : 'hay algo escrito en una fila o en una columna que no tiene rótulo.',
+  'heading-missing': ({ name }: { name: string }) => `a la cabecera le falta la columna «${name}».`,
+  'heading-repeated': ({ name }: { name: string }) => `«${name}» está dos veces.`,
+  'not-translated': ({ value }: { value: string }) =>
+    `este dato es el mismo en todos los idiomas: sobra ${shorten(value)}.`,
 
   // The file with the grades. Without the data of the student: the line is enough to find them.
   'not-utf8': () =>
