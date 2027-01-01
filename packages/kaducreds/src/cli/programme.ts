@@ -14,6 +14,9 @@ import { describeIssuing, describeMistakesOf, describeProgramme, describeRecords
 
 // The commands that start in the data of a programme.
 
+/** How a Word document starts. */
+const ZIP = Buffer.from('PK')
+
 interface Data {
   programme: Programme
   records?: StudentRecord[]
@@ -26,7 +29,10 @@ async function readData(
 ): Promise<Data | { file: string; mistakes: readonly Mistake[] }> {
   let file = programmeFile
   try {
-    const programme = readProgramme(await read(file))
+    const content = await read(file)
+    if (content.subarray(0, ZIP.length).equals(ZIP))
+      throw new CommandError(messages.isWord(file), { showHelp: false })
+    const programme = readProgramme(content)
     if (gradesFile === undefined) return { programme }
     file = gradesFile
     return { programme, records: readGrades(await read(file), programme) }

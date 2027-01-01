@@ -22,6 +22,10 @@ export const help = {
     notify: 'si la cartera avisa por correo al estudiante (true o false). Si no se dice, sí',
     temporaryWallet: 'si se crea una cartera temporal a quien no tiene (true o false). Si no se dice, sí',
   },
+  word: {
+    labels:
+      'cómo se llaman en tu documento los rótulos de la plantilla de Word, como { "Créditos ECTS": "Crèdits ECTS" }',
+  },
   programme: {
     language: 'el idioma principal, en el que están los textos que no dicen ninguno ("es" o "en")',
     code,

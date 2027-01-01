@@ -27,9 +27,9 @@ export function describeProblems(problems: readonly Problem[]): string {
   return listOf(more > 0 ? [...shown, `y ${more} más`] : shown)
 }
 
-export function describeMistake({ code, line, path, details }: Mistake): string {
+export function describeMistake({ code, line, path, cell, details }: Mistake): string {
   const text = (mistakeMessages[code] as (details: unknown) => string)(details)
-  const place = [line && `línea ${line}`, path].filter(Boolean).join(', ')
+  const place = [line && `línea ${line}`, cell ?? path].filter(Boolean).join(', ')
   return capitalize(place ? `${place}: ${text}` : text)
 }
 
@@ -44,6 +44,13 @@ const PKCS11_PROBLEMS: Record<Pkcs11Problem, string> = {
   'pin-locked': 'el PIN está bloqueado. Desbloquéalo con el PIN de administración del dispositivo',
   'pin-expired': 'el PIN ha caducado',
   'token-missing': 'el dispositivo no está conectado',
+}
+
+const NOT_WORD = {
+  'old-or-encrypted':
+    'es un documento antiguo (.doc) o tiene contraseña. Ábrelo en Word y guárdalo como «Documento de Word (.docx)», sin contraseña',
+  'another-kind': 'no es un documento de Word. Tiene que ser un .docx',
+  broken: 'no es un documento de Word (.docx), o está dañado',
 }
 
 const NOT_READABLE = 'no la entiende. Comprueba que cumple el modelo europeo: kaducreds validate'
@@ -84,6 +91,9 @@ export const errorMessages = {
     `Las notas no están bien:${describeMistakes(mistakes)}`,
   'issued-not-valid': ({ code, problems }: { code: string; problems: Problem[] }) =>
     `La credencial de ${code} no cumple el modelo europeo. Es un fallo de Kadu Creds, y no de tus datos:${describeProblems(problems)}`,
+
+  'word-not-readable': ({ why }: { why: keyof typeof NOT_WORD }) =>
+    `El fichero no se puede leer: ${NOT_WORD[why]}.`,
 
   // The seal
   'seal-not-understood': ({ reason }: { reason: string }) => `El sello no se entiende (${reason}).`,

@@ -49,6 +49,22 @@ const FROM_THE_AUTHORITIES: readonly Vocabulary[] = ['country', 'file-type', 'la
 export const hasConcept = (vocabulary: Vocabulary, name: string): boolean =>
   vocabularies.get(vocabulary)?.has(name) ?? false
 
+/** The name of a concept, from what a person writes: `es`, `Español` or `espanol`. */
+export function findConcept(vocabulary: Vocabulary, text: string): string | undefined {
+  const wanted = withoutAccents(text)
+  return file[vocabulary].find(({ name, es = name, en = name }) =>
+    [name, es, en].some((one) => withoutAccents(one) === wanted),
+  )?.name
+}
+
+/** To compare what people write. */
+export const withoutAccents = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim()
+
 export function concept(vocabulary: Vocabulary, name: string): Concept {
   const entry = vocabularies.get(vocabulary)?.get(name)
   if (!entry) throw new Error(`${vocabulary} does not have ${name}.`)

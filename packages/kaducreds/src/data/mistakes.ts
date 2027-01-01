@@ -12,10 +12,12 @@ export interface Mistake {
   line?: number
   /** The field of the programme: `microcredentials[0].assessment`. */
   path?: string
+  /** In a Word document, the table and the row: `Microcredencial COM-1, Nombre`. */
+  cell?: string
   details: Readonly<Record<string, unknown>>
 }
 
-export type Place = Pick<Mistake, 'line' | 'path'>
+export type Place = Pick<Mistake, 'line' | 'path' | 'cell'>
 
 export const mistake = <Code extends MistakeCode>(
   code: Code,

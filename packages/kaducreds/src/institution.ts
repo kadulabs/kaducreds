@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { type Static, Type } from 'typebox'
 import { PlainText, TextSchema, Web, object } from './data/fields.ts'
 import { type Mistake, mistake } from './data/mistakes.ts'
-import type { At } from './data/read-json.ts'
+import type { Source } from './data/read-json.ts'
 import { KaducredsError, reasonOf } from './errors.ts'
 import { hasConcept } from './vocabularies.ts'
 
@@ -21,7 +21,7 @@ export const InstitutionSchema = object('institution', {
 })
 export type InstitutionConfig = Static<typeof InstitutionSchema>
 
-export function reviewInstitution(config: unknown, at: At): Mistake[] {
+export function reviewInstitution(config: unknown, { at }: Source): Mistake[] {
   const { institution } = config as { institution?: InstitutionConfig }
   if (!institution) return []
   const { country, timeZone } = institution

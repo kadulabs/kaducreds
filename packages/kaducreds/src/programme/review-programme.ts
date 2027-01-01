@@ -1,12 +1,13 @@
 import { type Mistake, type Place, mistake } from '../data/mistakes.ts'
-import type { At } from '../data/read-json.ts'
+import type { Source } from '../data/read-json.ts'
 import { type Language, type Text, languages } from '../languages.ts'
 import { hasConcept } from '../vocabularies.ts'
 import { reservedColumns } from './columns.ts'
 import { type Programme, type Unit, unitsOf } from './schema.ts'
 
 /** What a schema cannot say: that some parts agree with others, and that the codes exist. */
-export function reviewProgramme(programme: Programme, at: At): Mistake[] {
+export function reviewProgramme(programme: Programme, source: Source): Mistake[] {
+  const { at } = source
   const { learningOutcomes, fieldsOfStudy, teachingLanguages, ects } = programme
   const units = unitsWithPointer(programme)
   const outcomes = learningOutcomes.map(({ code }) => code)
@@ -21,7 +22,7 @@ export function reviewProgramme(programme: Programme, at: At): Mistake[] {
     ),
     ...units.flatMap(({ unit, pointer }) => [
       ...unknownOutcomes(unit, outcomes, `${pointer}/learningOutcomes`, at),
-      ...reviewAssessment(unit, `${pointer}/assessment`, at),
+      ...reviewAssessment(unit, `${pointer}/assessment`, source),
     ]),
     ...(sum === ects ? [] : [mistake('credits-sum', at('/ects'), { total: ects, sum })]),
     ...missingTranslations(programme, at),
@@ -44,7 +45,7 @@ const unknownConcepts = (
   list: 'isced-f' | 'language',
   values: readonly string[],
   pointer: string,
-  at: At,
+  at: Source['at'],
 ): Mistake[] =>
   values.flatMap((value, index) =>
     hasConcept(list, value) ? [] : [mistake('concept-unknown', at(`${pointer}/${index}`), { value, list })],
@@ -59,12 +60,17 @@ function repeatedCodes(items: readonly { code: string }[], placeOf: (index: numb
   })
 }
 
-const unknownOutcomes = (unit: Unit, codes: readonly string[], pointer: string, at: At): Mistake[] =>
+const unknownOutcomes = (
+  unit: Unit,
+  codes: readonly string[],
+  pointer: string,
+  at: Source['at'],
+): Mistake[] =>
   unit.learningOutcomes.flatMap((value, index) =>
     codes.includes(value) ? [] : [mistake('outcome-unknown', at(`${pointer}/${index}`), { value, codes })],
   )
 
-function reviewAssessment({ assessment }: Unit, pointer: string, at: At): Mistake[] {
+function reviewAssessment({ assessment }: Unit, pointer: string, { at, nameOf }: Source): Mistake[] {
   const { parts, requirements = [], scale, minimum } = assessment
   const placeOf = (index: number): Place =>
     at(
@@ -81,16 +87,24 @@ function reviewAssessment({ assessment }: Unit, pointer: string, at: At): Mistak
   ]
   if (scale === 'pass-fail') {
     const weighed = parts.findIndex(({ weight }) => weight !== undefined)
-    if (weighed >= 0)
-      mistakes.push(
-        mistake('not-with-pass-fail', at(`${pointer}/parts/${weighed}/weight`), { name: 'weight' }),
-      )
-    if (minimum !== undefined)
-      mistakes.push(mistake('not-with-pass-fail', at(`${pointer}/minimum`), { name: 'minimum' }))
-    return mistakes
+    const unwanted = [
+      ...(weighed >= 0 ? [`${pointer}/parts/${weighed}/weight`] : []),
+      ...(minimum === undefined ? [] : [`${pointer}/minimum`]),
+    ]
+    const notWanted = unwanted.map((field) =>
+      mistake('not-with-pass-fail', at(field), { name: nameOf(field) }),
+    )
+    return [...mistakes, ...notWanted]
   }
   const unweighed = parts.flatMap(({ code, weight }, index) =>
-    weight === undefined ? [mistake('weight-missing', at(`${pointer}/parts/${index}`), { code })] : [],
+    weight === undefined
+      ? [
+          mistake('weight-missing', at(`${pointer}/parts/${index}`), {
+            code,
+            name: nameOf(`${pointer}/parts/${index}/weight`),
+          }),
+        ]
+      : [],
   )
   const sum = parts.reduce((total, { weight = 0 }) => total + weight, 0)
   if (unweighed.length === 0 && sum !== 100)
@@ -109,7 +123,7 @@ export function languagesOf(programme: Programme): Language[] {
   return [programme.language, ...languages.filter((one) => used.has(one) && one !== programme.language)]
 }
 
-function missingTranslations(programme: Programme, at: At): Mistake[] {
+function missingTranslations(programme: Programme, at: Source['at']): Mistake[] {
   const wanted = languagesOf(programme)
   return textsOf(programme).flatMap(({ text, pointer }) =>
     wanted

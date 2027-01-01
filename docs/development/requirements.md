@@ -16,7 +16,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 |---|---|---|
 | 1 | Validar, sellar y verificar credenciales ya escritas | Terminada |
 | 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | Terminada |
-| 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | A medias: falta leer de Word |
+| 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | Terminada |
 | 4 | Verlas y comprobarlas en una página web de la universidad | |
 
 ## Etapa 1: validar, sellar y verificar

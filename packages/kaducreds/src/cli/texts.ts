@@ -16,6 +16,8 @@ import type { SealDetails, Verification } from '../verify.ts'
 export const help = `Uso: kaducreds <orden> [opciones]
 
 Órdenes:
+  import <documento>       Lee los datos de un título de un documento de Word (.docx)
+                           hecho con la plantilla, y los deja en un .json
   check <título> [<notas>] Comprueba los datos de un título (.json) y sus notas
                            (.csv), y dice qué ha superado cada estudiante
   issue <título> <notas>   Genera las credenciales de quienes han superado algo, con
@@ -33,9 +35,10 @@ Opciones:
   --config <fichero>       La configuración (kaducreds.json si no se dice otra)
   --json                   Da el resultado en JSON (check, validate y verify)
   --offline                No usa la red (verify)
-  --output <dónde>         En qué fichero dejar la credencial sellada (sign), o en qué
-                           carpeta las credenciales (issue). Si no se dice,
-                           diploma.sealed.jsonld y ./credentials
+  --output <dónde>         En qué fichero dejar los datos del título (import) o la
+                           credencial sellada (sign), o en qué carpeta las credenciales
+                           (issue). Si no se dice, titulo.json, diploma.sealed.jsonld
+                           y ./credentials
   --level <nivel>          ${levels.join(', ')} (sign). Si no se dice, el de la configuración, o LTA
   --dry-run                Comprueba qué se entregaría, sin enviar nada (deposit)
   --to <correo>            En la cartera de quién (deposit). Si no se dice, en la del correo
@@ -59,6 +62,9 @@ export const messages = {
     `A la opción «${option}» le falta el valor, o tiene uno que no le corresponde.`,
   optionNotOf: (option: string, command: string) => `La opción «--${option}» no es de la orden «${command}».`,
   fileMissing: () => 'Falta el fichero de la credencial.',
+  documentMissing: () =>
+    'Falta el documento de Word con los datos del título. La plantilla: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#en-word',
+  isWord: (file: string) => `${file} es un documento de Word. Antes hay que leerlo: kaducreds import ${file}`,
   programmeMissing: () => 'Falta el fichero con los datos del título.',
   programmeAndGrades: () => 'Hacen falta dos ficheros: el de los datos del título y el de las notas.',
   institutionMissing: (file: string, isThere: boolean) =>
@@ -149,6 +155,14 @@ const whyWithoutAward = ({ unitsMissing, entryNotProven }: Award & { awarded: fa
   ]
     .filter(Boolean)
     .join(', y ')
+
+export const describeImport = {
+  ignored: (name: string) => `· La tabla «${name}» no es de la plantilla, y no se ha leído.`,
+  done: (output: string) => `
+Los datos están en ${output}. Lo siguiente, con las notas:
+
+  kaducreds check ${output} notas.csv`,
+}
 
 export const describeIssuing = {
   issued: (file: string) => `✔ ${file}`,
