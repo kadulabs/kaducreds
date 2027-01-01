@@ -57,6 +57,21 @@ for await (const { student, code, credential, pdf } of issueCredentials({
 - **`europeanLists({ cacheDirectory })`** guarda las listas de confianza en disco. Sin ella, cada proceso las descarga una vez.
 - **`extendSeal`** sube de nivel un sello, o le añade otro sello de tiempo cuando pasen los años.
 
+## Entregar
+
+```ts
+import { depositCredential } from 'kaducreds'
+
+const { status, viewerUrl } = await depositCredential(await readFile('diploma.sealed.jsonld'))
+```
+
+- **No se puede deshacer**, así que antes la verifica. `checkDeposit` hace lo mismo sin enviarla, y dice a qué correo iría.
+- **`status`** es `deposited`, `already-there` si ya la tenía, o `without-wallet`, que **no** es una entrega: sólo pasa con
+  `wallet: { temporaryWallet: false }`.
+- **`wallet-rejected`** es un no a esa credencial. **`wallet-unavailable`** es que el servicio no funciona, después de reintentarlo: no insistas
+  con las demás.
+- **Guarda tú a quién se ha entregado ya.** Los justificantes los escribe el comando, y no la librería. Lo demás está en [la guía](deliver.md).
+
 ## Los errores
 
 Lo que puede resolver quien la usa es un `KaducredsError`. Su `code` no cambia entre versiones, y su `message`, en castellano, está escrito

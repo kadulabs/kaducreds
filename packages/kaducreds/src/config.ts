@@ -1,10 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { Type } from 'typebox'
 import { readJson } from './data/read-json.ts'
 import { KaducredsError, reasonOf } from './errors.ts'
-import { ConfigSchema, type InstitutionConfig, reviewInstitution } from './institution.ts'
+import { type InstitutionConfig, InstitutionSchema, reviewInstitution } from './institution.ts'
 import { type KeyConfig, keyTypes } from './keys/index.ts'
 import { type Level, levels } from './seal/jades.ts'
+import { type WalletConfig, WalletSchema } from './wallet.ts'
 
 /** The file `kaducreds.json`. The passwords do not go here: only the name of the variable that has them. */
 export interface Config {
@@ -20,10 +22,17 @@ export interface Config {
     /** `false` to trust only in `roots`. */
     europeanLists?: boolean
   }
+  wallet?: WalletConfig
 }
 
+/** The sections that are written by who issues the credentials, and that say each mistake with its line. */
+const ConfigSchema = Type.Object({
+  institution: Type.Optional(InstitutionSchema),
+  wallet: Type.Optional(WalletSchema),
+})
+
 const KNOWN: Record<string, readonly string[]> = {
-  '': ['institution', 'seal', 'trust'],
+  '': ['institution', 'seal', 'trust', 'wallet'],
   seal: ['key', 'level', 'timestampUrl'],
   trust: ['roots', 'europeanLists'],
 }
@@ -51,7 +60,7 @@ export async function readConfig(file: string): Promise<Config> {
   }
   const { mistakes } = readJson(text, ConfigSchema, reviewInstitution)
   if (mistakes.length > 0) throw new KaducredsError('config-wrong', { file, mistakes })
-  const { institution, seal, trust } = config
+  const { institution, seal, trust, wallet } = config
   if (seal) {
     if (!keyTypes.includes(seal.key?.type))
       throw new KaducredsError('key-type-unknown', { type: seal.key?.type, types: keyTypes })
@@ -67,5 +76,6 @@ export async function readConfig(file: string): Promise<Config> {
     }),
     ...(seal && { seal: { ...seal, key: key as unknown as KeyConfig } }),
     ...(trust && { trust: { ...trust, roots: (trust.roots ?? []).map(absolute) } }),
+    ...(wallet && { wallet }),
   }
 }

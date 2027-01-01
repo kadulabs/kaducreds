@@ -17,6 +17,11 @@ export const help = {
     timeZone: 'su zona horaria, como "Atlantic/Canary". Si no se dice, "Europe/Madrid"',
   },
   quality: { name: 'cómo se llama', website: web },
+  wallet: {
+    url: 'la dirección de la cartera, con https://. Si no se dice, la de Europass',
+    notify: 'si la cartera avisa por correo al estudiante (true o false). Si no se dice, sí',
+    temporaryWallet: 'si se crea una cartera temporal a quien no tiene (true o false). Si no se dice, sí',
+  },
   programme: {
     language: 'el idioma principal, en el que están los textos que no dicen ninguno ("es" o "en")',
     code,

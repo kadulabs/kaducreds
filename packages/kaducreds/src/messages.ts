@@ -46,6 +46,17 @@ const PKCS11_PROBLEMS: Record<Pkcs11Problem, string> = {
   'token-missing': 'el dispositivo no está conectado',
 }
 
+const NOT_READABLE = 'no la entiende. Comprueba que cumple el modelo europeo: kaducreds validate'
+/** By the code of the error of the Europass wallet. */
+const WALLET_PROBLEMS: Readonly<Record<string, string>> = {
+  'CR-0005': NOT_READABLE,
+  'CR-0006': NOT_READABLE,
+  'CR-0007':
+    'el sello no le vale. Tiene que ser avanzado o cualificado, de las listas de confianza europeas, y de nivel LT o LTA',
+  'WL-0001': 'el correo no es válido',
+  'WL-0003': 'no existe ninguna cartera con esa dirección',
+}
+
 export const errorMessages = {
   // The credential
   'file-not-json': () => 'El fichero no es JSON. Una credencial es un fichero .jsonld o .json.',
@@ -92,6 +103,22 @@ export const errorMessages = {
     failures.length === 0
       ? `El certificado «${certificate}» no dice dónde preguntar si está revocado.`
       : `No se ha podido saber si el certificado «${certificate}» está revocado:${listOf(failures)}`,
+
+  // The wallet. Without the email of the student, that is not for a screen nor for a record
+  'deposit-without-email': () =>
+    'La credencial no lleva el correo del estudiante, y no se sabe en qué cartera dejarla. Dilo con «--to», o genérala otra vez con la columna «email».',
+  'deposit-not-valid': () =>
+    'La credencial no es válida, y no se ha enviado. Para saber por qué: kaducreds verify',
+  'deposit-not-verified': () =>
+    'La credencial no se ha podido comprobar del todo, y no se ha enviado. Para saber por qué: kaducreds verify',
+  'deposit-seal-not-european': () =>
+    'En el sello sólo se confía por tu configuración, y la cartera Europass sólo admite los de las listas de confianza europeas. No se ha enviado.',
+  'wallet-rejected': ({ code, reason }: { code: string | undefined; reason: string }) =>
+    `La cartera la ha rechazado: ${WALLET_PROBLEMS[code ?? ''] ?? reason}`,
+  'wallet-unavailable': ({ reason }: { reason: string | undefined }) =>
+    reason === undefined
+      ? 'La cartera no está disponible: contesta con una página web, seguramente porque está en mantenimiento. No consta que se haya entregado.'
+      : `La cartera no está disponible (${reason}). No consta que se haya entregado.`,
 
   // The key
   'secret-missing': ({ variable }: { variable: string }) =>

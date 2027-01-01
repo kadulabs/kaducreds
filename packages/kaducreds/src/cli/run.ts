@@ -1,8 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { join, parse } from 'node:path'
 import { parseArgs } from 'node:util'
-import { readCertificates } from '../certificates.ts'
 import { readCredential } from '../elm/credential.ts'
 import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
@@ -11,8 +9,8 @@ import { type Level, levels } from '../seal/jades.ts'
 import { signCredential } from '../sign.ts'
 import { createTestSeal } from '../test-seal/index.ts'
 import { EXAMPLE_ORGANIZATION } from '../test-seal/pki.ts'
-import { europeanLists } from '../trust/european-lists.ts'
 import { verifyCredential } from '../verify.ts'
+import { deposit } from './deposit.ts'
 import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
 import { check, issue } from './programme.ts'
 import {
@@ -23,6 +21,7 @@ import {
   help,
   messages,
 } from './texts.ts'
+import { trustOf } from './trust.ts'
 
 /** `undetermined` is not a no: a service has not answered, for example, and later it can be different. */
 export const EXIT = { ok: 0, notValid: 1, failed: 2, undetermined: 3 } as const
@@ -39,6 +38,7 @@ const DEFAULT_TEST_SEAL = 'test-seal'
 
 const OPTIONS = {
   config: { type: 'string' },
+  'dry-run': { type: 'boolean' },
   json: { type: 'boolean' },
   offline: { type: 'boolean' },
   output: { type: 'string' },
@@ -46,6 +46,7 @@ const OPTIONS = {
   'skip-checks': { type: 'boolean' },
   organization: { type: 'string' },
   'organization-id': { type: 'string' },
+  to: { type: 'string' },
 } as const
 type Option = keyof typeof OPTIONS
 type Values = ReturnType<typeof parseArgs<{ options: typeof OPTIONS }>>['values']
@@ -80,6 +81,13 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['validate', { options: ['json'], run: validate }],
   ['sign', { options: ['config', 'output', 'level', 'skip-checks'], run: sign }],
   ['verify', { options: ['config', 'json', 'offline'], run: verify }],
+  [
+    'deposit',
+    {
+      options: ['config', 'to', 'dry-run'],
+      run: async (files, values, output) => ((await deposit(files, values, output)) ? EXIT.ok : EXIT.failed),
+    },
+  ],
   ['test-seal', { options: ['organization', 'organization-id'], run: testSeal }],
 ])
 
@@ -162,10 +170,8 @@ async function sign(files: readonly string[], values: Values, { out, error }: Ou
 
 async function verify(files: readonly string[], values: Values, { out }: Output): Promise<ExitCode> {
   const content = await read(onlyOne(files))
-  const trust = (await findConfig(values.config))?.trust
   const verification = await verifyCredential(content, {
-    roots: await readCertificates(trust?.roots ?? []),
-    lists: trust?.europeanLists === false ? false : europeanLists({ cacheDirectory: cacheDirectory() }),
+    ...(await trustOf(await findConfig(values.config))),
     offline: values.offline ?? false,
   })
   const { result, checks } = verification
@@ -215,9 +221,6 @@ function sealedName(file: string): string {
   const { dir, name, ext } = parse(file)
   return join(dir, `${name}.sealed${ext || '.jsonld'}`)
 }
-
-const cacheDirectory = (): string =>
-  join(process.env['XDG_CACHE_HOME'] || join(homedir(), '.cache'), 'kaducreds')
 
 const toJson = (value: unknown): string => JSON.stringify(value, null, 2)
 

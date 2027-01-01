@@ -93,7 +93,7 @@ Un fichero con una fila por estudiante y parte del título. Se puede preparar en
 
 - **`id`** identifica al estudiante en la universidad, como el número de expediente. Va dentro de la credencial y en el nombre de los ficheros,
   así que mejor que no sea el DNI.
-- **`email`** hace falta para dejar la credencial en su cartera Europass. Es opcional.
+- **`email`** hace falta para [dejar la credencial en su cartera Europass](deliver.md). Es opcional.
 - **`unit`** es el código de la microcredencial o del proyecto.
 - **Las notas** van en columnas con el código de cada prueba o requisito. Una que no es de esa parte se deja vacía.
 - **`date`** es la fecha del acta, y desde ella vale la credencial. No puede ser posterior a hoy.

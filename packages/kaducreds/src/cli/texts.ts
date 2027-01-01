@@ -24,6 +24,8 @@ export const help = `Uso: kaducreds <orden> [opciones]
   sign <fichero…>          Sella una credencial, o varias
   verify <fichero>         Comprueba una credencial sellada: si alguien la ha
                            cambiado, quién la ha sellado y si se puede confiar en él
+  deposit <fichero…>       Deja credenciales selladas en la cartera Europass de cada
+                           estudiante. No se pueden retirar
   test-seal [carpeta]      Crea un sello de prueba, sin ningún valor, para probar
                            las demás órdenes (en ./test-seal si no se dice otra)
 
@@ -35,6 +37,9 @@ Opciones:
                            carpeta las credenciales (issue). Si no se dice,
                            diploma.sealed.jsonld y ./credentials
   --level <nivel>          ${levels.join(', ')} (sign). Si no se dice, el de la configuración, o LTA
+  --dry-run                Comprueba qué se entregaría, sin enviar nada (deposit)
+  --to <correo>            En la cartera de quién (deposit). Si no se dice, en la del correo
+                           que lleva la credencial. También vale la dirección de una cartera
   --skip-checks            Sella sin comprobar nada antes (sign). Sólo para pruebas
   --organization <nombre>  A nombre de quién es el sello (test-seal)
   --organization-id <id>   Su identificador, como VATES-Q0000000J (test-seal)
@@ -60,6 +65,13 @@ export const messages = {
     `${isThere ? `En ${file} no está` : `No existe ${file}, donde se dice cuál es`} la universidad que emite las credenciales («institution»). Con «--config» se dice otro fichero. Qué hay que poner: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#la-universidad`,
   tooMany: (argument: string) => `Sobra «${argument}»: esta orden sólo admite uno.`,
   outputForOne: () => 'Con «--output» sólo se puede sellar una credencial.',
+  toForOne: () => 'Con «--to» sólo se puede entregar una credencial.',
+  withoutWallet: () =>
+    'Ese correo no tiene cartera, y la configuración dice que no se cree una temporal. Entrégasela de otra forma.',
+  receiptNotWritten: (file: string, reason: string) =>
+    `está entregada, pero no se ha podido escribir el justificante ${file}: ${reason}`,
+  receiptWrong: (file: string) =>
+    `El justificante ${file} no se entiende, y no se sabe si ya está entregada. Míralo, y bórralo si no sirve.`,
   organizationIncomplete: () => '«--organization» y «--organization-id» van siempre juntas.',
   seeHelp: () => 'Las órdenes y sus opciones: kaducreds --help',
   configMissing: (file: string) =>
@@ -152,6 +164,21 @@ export const describeSealing = {
   sealed: (file: string, output: string) => `✔ ${file} → ${output}`,
   failed: (file: string, reason: string) => `✘ ${file}: ${reason}`,
   summary: (sealed: number, total: number) => `Selladas ${sealed} de ${total}.`,
+}
+
+export const describeDeposit = {
+  deposited: (file: string) => `✔ ${file}: entregada`,
+  'already-there': (file: string) => `✔ ${file}: ya estaba en su cartera`,
+  before: (file: string, date: Date) =>
+    `· ${file}: se entregó el ${formatDate(date)}, y no se vuelve a enviar`,
+  ready: (file: string) => `✔ ${file}: lista para entregar`,
+  failed: (file: string, reason: string) => `✘ ${file}: ${reason}`,
+  stopped: (left: number) =>
+    `La cartera ha fallado dos veces seguidas: ${left === 1 ? 'queda una' : `quedan ${left}`} sin intentar. Repite la misma orden más tarde. Las que ya están entregadas no se vuelven a enviar.`,
+  summary: (right: number, total: number, dryRun: boolean) =>
+    dryRun
+      ? `Listas o ya entregadas: ${right} de ${total}. No se ha enviado nada.`
+      : `Entregadas: ${right} de ${total}.`,
 }
 
 export const describeTestSeal = (config: string, organization: string): string =>
