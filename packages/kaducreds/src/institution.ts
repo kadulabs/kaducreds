@@ -7,7 +7,7 @@ import { KaducredsError, reasonOf } from './errors.ts'
 import { hasConcept } from './vocabularies.ts'
 
 /** The university, as it is in the configuration. The name, the colour and the logo are called as in Kadu Forms. */
-const InstitutionSchema = object('institution', {
+export const InstitutionSchema = object('institution', {
   name: TextSchema,
   taxId: PlainText,
   country: Type.String(),
@@ -20,9 +20,6 @@ const InstitutionSchema = object('institution', {
   timeZone: Type.Optional(Type.String()),
 })
 export type InstitutionConfig = Static<typeof InstitutionSchema>
-
-/** Of the configuration, only what is here. */
-export const ConfigSchema = Type.Object({ institution: Type.Optional(InstitutionSchema) })
 
 export function reviewInstitution(config: unknown, at: At): Mistake[] {
   const { institution } = config as { institution?: InstitutionConfig }

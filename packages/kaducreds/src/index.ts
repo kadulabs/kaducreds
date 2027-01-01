@@ -20,6 +20,14 @@ export { DEFAULT_LEVEL, DEFAULT_TIMESTAMP_URL, type SignOptions, signCredential 
 export { createTestSeal, type TestSealOptions } from './test-seal/index.ts'
 export { type EuropeanLists, type EuropeanListsOptions, europeanLists } from './trust/european-lists.ts'
 export {
+  type Deposit,
+  type DepositOptions,
+  EUROPASS_WALLET,
+  type WalletConfig,
+  checkDeposit,
+  depositCredential,
+} from './wallet.ts'
+export {
   type Check,
   type CheckState,
   type Checks,
