@@ -94,6 +94,8 @@ test.describe('an authentic one', () => {
     await expect(large.getByRole('heading')).toHaveText(/^Página 1 de \d$/)
     await large.getByRole('button', { name: 'Siguiente' }).click()
     await expect(large.getByRole('img', { name: 'Página 2 del diploma' })).toBeVisible()
+    // It is the last one, and the keyboard still works.
+    await expect(large.getByRole('button', { name: 'Siguiente' })).toBeDisabled()
     await page.keyboard.press('ArrowLeft')
     await expect(large.getByRole('img', { name: 'Página 1 del diploma' })).toBeVisible()
     await expectAccessible(page)
