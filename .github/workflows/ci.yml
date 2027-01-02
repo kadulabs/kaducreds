@@ -166,11 +166,22 @@ jobs:
       - run: pnpm test:interop
 
   browser:
-    name: Viewer in a browser
+    name: Viewer in ${{ matrix.browser }}
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            install: --only-shell
+            projects: --project computer --project phone
+          - browser: firefox
+            projects: --project firefox
+          - browser: webkit
+            projects: --project safari --project iphone
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -181,12 +192,12 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm test:e2e
+      - run: pnpm exec playwright install --with-deps ${{ matrix.install }} ${{ matrix.browser }}
+      - run: pnpm test:e2e ${{ matrix.projects }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright
+          name: playwright-${{ matrix.browser }}
           path: |
             playwright-report/
             test-results/
