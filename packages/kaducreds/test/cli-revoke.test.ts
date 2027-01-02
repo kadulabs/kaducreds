@@ -102,7 +102,10 @@ test('Without an address for the list, it says what is missing', async () => {
 })
 
 test('The list of a university is not sealed by another one', async () => {
-  await terminal.run('test-seal', 'another', '--organization', 'Otra', '--organization-id', 'VATES-B00000000')
+  await createTestSeal(terminal.at('another'), {
+    organization: { name: 'Otra', id: 'VATES-B00000000' },
+    port: 18_981,
+  })
   const changed = await terminal.readJson('kaducreds.json')
   changed.seal.key.directory = 'another'
   await writeFile(terminal.at('another.json'), JSON.stringify(changed))

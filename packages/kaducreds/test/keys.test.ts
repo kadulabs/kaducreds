@@ -126,7 +126,7 @@ describe('a .p12 file', () => {
 describe('the test seal', () => {
   test('it seals with its own services, that stop with it', async () => {
     const folder = at('test-seal')
-    const file = await createTestSeal(folder, { port: 18_979 })
+    const file = await createTestSeal(folder, { port: 18_980 })
     const { seal: config, trust } = JSON.parse(await readFile(file, 'utf8'))
     expect(trust).toEqual({ roots: ['root.pem'], europeanLists: false })
     const key = await openKey({ ...config.key, directory: folder })
