@@ -7,7 +7,8 @@ import { type Thing, plainText } from '../reading/json.ts'
 import { capital, nameOfProperty, propertyNames } from '../reading/properties.ts'
 import type { Field, Value } from '../reading/reader.ts'
 import { USUAL_COLOUR } from './content.ts'
-import type { DiplomaContent, Fact, Paragraph, Section } from './diploma.ts'
+import type { DiplomaContent, Fact, FactName, Paragraph, Section } from './diploma.ts'
+import { findIn } from './find.ts'
 import { diplomaWords } from './words.ts'
 
 const LOCALES: Record<Language, string> = { es: 'es', en: 'en-GB' }
@@ -56,12 +57,14 @@ export function contentOfAny(
   const institution = read.issuer?.text ?? ''
   const until = plainText(credential['validUntil']) ?? plainText(credential['expirationDate'])
   const facts = [
-    fact(words.facts.credits, read.credits),
-    fact(words.facts.work, read.duration),
-    ...(claims.length === 1 && first?.grade ? [{ label: words.facts.grade, value: first.grade.text }] : []),
-    fact(words.facts.level, read.level),
-    fact(words.facts.date, read.date === undefined ? undefined : { kind: 'date', date: read.date }),
-    fact(words.until, until === undefined ? undefined : { kind: 'date', date: until }),
+    fact('credits', read.credits),
+    fact('work', read.duration),
+    ...(claims.length === 1 && first?.grade
+      ? [{ name: 'grade' as const, label: words.facts.grade, value: first.grade.text }]
+      : []),
+    fact('level', read.level),
+    fact('date', read.date === undefined ? undefined : { kind: 'date', date: read.date }),
+    fact('until', until === undefined ? undefined : { kind: 'date', date: until }),
   ].filter((one) => one !== undefined)
   const shown = new Set(facts.map(({ value }) => value))
   const kinds = new Set(claims.map(({ kind }) => kind))
@@ -80,11 +83,13 @@ export function contentOfAny(
     notice: words.notice(institution),
     pageOf: words.pageOf,
     sections: [...claims, ...read.parts.filter(isAboutWho)].flatMap((part) => sectionsOf(part)),
+    find: (path) => findIn(credential, path, language),
   }
 
-  function fact(label: string, value: Value | undefined): Fact | undefined {
+  function fact(name: FactName, value: Value | undefined): Fact | undefined {
     const written = value && write(value)
-    return written ? { label, value: written } : undefined
+    const label = name === 'until' ? words.until : words.facts[name]
+    return written ? { name, label, value: written } : undefined
   }
 
   /** A value in words. What has none, such as a picture, is nothing. */

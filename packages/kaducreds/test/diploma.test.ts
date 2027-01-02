@@ -124,7 +124,8 @@ function expectComplete(content: DiplomaContent, pages: readonly Page[]): void {
   const all = written(pages)
   const { title, student, kind, certifies, hasPassed, facts, notice, sections } = content
   const bare = sections.map((section) => ({ ...section, type: undefined }))
-  for (const text of textsOf([title, student, kind, certifies, hasPassed, facts, notice, bare]))
+  const own = facts.map(({ label, value }) => ({ label, value }))
+  for (const text of textsOf([title, student, kind, certifies, hasPassed, own, notice, bare]))
     expect(all).toContain(squeeze(text))
 }
 

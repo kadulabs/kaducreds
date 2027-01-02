@@ -73,7 +73,7 @@ Deja dos ficheros en `credentials`, o donde diga `--output`: la credencial como 
 
 ![Diploma de la Universidad de Ejemplo: certifica que Inés Muestra Ejemplo ha participado en el Taller de divulgación científica, de 8 horas](images/own-diploma.png)
 
-Lo demás que diga la credencial sale en las páginas siguientes.
+Lo demás que diga la credencial sale en las páginas siguientes. La primera puede ser [el diseño de tu universidad](diploma.md).
 
 Si algo está mal no escribe nada, y lo dice:
 

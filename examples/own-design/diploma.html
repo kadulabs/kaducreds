@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      @page { size: A4 landscape; margin: 0 }
+
+      :root {
+        --color: {{color}};    /* el de la universidad: se cambia en kaducreds.json */
+        --on-color: #ffffff;   /* lo que va escrito encima; si el color es claro, pon #1d1d1f */
+        --ink: #1d1d1f;
+        --margin: 20mm;
+        --logo-height: 20mm;
+        --name-size: 68pt;
+        --title-size: 34pt;
+        --text-size: 18pt;
+        --label-size: 12pt;
+        --notice-size: 10pt;
+      }
+
+      * { margin: 0; box-sizing: border-box }
+      body {
+        height: 100vh; display: flex; flex-direction: column;
+        font: 400 var(--text-size)/1.3 "Public Sans"; color: var(--ink);
+      }
+
+      /* Arriba, en blanco, quién. Ocupa lo que deja libre la parte de abajo. */
+      .who { flex: 1; display: flex; flex-direction: column; padding: 15mm var(--margin) 5mm }
+      .issuer { display: flex; align-items: center; gap: 6mm; font-size: 24pt; font-weight: 600 }
+      .logo { height: var(--logo-height) }
+      .certifies { margin: auto 0 1mm }
+      /* Un nombre puede tener más de 60 letras: las dos últimas propiedades lo encogen hasta que cabe en una línea. */
+      .name { font-size: var(--name-size); font-weight: 600; line-height: 1.2; white-space: nowrap; text-fit: shrink }
+
+      /* La pestaña une las dos partes. Sobresale 5 mm para que su texto empiece donde los demás. */
+      .tab {
+        align-self: flex-start; margin-left: calc(var(--margin) - 5mm); padding: 2mm 5mm 0;
+        border-radius: 2px 2px 0 0; background: var(--color); color: var(--on-color);
+      }
+
+      /* Abajo, en color, qué. Con un título de varias líneas, crece hacia arriba. */
+      .what {
+        min-height: 100mm; display: flex; flex-direction: column; gap: 7mm; padding: 6mm var(--margin) 11mm;
+        background: var(--color); color: var(--on-color);
+      }
+      .title { font-size: var(--title-size); font-weight: 600; line-height: 1.15; text-wrap: balance }
+      .kind { margin-top: 2mm }
+      .facts {
+        display: flex; flex-wrap: wrap; gap: 3mm 11mm;
+        margin-top: auto; padding-top: 4mm; border-top: 0.3mm solid;
+      }
+      .label { font-size: var(--label-size) }
+      .value { font-weight: 600 }
+      .notice { font-size: var(--notice-size); text-wrap: balance }
+    </style>
+  </head>
+  <body>
+    <div class="who">
+      <div class="issuer">
+        {{#logo}}<img class="logo" src="{{logo}}" />{{/logo}}
+        <!-- El nombre sólo sale si no hay logotipo. Si el tuyo no lo lleva escrito, quita los dos signos. -->
+        {{^logo}}
+        <p>{{institution}}</p>
+        {{/logo}}
+      </div>
+      <p class="certifies">{{certifies}}</p>
+      <p class="name">{{student}}</p>
+    </div>
+
+    <p class="tab">{{hasPassed}}</p>
+
+    <div class="what">
+      <div>
+        <p class="title">{{title}}</p>
+        <!-- Un taller, por ejemplo, no tiene tipo de título. -->
+        {{#kind}}
+        <p class="kind">{{kind}}</p>
+        {{/kind}}
+      </div>
+      <!-- Créditos, horas, nota, nivel, fecha y hasta cuándo vale: sólo salen los que hay. -->
+      <div class="facts">
+        {{#facts}}
+        <div>
+          <p class="label">{{label}}</p>
+          <p class="value">{{value}}</p>
+        </div>
+        {{/facts}}
+      </div>
+      <p class="notice">{{notice}}</p>
+    </div>
+  </body>
+</html>

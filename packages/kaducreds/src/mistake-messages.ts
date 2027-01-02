@@ -21,7 +21,57 @@ const JSON_HINTS = {
 }
 export type JsonHint = keyof typeof JSON_HINTS
 
+const NOT_READ: Readonly<Record<string, string>> = {
+  '<script>': 'hay un programa («<script>»), y no se ejecuta ninguno. Quítalo.',
+  '<link>':
+    '«<link>» no se lee. El CSS va dentro de «<style>», y las letras, en la carpeta del diseño, con «@font-face».',
+  '@import':
+    '«@import» no se lee. El CSS va dentro de «<style>», y las letras, en la carpeta del diseño, con «@font-face».',
+}
+const FILE_PROBLEMS = {
+  missing: 'no está en la carpeta del diseño.',
+  outside: 'está fuera de la carpeta del diseño. Cópialo dentro.',
+  remote: 'está en otra web, y no se descarga nada. Guárdalo en la carpeta del diseño.',
+  unreadable: 'no se puede leer: no es una imagen, o está dañada.',
+}
+
 export const mistakeMessages = {
+  // The design of the diploma
+  'design-name-unknown': ({
+    name,
+    similar,
+    names,
+  }: {
+    name: string
+    similar: string | undefined
+    names: readonly string[]
+  }) =>
+    `«{{${name}}}» no existe.${similar ? ` ¿Querías decir «{{${similar}}}»?` : ` Los datos son ${quoted(names)}. Cualquier otro, por su sitio en la credencial: «{{credential.credentialSubject.identifier}}».`}`,
+  'design-hole-broken': () => 'unas llaves no están bien. Un dato se escribe así: «{{student}}».',
+  'design-section-open': ({ name }: { name: string }) =>
+    `«{{#${name}}}» no se cierra. Falta «{{/${name}}}» donde acaba.`,
+  'design-section-not-open': ({ name, open }: { name: string; open: string | undefined }) =>
+    `«{{/${name}}}» no cierra nada.${open ? ` Aquí hay que cerrar antes «{{/${open}}}».` : ''}`,
+  'design-not-read': ({ what }: { what: string }) => NOT_READ[what] ?? `«${what}» no se lee. Quítalo.`,
+  'design-page-wrong': ({ value }: { value: string }) =>
+    `el tamaño «${value}» no se admite. El diploma es «A4 landscape» (horizontal) o «A4 portrait» (vertical).`,
+  'design-value-empty': ({ name }: { name: string }) =>
+    `«{{${name}}}» está vacío. Si alguien puede no tenerlo, pon ese trozo entre «{{#${name}}}» y «{{/${name}}}».`,
+  'design-file-wrong': ({ file, why }: { file: string; why: keyof typeof FILE_PROBLEMS }) =>
+    `«${file}» ${FILE_PROBLEMS[why]}`,
+  'design-letters-missing': ({ letters }: { letters: string }) =>
+    `ninguna letra del diseño tiene «${letters}». Añade una que lo tenga a la carpeta, con «@font-face», y ponla al final de «font-family».`,
+  'design-text-out': ({ text }: { text: string }) =>
+    `${text} no cabe en su sitio. Dale más espacio, o haz que se encoja: «white-space: nowrap; text-fit: shrink».`,
+  'design-page-full': ({ first }: { first: string }) =>
+    `no cabe todo en la página: ${first} y lo que va detrás quedan por debajo. Algo de más arriba ocupa demasiado. Si sólo pasa con los nombres largos, es el nombre.`,
+  'design-texts-over': ({ texts: [one, other] }: { texts: readonly string[] }) =>
+    `${one} y ${other} se tapan. Sepáralos o, si uno es un adorno, ponlo en un <svg>.`,
+  'design-font-missing': ({ name }: { name: string }) =>
+    `la letra «${name}» no está en la carpeta, y se usa otra. Se añade con «@font-face».`,
+  'design-css-ignored': ({ name }: { name: string }) =>
+    `«${name}» no tiene efecto: está mal escrito, o no se admite.`,
+
   // The file of the programme
   'json-wrong': ({ hint, near }: { hint: JsonHint; near: string }) =>
     `no es JSON correcto: ${JSON_HINTS[hint]}${near ? ` («${near}»)` : ''}.`,

@@ -14,6 +14,8 @@ export interface Mistake {
   path?: string
   /** In a Word document, the table and the row: `Microcredencial COM-1, Nombre`. */
   cell?: string
+  /** In which diplomas, by their identifiers, if it is not in all of them: `0002-COM-1`. */
+  diplomas?: readonly string[]
   details: Readonly<Record<string, unknown>>
 }
 

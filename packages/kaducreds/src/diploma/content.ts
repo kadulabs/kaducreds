@@ -5,6 +5,7 @@ import { words } from '../issue/words.ts'
 import type { Language } from '../languages.ts'
 import type { Concept } from '../vocabularies.ts'
 import type { DiplomaContent, Fact, Section } from './diploma.ts'
+import { findIn } from './find.ts'
 import { diplomaWords } from './words.ts'
 
 /** The one of Kadu Forms, for a university that does not say its own. */
@@ -45,6 +46,7 @@ export function contentOf(
       ...(isUnit ? assessmentSections(achievement, language, read) : []),
       issuerSection(credential, language, read),
     ],
+    find: (path) => findIn(credential, path, language),
   }
 }
 
@@ -64,15 +66,16 @@ function mainFacts(achievement: Achievement, language: Language, read: Read): Fa
   const { creditReceived, specifiedBy, awardedBy } = achievement
   return [
     {
+      name: 'credits',
       label: facts.credits,
       value: `${words[language].number(Number(creditReceived.point))} ECTS`,
     },
-    { label: facts.work, value: hours(hoursOf(specifiedBy.volumeOfLearning, language)) },
+    { name: 'work', label: facts.work, value: hours(hoursOf(specifiedBy.volumeOfLearning, language)) },
     ...('provenBy' in achievement
-      ? [{ label: facts.grade, value: read(achievement.provenBy.grade.noteLiteral) }]
+      ? [{ name: 'grade' as const, label: facts.grade, value: read(achievement.provenBy.grade.noteLiteral) }]
       : []),
-    { label: facts.level, value: read(specifiedBy.educationLevel.prefLabel) },
-    { label: facts.date, value: words[language].date(dayOf(awardedBy.awardingDate)) },
+    { name: 'level', label: facts.level, value: read(specifiedBy.educationLevel.prefLabel) },
+    { name: 'date', label: facts.date, value: words[language].date(dayOf(awardedBy.awardingDate)) },
   ]
 }
 

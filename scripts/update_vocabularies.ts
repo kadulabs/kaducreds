@@ -25,7 +25,7 @@ const VOCABULARIES: Record<string, Record<string, string>> = {
   eqf: Object.fromEntries(['1', '2', '3', '4', '5', '6', '7', '8'].map((level) => [level, level])),
   'skill-type': { knowledge: 'knowledge', skill: 'skill' },
   encoding: { base64: '6146cde7dd' },
-  'file-type': { png: 'PNG' },
+  'file-type': { png: 'PNG', jpeg: 'JPEG' },
   language: pairs(
     'bg BUL ca CAT cs CES da DAN de DEU el ELL en ENG es SPA et EST eu EUS fi FIN fr FRA ga GLE gl GLG hr HRV hu HUN ' +
       'it ITA lt LIT lv LAV mt MLT nl NLD pl POL pt POR ro RON sk SLK sl SLV sv SWE ar ARA ja JPN ko KOR ru RUS ' +

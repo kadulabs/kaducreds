@@ -16,6 +16,8 @@ export const InstitutionSchema = object('institution', {
   color: Type.Optional(Type.String({ pattern: '^#[0-9a-fA-F]{6}$' })),
   logo: Type.Optional(PlainText),
   logoForDark: Type.Optional(Type.Boolean()),
+  /** The file of a design for the first page of the diploma. */
+  diploma: Type.Optional(PlainText),
   quality: Type.Optional(object('quality', { name: TextSchema, website: Web })),
   timeZone: Type.Optional(Type.String()),
 })

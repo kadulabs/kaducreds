@@ -22,6 +22,8 @@ flowchart TB
     TEMPLATE --> DATA
     PREPARE --> DIPLOMA
     PREPARE --> STATUS
+    CLI --> DESIGN
+    DIPLOMA --> DESIGN["design: la primera página de cada universidad"]
     DIPLOMA --> READING["reading: lo que dice cualquier credencial"]
     VIEWER --> READING
     WORD --> PROGRAMME
@@ -52,6 +54,7 @@ flowchart TB
 | `packages/kaducreds/src/esco.ts` | ESCO entero: descargarlo una vez, guardar la copia y buscar en ella |
 | `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
 | `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de una credencial generada aquí y `content-of-any.ts`, de cualquier otra; `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
+| `packages/kaducreds/src/design` | La primera página que diseña una universidad: `markup.ts` pone los datos en el HTML, `design.ts` lo coloca y lo dibuja, `places.ts` mira si algo no cabe o se tapa y `preview.ts` enseña cómo va a quedar |
 | `packages/kaducreds/src/prepare.ts` | Ponerle a una credencial de otro programa lo que le falta para sellarla |
 | `packages/kaducreds/src/template` | De una credencial con huecos y una tabla, a una credencial por fila |
 | `packages/kaducreds/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma. Lo usan el diploma y el visor |
@@ -66,7 +69,7 @@ flowchart TB
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
 | `packages/viewer/src/server` | El servidor del visor: sirve la página y comprueba las credenciales |
 | `packages/viewer/src/web` | La página, con React. Lo que dice está en `words` |
-| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, otra escrita a mano con lo mínimo, la misma con huecos y su tabla, y la plantilla de Word |
+| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, otra escrita a mano con lo mínimo, la misma con huecos y su tabla, la plantilla de Word y, en `own-design`, un diseño de diploma |
 | `tests/interop` | Las pruebas con programas de otros, y la de la imagen Docker del visor |
 | `e2e` | Las pruebas del visor en un navegador |
 
@@ -121,6 +124,18 @@ La credencial sigue el modelo europeo (ELM v3), y su forma está dibujada en `is
 
 El diploma se dibuja leyendo la credencial, y no los datos: así no puede decir otra cosa. El mismo dibujo se guarda en PNG, dentro de la credencial, y
 en PDF. El PNG lleva una paleta de 256 colores y ocupa menos de la mitad.
+
+### El diseño de una universidad
+
+Es un HTML con huecos, que [Takumi](https://takumi.kane.tw) coloca y dibuja. Cómo se escribe está en [la guía](../diploma.md). Lo que no se ve en él:
+
+- **Los nombres de los datos son un contrato.** Están en `design/values.ts`, y quitar uno rompe los diseños que ya existen.
+- **Nada sale a la red.** Takumi pide cada fichero a una función de aquí, que sólo lee los de la carpeta del diseño.
+- **Se miden los textos, y no la imagen.** Takumi dice dónde ha puesto cada línea y cuánto mide su caja, pero no el espacio interior de la caja: por eso hay un margen
+  (`slack`, en `places.ts`). Un texto dentro de un SVG es un dibujo, y no se mira.
+- **Un error no dice el texto si no está escrito en el diseño.** Dice el nombre del dato.
+- **En el PDF, la primera página es la imagen, a 300 puntos por pulgada**, con el texto debajo para que se pueda seleccionar.
+- **Con 256 colores se ve igual, o no.** Si no, como con una fotografía, la imagen se guarda en JPEG.
 
 Para añadir un idioma hacen falta sus textos en `issue/words.ts` y `diploma/words.ts`, y los nombres de los conceptos.
 
@@ -276,6 +291,7 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | Las reglas SHACL | `rdf-validate-shacl` |
 | Los datos de un título y de la configuración | `typebox` |
 | El XML de un documento de Word | `@rubensworks/saxes`, que ya traía `rdfxml-streaming-parser` |
+| Dibujar el diseño de una universidad | `@takumi-rs/core`, que coloca y dibuja HTML y CSS. También es un programa compilado, de unos 9 MB |
 | Dibujar el diploma | `@napi-rs/canvas`, que lleva Skia dentro, el motor de dibujo de Chrome. Es un programa compilado para cada sistema, de unos 35 MB |
 | La página del visor | `react` y `react-dom`. Su letra, Figtree, está en el repositorio |
 | Un token o un HSM | `pkcs11js`, que sólo instala quien lo usa |

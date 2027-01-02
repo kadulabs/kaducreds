@@ -10,6 +10,7 @@ import { verifyCredential } from '../verify.ts'
 import { deposit } from './deposit.ts'
 import { CommandError, findConfig, read } from './files.ts'
 import { importProgramme } from './import.ts'
+import { preview } from './preview.ts'
 import { check, issue } from './programme.ts'
 import { revoke } from './revoke.ts'
 import { prepare, sign } from './sign.ts'
@@ -65,6 +66,7 @@ interface Command {
 const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['import', { options: ['config', 'output'], run: ending(importProgramme) }],
   ['check', { options: ['config', 'json'], run: ending(check) }],
+  ['preview', { options: ['config', 'output'], run: ending(preview) }],
   ['issue', { options: ['config', 'output'], run: ending(issue) }],
   ['validate', { options: ['json'], run: validate }],
   [

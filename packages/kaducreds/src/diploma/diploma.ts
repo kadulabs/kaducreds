@@ -27,9 +27,15 @@ export interface DiplomaContent {
   pageOf: (page: number, pages: number) => string
   /** After the first page, in this order. Each one can be longer than a page. */
   sections: Section[]
+  /** What the credential says in any other place, for who draws their own. */
+  find: (path: string) => string | undefined
 }
 
+export type FactName = 'credits' | 'work' | 'grade' | 'level' | 'date' | 'until'
+
 export interface Fact {
+  /** Only the ones of the first page have it. */
+  name?: FactName
   label: string
   value: string
 }

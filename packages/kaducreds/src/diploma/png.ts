@@ -7,8 +7,23 @@ const MOST_COLOURS = 256
 type Colour = readonly [number, number, number]
 
 /** Of an image without transparent parts, with four bytes for each point. */
-export function encodePng(pixels: Uint8ClampedArray, width: number, height: number): Buffer {
-  const { palette, indexes } = reduce(pixels)
+export const encodePng = (pixels: Uint8ClampedArray, width: number, height: number): Buffer =>
+  write(reduce(pixels), width, height)
+
+/** How different a point can be, on average, before somebody sees it. A photograph or a gradient is always above. */
+const MOST_LOSS = 1
+
+/** Only if with so few colours it is still seen the same. */
+export function encodeFaithfulPng(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+): Buffer | undefined {
+  const reduced = reduce(pixels)
+  return reduced.loss > MOST_LOSS ? undefined : write(reduced, width, height)
+}
+
+function write({ palette, indexes }: Reduced, width: number, height: number): Buffer {
   // Each row starts with the number of its filter, and here none has any.
   const rows = Buffer.alloc((width + 1) * height)
   for (let row = 0; row < height; row++)
@@ -39,7 +54,14 @@ function chunk(type: string, data: Buffer): Buffer {
 /** The colours that are almost the same count as one: five bits of each channel. */
 const GROUPS = 1 << 15
 
-function reduce(pixels: Uint8ClampedArray): { palette: Colour[]; indexes: Uint8Array } {
+interface Reduced {
+  palette: Colour[]
+  indexes: Uint8Array
+  /** The average of the square of how different each point is. */
+  loss: number
+}
+
+function reduce(pixels: Uint8ClampedArray): Reduced {
   const points = pixels.length / 4
   // Of each point, its group. Of each group, how many points it has and the sum of each channel. With typed arrays, because
   // a page has two million points.
@@ -82,8 +104,15 @@ function reduce(pixels: Uint8ClampedArray): { palette: Colour[]; indexes: Uint8A
   const indexOf = new Uint8Array(GROUPS)
   for (const { group, index } of colours) indexOf[group] = index
   const indexes = new Uint8Array(points)
-  for (let point = 0; point < points; point++) indexes[point] = indexOf[groups[point]!]!
-  return { palette, indexes }
+  let loss = 0
+  for (let point = 0, at = 0; point < points; point++, at += 4) {
+    const index = indexOf[groups[point]!]!
+    const colour = palette[index]!
+    indexes[point] = index
+    loss +=
+      (pixels[at]! - colour[0]) ** 2 + (pixels[at + 1]! - colour[1]) ** 2 + (pixels[at + 2]! - colour[2]) ** 2
+  }
+  return { palette, indexes, loss: loss / points }
 }
 
 const differenceOf = (a: Colour, b: Colour): number =>

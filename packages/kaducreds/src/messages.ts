@@ -25,10 +25,18 @@ export function describeProblems(problems: readonly Problem[]): string {
   return listOf(more > 0 ? [...shown, `y ${more} más`] : shown)
 }
 
-export function describeMistake({ code, line, path, cell, details }: Mistake): string {
+export function describeMistake({ code, line, path, cell, diplomas, details }: Mistake): string {
   const text = (mistakeMessages[code] as (details: unknown) => string)(details)
-  const place = [line && `línea ${line}`, cell ?? path].filter(Boolean).join(', ')
+  const place = [diplomas && someOf(diplomas), line && `línea ${line}`, cell ?? path]
+    .filter(Boolean)
+    .join(', ')
   return capitalize(place ? `${place}: ${text}` : text)
+}
+
+const MOST_NAMES = 5
+const someOf = (names: readonly string[]): string => {
+  const more = names.length - MOST_NAMES
+  return more > 0 ? `${names.slice(0, MOST_NAMES).join(', ')} y ${more} más` : names.join(', ')
 }
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
@@ -95,6 +103,10 @@ export const errorMessages = {
     `El modelo no está bien:${describeMistakes(mistakes)}`,
   'table-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
     `La tabla no está bien:${describeMistakes(mistakes)}`,
+  'design-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer el diseño del diploma, ${file}: ${reason}`,
+  'design-wrong': ({ file, mistakes }: { file: string; mistakes: readonly Mistake[] }) =>
+    `El diploma no queda bien con el diseño ${file}:${describeMistakes(mistakes)}`,
   'issued-not-valid': ({ code, problems }: { code: string; problems: Problem[] }) =>
     `La credencial de ${code} no cumple el modelo europeo. Es un fallo de Kadu Creds, y no de tus datos:${describeProblems(problems)}`,
 

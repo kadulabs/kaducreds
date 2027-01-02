@@ -1,4 +1,5 @@
 import type { Mistake } from '../data/mistakes.ts'
+import type { Preview } from '../design/preview.ts'
 import { textOf } from '../elm/issuer.ts'
 import type { Problem } from '../elm/validate.ts'
 import { codesFor } from '../issue/issue.ts'
@@ -23,6 +24,9 @@ export const help = `Uso: kaducreds <orden> [opciones]
   check <título> [<notas>] Comprueba los datos de un título (.json) y sus notas, o un
                            modelo de credencial (.jsonld) y su tabla
                            (.csv), y dice qué ha superado cada estudiante
+  preview <título>         Deja en un PDF cómo va a quedar el diploma de un título, de
+                           una credencial o de un modelo, con un nombre corriente y con
+                           uno muy largo, y dice qué no cabe
   issue <título> <notas>   Genera las credenciales de quienes han superado algo, o una
                            por cada fila de la tabla de un modelo, con su diploma en
                            PDF. Están sin sellar
@@ -47,9 +51,10 @@ Opciones:
   --offline                No usa la red (verify)
   --output <dónde>         En qué fichero dejar los datos del título (import) o la
                            credencial sellada (sign) o la lista de anuladas (revoke), o
-                           en qué carpeta las credenciales (issue y prepare). Si no se
-                           dice, titulo.json, diploma.sealed.jsonld, junto al registro y
-                           ./credentials
+                           la vista previa (preview), o en qué carpeta las credenciales
+                           (issue y prepare). Si no se dice, titulo.json,
+                           diploma.sealed.jsonld, junto al registro, diploma-preview.pdf
+                           y ./credentials
   --level <nivel>          ${levels.join(', ')} (sign y revoke). Si no se dice, el de la configuración, o LTA
   --dry-run                Comprueba qué se entregaría, sin enviar nada (deposit)
   --to <correo>            En la cartera de quién (deposit). Si no se dice, en la del correo
@@ -101,6 +106,8 @@ export const messages = {
   listNotWritten: (file: string, reason: string) =>
     `Están anotadas en el registro, pero no se ha podido escribir la lista ${file}: ${reason}\nCuando se pueda, repite la misma orden.`,
   fileNotReadable: (file: string, reason: string) => `No se puede leer ${file}: ${reason}`,
+  notAPreview: (file: string) =>
+    `${file} ya existe, y no es una vista previa. No se ha tocado. Elige otro con --output.`,
   fileExists: (file: string) => `${file} ya existe y no se ha tocado. Bórralo, o elige otro con --output.`,
 }
 
@@ -154,6 +161,23 @@ export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): 
   const lines = mistakes.slice(0, MOST_MISTAKES).map((one) => `  - ${describeMistake(one)}`)
   const title = `✘ ${file}: ${mistakes.length === 1 ? 'hay un error' : `hay ${mistakes.length} errores`}`
   return [title, ...lines, ...(more > 0 ? [`  y ${more} más`] : [])].join('\n')
+}
+
+/** Where the PDF is goes the last: it is what one opens next. */
+export function describePreview(
+  file: string,
+  { pages, mistakes, notes }: Preview,
+  design: string | undefined,
+): string {
+  const where = `${file}: ${pages === 1 ? 'un diploma' : `${pages} diplomas`}, con un nombre corriente y con uno muy largo.`
+  const idle = notes.map((note) => `· ${describeMistake(note)}`)
+  return mistakes.length > 0 && design !== undefined
+    ? [
+        describeMistakesOf(design, mistakes),
+        ...idle,
+        `Así no se pueden generar credenciales. Cómo queda está en ${where}`,
+      ].join('\n')
+    : [...idle, `✔ ${where}`].join('\n')
 }
 
 const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
