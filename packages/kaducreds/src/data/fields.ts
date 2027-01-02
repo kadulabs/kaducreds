@@ -7,6 +7,12 @@ import { help } from './help.ts'
 /** A code ends in the name of a file and in an address. */
 export const codePattern = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
+/** One that exists, written as `2026-01-20`. */
+export function isDay(value: string): boolean {
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) && value.length === 10
+}
+
 const strict = { additionalProperties: false }
 export const Code = Type.String({ pattern: codePattern.source })
 export const PlainText = Type.String({ pattern: '\\S' })

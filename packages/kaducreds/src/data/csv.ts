@@ -1,4 +1,4 @@
-import { type Mistake, mistake } from '../data/mistakes.ts'
+import { type Mistake, mistake } from './mistakes.ts'
 
 export interface Row {
   /** In which it starts: a cell between quotes can have several lines. */
