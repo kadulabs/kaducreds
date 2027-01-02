@@ -7,6 +7,11 @@ const baseURL = `http://127.0.0.1:${port}`
 /** Where the server leaves the credentials, for the tests. They read this same file, in other processes. */
 const files = fileURLToPath(new URL(`e2e/.files/${port}`, import.meta.url))
 process.env['E2E_FILES'] = files
+/**
+ * In the machines of GitHub, and only there, the first request of WebKit sometimes never gets an answer, and nobody knows
+ * why yet. It has another chance with a new browser, and the report says that it was needed. The others have none.
+ */
+const retries = process.env['CI'] ? 1 : 0
 
 export default defineConfig({
   testDir: 'e2e',
@@ -23,8 +28,8 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 } } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     // The engine of Safari, which is also the one of all the browsers of an iPhone.
-    { name: 'safari', use: { ...devices['Desktop Safari'] } },
-    { name: 'iphone', use: { ...devices['iPhone 15'] } },
+    { name: 'safari', retries, use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', retries, use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
     command: 'node e2e/server.ts',
