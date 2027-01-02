@@ -5,7 +5,7 @@ import { contentOf } from '../src/diploma/content.ts'
 import type { DiplomaContent, Section } from '../src/diploma/diploma.ts'
 import { PAGE, drawDiploma } from '../src/diploma/draw.ts'
 import { drawPages, drawPdf } from '../src/diploma/render.ts'
-import { contrast } from '../src/diploma/sheet.ts'
+import { type Size, contrast } from '../src/diploma/sheet.ts'
 import { widthOf } from '../src/diploma/text.ts'
 import type { Institution } from '../src/institution.ts'
 import { buildCredentials } from '../src/issue/build-credential.ts'
@@ -50,36 +50,53 @@ interface Box {
 interface Drawn extends Box {
   text: string
   color: string
+  /** What there was at its left before drawing it. */
+  behind: string
 }
-interface Page {
+interface Page extends Size {
   texts: Drawn[]
-  pictures: Box[]
+  pictures: (Box & { behind: string })[]
+  colourAt: (x: number, y: number) => string
 }
 
-/** Draw it, and write down where each text is. The initial is not one of them: it is part of the drawing. */
-async function record(content: DiplomaContent): Promise<Page[]> {
+const PORTRAIT: Size = { width: PAGE.height, height: PAGE.width }
+const SHAPES = [
+  ['landscape', PAGE],
+  ['portrait', PORTRAIT],
+] as const
+
+/** Draw it, and write down where each text is. The initial is not one of them: it is part of the drawing. `size` is the one of the pages after the cover. */
+async function record(content: DiplomaContent, size: Size = PAGE): Promise<Page[]> {
   const pages: Page[] = []
-  await drawDiploma(content, () => {
-    const page: Page = { texts: [], pictures: [] }
+  const newPage = (shape: Size): SKRSContext2D => {
+    const context = createCanvas(shape.width, shape.height).getContext('2d')
+    const colourAt = (x: number, y: number): string => {
+      const { data } = context.getImageData(Math.floor(x), Math.floor(y), 1, 1)
+      return `#${Buffer.from(data.slice(0, 3)).toString('hex')}`
+    }
+    const page: Page = { ...shape, texts: [], pictures: [], colourAt }
     pages.push(page)
-    const context = createCanvas(PAGE.width, PAGE.height).getContext('2d')
     const { fillText, drawImage } = context
     context.fillText = (text, x, y) => {
       const isInitial = text.length === 1 && context.font.includes('serifBold')
       const box = context.measureText(text)
       const [left, right] = [x - box.actualBoundingBoxLeft, x + box.actualBoundingBoxRight]
       const [top, bottom] = [y - box.actualBoundingBoxAscent, y + box.actualBoundingBoxDescent]
-      if (!isInitial) page.texts.push({ text, color: String(context.fillStyle), left, right, top, bottom })
+      const color = String(context.fillStyle)
+      const behind = colourAt(left - 3, (top + bottom) / 2)
+      if (!isInitial) page.texts.push({ text, color, behind, left, right, top, bottom })
       fillText.call(context, text, x, y)
     }
     const draw = (...args: Parameters<SKRSContext2D['drawImage']>): void => {
       const [, left, top, width, height] = args as unknown as [unknown, number, number, number, number]
-      page.pictures.push({ left, top, right: left + width, bottom: top + height })
+      const behind = colourAt(left + 1, top + 1)
+      page.pictures.push({ left, top, right: left + width, bottom: top + height, behind })
       drawImage.apply(context, args)
     }
     context.drawImage = draw as typeof context.drawImage
     return context
-  })
+  }
+  await drawDiploma(content, newPage, { size })
   return pages
 }
 
@@ -92,14 +109,13 @@ const overlap = (a: Box, b: Box): boolean => {
 
 /** What cannot happen in any diploma. */
 function expectReadable(pages: readonly Page[]): void {
-  for (const { texts, pictures } of pages) {
+  for (const { width, height, texts, pictures } of pages) {
     for (const text of texts) {
       expect(text.left, text.text).toBeGreaterThanOrEqual(0)
-      expect(text.right, text.text).toBeLessThanOrEqual(PAGE.width)
+      expect(text.right, text.text).toBeLessThanOrEqual(width)
       expect(text.top, text.text).toBeGreaterThanOrEqual(0)
-      expect(text.bottom, text.text).toBeLessThanOrEqual(PAGE.height)
-      // All of them are on the paper, that is white.
-      expect(contrast(text.color, '#ffffff'), text.text).toBeGreaterThanOrEqual(4.5)
+      expect(text.bottom, text.text).toBeLessThanOrEqual(height)
+      expect(contrast(text.color, text.behind), text.text).toBeGreaterThanOrEqual(4.5)
     }
     const boxes = [...texts, ...pictures.map((box) => ({ ...box, text: 'a picture' }))]
     boxes.forEach((box, index) => {
@@ -192,12 +208,17 @@ describe('What it says comes from the credential', () => {
     ])
   })
 
-  test.for(['COM-1', 'COM-3', 'COM'])('All of it is drawn: %s', async (code) => {
-    const content = diplomaOf(code)
-    const pages = await record(content)
-    expectComplete(content, pages)
-    expectReadable(pages)
-    expect(written(pages)).toContain(squeeze(content.pageOf(pages.length, pages.length)))
+  describe.for(SHAPES)('In %s', ([, size]) => {
+    test.for(['COM-1', 'COM-3', 'COM'])('all of it is drawn: %s', async (code) => {
+      const content = diplomaOf(code)
+      const pages = await record(content, size)
+      expectComplete(content, pages)
+      expectReadable(pages)
+      expect(written(pages)).toContain(squeeze(content.pageOf(pages.length, pages.length)))
+      // Behind the cover, only a page: none of them has so much to say.
+      expect(pages).toHaveLength(2)
+      expect(pages[1]).toMatchObject({ width: size.width, height: size.height })
+    })
   })
 })
 
@@ -352,35 +373,64 @@ describe('The image of each university', () => {
   )
 
   test.for([
+    ['two colours', { color: '#7b1e3a', secondaryColor: '#b07d2b' }, '#7b1e3a', '#b07d2b'],
+    ['only one', { color: '#7b1e3a' }, '#7b1e3a', '#7b1e3a'],
+    // Darkened, because on paper they would not be seen.
+    ['a white one', { color: '#7b1e3a', secondaryColor: '#ffffff' }, '#7b1e3a', '#757575'],
+    ['a main one almost white', { color: '#fffbe6', secondaryColor: '#00ff00' }, '#78766c', '#00ff00'],
+  ] as const)('The colours are in each page: %s', async ([, colours, main, second]) => {
+    const [cover, ...others] = await record(diplomaOf('COM', 'es', colours))
+    expect([cover!.colourAt(10, 10), cover!.colourAt(PAGE.width - 10, 10)]).toEqual([main, second])
+    expect(others.length).toBeGreaterThan(0)
+    for (const { width, colourAt } of others)
+      expect([colourAt(width / 2, 10), colourAt(width / 2, 23)]).toEqual([main, second])
+  })
+
+  test.for([
     ['wide', 900, 100],
     ['with a name', 400, 100],
     ['square', 100, 100],
     ['tall', 100, 400],
     ['very small', 12, 8],
   ] as const)('A logo that is %s keeps its proportions', async ([, width, height]) => {
-    for (const forDark of [false, true]) {
-      const [first, ...others] = await record(
-        diplomaOf('COM-1', 'es', { logo: { image: svg(width, height), forDark } }),
-      )
-      const [logo] = first!.pictures
-      expect((logo!.right - logo!.left) / (logo!.bottom - logo!.top)).toBeCloseTo(width / height, 1)
-      expect(logo!.bottom - logo!.top).toBeLessThanOrEqual(112)
-      expectReadable([first!, ...others])
-    }
+    for (const forDark of [false, true])
+      for (const [, size] of SHAPES) {
+        const content = diplomaOf('COM-1', 'es', { logo: { image: svg(width, height), forDark } })
+        const pages = await record(content, size)
+        for (const { pictures } of pages) {
+          const [logo, ...more] = pictures
+          expect(more).toEqual([])
+          expect((logo!.right - logo!.left) / (logo!.bottom - logo!.top)).toBeCloseTo(width / height, 1)
+          expect(logo!.bottom - logo!.top).toBeLessThanOrEqual(112)
+          // What is made for a dark background is on one, and the others, on the paper.
+          expect(contrast(logo!.behind, '#ffffff') >= 4.5).toBe(forDark)
+        }
+        expectReadable(pages)
+      }
   })
 
   test('The name is written when there is no logo, or when it cannot have it inside', async () => {
-    const nameIn = async (image: Partial<Institution>): Promise<boolean> => {
-      const [first] = await record(diplomaOf('COM-1', 'es', image))
-      return first!.texts.slice(0, 3).some(({ text }) => text.startsWith('Universidad'))
-    }
-    expect(await nameIn({})).toBe(true)
-    expect(await nameIn({ logo: { image: svg(100, 100), forDark: false } })).toBe(true)
-    expect(await nameIn({ logo: { image: svg(400, 100), forDark: false } })).toBe(false)
+    const isName = ({ text }: Drawn): boolean => text.startsWith('Universidad')
+    const placesIn = async (image: Partial<Institution>) =>
+      (await record(diplomaOf('COM-1', 'es', image))).map(({ texts, height }) => ({
+        head: texts.some((text) => isName(text) && text.bottom < 210),
+        foot: texts.some((text) => isName(text) && text.top > height - 84),
+      }))
+    const inBoth = [
+      { head: true, foot: false },
+      { head: true, foot: true },
+    ]
+    expect(await placesIn({})).toEqual(inBoth)
+    expect(await placesIn({ logo: { image: svg(100, 100), forDark: false } })).toEqual(inBoth)
+    // Behind the cover it is always at the foot.
+    expect(await placesIn({ logo: { image: svg(400, 100), forDark: false } })).toEqual([
+      { head: false, foot: false },
+      { head: false, foot: true },
+    ])
   })
 })
 
-describe('Nothing is cut', () => {
+describe.for(SHAPES)('Nothing is cut, in %s', ([, size]) => {
   const words = (count: number): string =>
     Array.from({ length: count }, (_, index) => `palabra${index}`).join(' ')
   const long = (change: Partial<DiplomaContent>): DiplomaContent => ({ ...diplomaOf('COM'), ...change })
@@ -417,7 +467,7 @@ describe('Nothing is cut', () => {
       sections,
       student: 'María de la Concepción Ejemplo-Muestra García de los Ejemplos',
     })
-    const pages = await record(content)
+    const pages = await record(content, size)
     expect(pages.length).toBeGreaterThan(3)
     expectComplete(content, pages)
     expectReadable(pages)
@@ -437,7 +487,7 @@ describe('Nothing is cut', () => {
         ],
       },
     ]
-    const pages = await record(long({ sections }))
+    const pages = await record(long({ sections }), size)
     const all = pages.flatMap(({ texts }) => texts.flatMap(({ text }) => text.split(' ')))
     // Between two pages there are a foot and a head, so the words are looked for one by one.
     const counted = (word: string): number => all.filter((one) => one === word).length
@@ -456,8 +506,8 @@ describe('Nothing is cut', () => {
         outcomes: [{ code: 'RA-1', kind: 'Capacidad', text: 'Una', skills }],
       },
     ]
-    expect(written(await record(long({ sections: outcomesWith(['una']) })))).toContain('EnESCO')
-    expect(written(await record(long({ sections: outcomesWith([]) })))).not.toContain('EnESCO')
+    expect(written(await record(long({ sections: outcomesWith(['una']) }), size))).toContain('EnESCO')
+    expect(written(await record(long({ sections: outcomesWith([]) }), size))).not.toContain('EnESCO')
   })
 
   test.for([
@@ -469,7 +519,10 @@ describe('Nothing is cut', () => {
     ['one letter', 'X'],
   ] as const)('A name and a title with %s', async ([, text]) => {
     const institution = { name: text, color: '#7b1e3a', secondaryColor: '#7b1e3a' }
-    const pages = await record(long({ student: `${text} Ejemplo`, title: text, kind: text, institution }))
+    const pages = await record(
+      long({ student: `${text} Ejemplo`, title: text, kind: text, institution }),
+      size,
+    )
     expect(written(pages)).toContain(squeeze(`${text} Ejemplo`))
     expectReadable(pages)
   })
@@ -479,7 +532,7 @@ describe('Nothing is cut', () => {
     const style = { size: 100, leading: 100, color: '#000000' }
     expect(widthOf('ị', { face: 'serif', ...style })).toBe(widthOf('ị', { face: 'sans', ...style }))
     expect(widthOf('i', { face: 'serif', ...style })).not.toBe(widthOf('i', { face: 'sans', ...style }))
-    const [page] = await record(long({ student: 'Thị Muestra' }))
+    const [page] = await record(long({ student: 'Thị Muestra' }), size)
     expect(page!.texts.some(({ text }) => text.includes('Thị'))).toBe(true)
     expectReadable([page!])
   })
@@ -488,7 +541,7 @@ describe('Nothing is cut', () => {
 describe('The files', () => {
   test('The pictures, that any program can open', async () => {
     const pages = await drawPages(diplomaOf('COM-1'))
-    expect(pages.length).toBe(3)
+    expect(pages.length).toBe(2)
     for (const page of pages) {
       const { width, height } = await loadImage(page)
       expect([width, height]).toEqual([PAGE.width, PAGE.height])
@@ -518,7 +571,7 @@ describe('The files', () => {
     const pdf = Buffer.from(await drawPdf([diplomaOf('COM-1'), diplomaOf('COM-1', 'en')]))
     const text = pdf.toString('latin1')
     expect(text.startsWith('%PDF-')).toBe(true)
-    expect(text.match(/\/Type\s*\/Page\b/g)).toHaveLength(6)
+    expect(text.match(/\/Type\s*\/Page\b/g)).toHaveLength(4)
     expect(text).toContain('/ToUnicode')
     // The fonts go inside: it looks the same in a computer that does not have them.
     for (const font of ['IbarraRealNova-SemiBold', 'PublicSans-Regular']) expect(text).toContain(font)

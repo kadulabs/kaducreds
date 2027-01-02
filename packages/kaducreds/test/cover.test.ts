@@ -5,6 +5,7 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest'
 import { openCover } from '../src/cover/cover.ts'
 import { contentOfAny } from '../src/diploma/content-of-any.ts'
 import { drawPages, drawPdf } from '../src/diploma/render.ts'
+import type { Institution } from '../src/institution.ts'
 import {
   colourAt,
   diplomaOf,
@@ -317,6 +318,18 @@ describe('Only the files of its directory', () => {
     expect(textOf(await lay(html))).toBe('#14532d #14532d')
   })
 
+  test('Whether the logo needs a dark background, that only is so if there is one', async () => {
+    const html = '<p>{{kind}}{{#logoForDark}} dark{{/logoForDark}}{{^logoForDark}} light{{/logoForDark}}'
+    const image = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>')
+    const saidOf = async (institution: Partial<Institution>) =>
+      textOf(await lay(html, diplomaOf('COM-1', 'es', institution)))
+        .split(' ')
+        .at(-1)
+    expect(await saidOf({ logo: { image, forDark: true } })).toBe('dark')
+    expect(await saidOf({ logo: { image, forDark: false } })).toBe('light')
+    expect(await saidOf({})).toBe('light')
+  })
+
   test('Nothing is asked to the network, and nothing is read from other places', async () => {
     const network = vi.spyOn(globalThis, 'fetch')
     onTestFinished(() => network.mockRestore())
@@ -401,6 +414,19 @@ describe('The picture and the paper', () => {
     expect(own.slice(1)).toEqual(usual.slice(1))
   })
 
+  test('Behind a portrait one, the rest of the pages are portrait too', async () => {
+    const cover = await openCover(await write('<style>@page { size: A4 portrait }</style><p>{{student}}'))
+    const pages = await drawPages(microcredential, cover)
+    expect(pages.length).toBeGreaterThan(1)
+    for (const page of pages) {
+      const { width, height } = await loadImage(page)
+      expect([width, height]).toEqual([1240, 1754])
+    }
+    // They are drawn for that paper, and not stretched: there is paper until the edge, and the band is as high as in the others.
+    expect(await colourAt(pages[1]!, 0.99, 10 / 1754)).toEqual([0x14, 0x53, 0x2d])
+    expect(await colourAt(pages[1]!, 0.99, 30 / 1754)).toEqual([255, 255, 255])
+  })
+
   test('A PDF with its letters under the picture, in each size of page', async () => {
     const pdfOf = async (html: string, files?: Record<string, Uint8Array>): Promise<string> => {
       const cover = await openCover(await write(html, files))
@@ -409,9 +435,8 @@ describe('The picture and the paper', () => {
       )
     }
     const portrait = await pdfOf('<style>@page { size: A4 portrait }</style><p>{{student}}')
-    expect(portrait.match(/\/Type\s*\/Page\b/g)).toHaveLength(6)
-    expect(portrait.match(/\/MediaBox\s*\[0 0 595 842\]/g)).toHaveLength(2)
-    expect(portrait.match(/\/MediaBox\s*\[0 0 842 595\]/g)).toHaveLength(4)
+    expect(portrait.match(/\/Type\s*\/Page\b/g)).toHaveLength(4)
+    expect(portrait.match(/\/MediaBox\s*\[0 0 595 842\]/g)).toHaveLength(4)
     const withPhoto = await pdfOf(
       '<body style="background-image:url(a.jpg);background-size:100% 100%">{{student}}',
       { 'a.jpg': await photograph() },

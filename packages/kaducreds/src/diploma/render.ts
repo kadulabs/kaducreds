@@ -3,6 +3,7 @@ import type { Cover, LaidCover } from '../cover/cover.ts'
 import type { Institution } from '../institution.ts'
 import type { DiplomaContent } from './diploma.ts'
 import { encodePng } from './png.ts'
+import type { Size } from './sheet.ts'
 
 // The same drawing, as a picture and as a PDF. The libraries that draw are only loaded here: who seals or verifies does not
 // have to wait for them.
@@ -31,20 +32,20 @@ export const coverOf = async (
 
 /** Each page of the diploma, in PNG or, if it has many colours, in JPEG. */
 export async function drawPages(content: DiplomaContent, cover?: Cover): Promise<Uint8Array[]> {
-  const { PAGE, createCanvas, drawDiploma } = await load()
-  const own = cover && (await (await cover.lay(content)).draw())
+  const { createCanvas, drawDiploma } = await load()
+  const own = await cover?.lay(content)
   const pages: Canvas[] = []
-  const newPage = (): SKRSContext2D => {
-    const page = createCanvas(PAGE.width, PAGE.height)
+  const newPage = ({ width, height }: Size): SKRSContext2D => {
+    const page = createCanvas(width, height)
     pages.push(page)
     return page.getContext('2d')
   }
-  await drawDiploma(content, newPage, { pages: own && 'details' })
+  await drawDiploma(content, newPage, { pages: own && 'details', size: own })
   const drawn = pages.map((page) => {
-    const { data } = page.getContext('2d').getImageData(0, 0, PAGE.width, PAGE.height)
-    return encodePng(data, PAGE.width, PAGE.height)
+    const { width, height } = page
+    return encodePng(page.getContext('2d').getImageData(0, 0, width, height).data, width, height)
   })
-  return own ? [own, ...drawn] : drawn
+  return own ? [await own.draw(), ...drawn] : drawn
 }
 
 export interface PdfOptions {
@@ -59,7 +60,7 @@ export async function drawPdf(
   contents: readonly DiplomaContent[],
   { cover, detailsOf, creator = CREATOR }: PdfOptions = {},
 ): Promise<Uint8Array> {
-  const { PAGE, PDFDocument, drawDiploma, loadImage } = await load()
+  const { PDFDocument, drawDiploma, loadImage } = await load()
   const own = cover && (await drawOwn(contents, cover))
   const [main] = contents
   const document = new PDFDocument({
@@ -71,7 +72,7 @@ export async function drawPdf(
     encodingQuality: own?.some(({ picture }) => isJpeg(picture)) ? JPEG_QUALITY : WITHOUT_LOSS,
   })
   let open = false
-  const newPage = ({ width, height }: { width: number; height: number } = PAGE): SKRSContext2D => {
+  const newPage = ({ width, height }: Size): SKRSContext2D => {
     if (open) document.endPage()
     open = true
     const size = width > height ? [POINTS.long, POINTS.short] : [POINTS.short, POINTS.long]
@@ -80,16 +81,19 @@ export async function drawPdf(
     context.scale(size[0]! / width, size[1]! / height)
     return context
   }
+  // A cover has the same size for everybody.
+  const drawDetails = (content: DiplomaContent) =>
+    drawDiploma(content, newPage, { pages: 'details', size: own?.[0] })
   for (const [index, content] of contents.entries()) {
     const page = own?.[index]
     if (page) {
       const context = newPage(page)
       writeUnder(context, page.texts)
       context.drawImage(await loadImage(Buffer.from(page.picture)), 0, 0, page.width, page.height)
-    } else await drawDiploma(content, () => newPage(), { pages: 'cover' })
-    if (!detailsOf) await drawDiploma(content, () => newPage(), { pages: 'details' })
+    } else await drawDiploma(content, newPage, { pages: 'cover' })
+    if (!detailsOf) await drawDetails(content)
   }
-  for (const content of detailsOf ?? []) await drawDiploma(content, () => newPage(), { pages: 'details' })
+  for (const content of detailsOf ?? []) await drawDetails(content)
   if (open) document.endPage()
   return document.close()
 }

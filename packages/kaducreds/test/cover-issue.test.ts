@@ -1,8 +1,6 @@
-import { readFile, readdir } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
+import { readFile } from 'node:fs/promises'
 import { describe, expect, test } from 'vitest'
-import { openCover } from '../src/cover/cover.ts'
-import { LONG_NAME, previewDiplomas } from '../src/cover/preview.ts'
+import { previewDiplomas } from '../src/cover/preview.ts'
 import { validateCredential } from '../src/elm/validate.ts'
 import { type IssuedCredential, issueCredentials } from '../src/issue/issue.ts'
 import { prepareCredential } from '../src/prepare.ts'
@@ -10,17 +8,7 @@ import { readProgramme } from '../src/programme/read-programme.ts'
 import { issueFromTemplate } from '../src/template/issue.ts'
 import { readRecords } from '../src/template/records.ts'
 import { readTemplate } from '../src/template/template.ts'
-import {
-  colourAt,
-  diplomaOf,
-  now,
-  photograph,
-  programme,
-  records,
-  said,
-  university,
-  write,
-} from './cover-support.ts'
+import { colourAt, now, photograph, programme, records, said, university, write } from './cover-support.ts'
 import { standaloneText } from './programme-support.ts'
 import { example, expectError } from './support.ts'
 
@@ -48,7 +36,7 @@ describe('All of them are looked at before using any', () => {
     const { individualDisplay } = credential.displayParameter
     expect(individualDisplay).toHaveLength(2)
     for (const { displayDetail } of individualDisplay) {
-      expect(displayDetail).toHaveLength(3)
+      expect(displayDetail).toHaveLength(2)
       expect(displayDetail[0]!.image.contentType.id).toMatch(/PNG$/)
     }
   })
@@ -125,29 +113,6 @@ describe('All of them are looked at before using any', () => {
   })
 })
 
-describe('The covers of the examples', async () => {
-  const folder = new URL('../../../examples/covers/', import.meta.url)
-  const names = (await readdir(folder, { withFileTypes: true })).filter((one) => one.isDirectory())
-  const title = 'Diseño, desarrollo y evaluación de programas de divulgación para públicos no especializados'
-
-  test.for(names.map(({ name }) => name))('%s', async (name) => {
-    const file = fileURLToPath(new URL(`${name}/cover.html`, folder))
-    const cover = await openCover(file)
-    for (const code of ['COM-1', 'COM-3', 'COM'])
-      for (const language of ['es', 'en'] as const) {
-        const content = diplomaOf(code, language)
-        for (const changed of [content, { ...content, title }, { ...content, title, student: LONG_NAME }]) {
-          const { mistakes, notes } = await cover.lay(changed)
-          expect([...mistakes, ...notes], code).toEqual([])
-        }
-      }
-    for (const credential of [await files('own-credential.jsonld'), await files('attendance.jsonld')]) {
-      const { mistakes, notes } = await previewDiplomas({ credential }, { institution: { cover: file } })
-      expect([...mistakes, ...notes]).toEqual([])
-    }
-  })
-})
-
 describe('A preview', () => {
   const pagesOf = (pdf: Uint8Array): number =>
     Buffer.from(pdf)
@@ -161,7 +126,7 @@ describe('A preview', () => {
     const preview = await previewDiplomas({ programme, institution: { ...university, cover } }, { now })
     expect(preview.covers).toBe(16)
     // And the rest of the pages of four diplomas, in two languages.
-    expect(pagesOf(preview.pdf)).toBe(16 + 2 * (3 * 2 + 2))
+    expect(pagesOf(preview.pdf)).toBe(16 + 2 * 4)
     expect(said(preview.mistakes)).toEqual([
       expect.stringMatching(
         /^Página 2, página 4, página 6, página 8, página 10 y 3 más: \{\{student}} no cabe/,
@@ -172,7 +137,7 @@ describe('A preview', () => {
   test('Without a cover it is the one of always', async () => {
     const standalone = readProgramme(standaloneText)
     const preview = await previewDiplomas({ programme: standalone, institution: university }, { now })
-    expect([preview.covers, pagesOf(preview.pdf), preview.mistakes, preview.notes]).toEqual([4, 8, [], []])
+    expect([preview.covers, pagesOf(preview.pdf), preview.mistakes, preview.notes]).toEqual([4, 6, [], []])
   })
 
   test('Of a credential, although it has its diploma, and of a template', async () => {

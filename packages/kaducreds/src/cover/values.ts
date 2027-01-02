@@ -24,7 +24,7 @@ export const names: Names = {
     'secondaryColor',
     'logo',
   ],
-  sections: ['programme', 'unit'],
+  sections: ['programme', 'unit', 'logoForDark'],
   inside: { facts: ['label', 'value'] },
   isOther: (name) => ANY.test(name) || hasConcept('language', name),
 }
@@ -50,6 +50,8 @@ export function valueOf(content: DiplomaContent, name: string): Value | undefine
       return institution[name]
     case 'logo':
       return institution.logo && LOGO
+    case 'logoForDark':
+      return institution.logo?.forDark
     case 'facts':
       return facts.map(({ label, value }) => ({ label, value }))
     case 'programme':
