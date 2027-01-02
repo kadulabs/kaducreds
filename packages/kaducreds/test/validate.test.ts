@@ -1,7 +1,7 @@
-import { expect, test } from 'vitest'
-import { readCredential } from '../src/elm/credential.ts'
+import { describe, expect, test } from 'vitest'
+import { type Credential, readCredential } from '../src/elm/credential.ts'
 import { validateCredential } from '../src/elm/validate.ts'
-import { describeProblems } from '../src/messages.ts'
+import { describeProblem, describeProblems } from '../src/messages.ts'
 import { example, expectError } from './support.ts'
 
 test('the example follows the European model', async () => {
@@ -22,6 +22,46 @@ test('a property that the model does not have is a problem, and not something to
   const { valid, problems } = await validateCredential(credential)
   expect(valid).toBe(false)
   expect(JSON.stringify(problems)).toContain('nota')
+})
+
+describe('a person understands what is wrong', () => {
+  interface Achievement extends Record<string, unknown> {
+    awardedBy?: Record<string, unknown>
+  }
+  const achievementOf = (credential: Credential): Achievement =>
+    (credential.credentialSubject as { hasClaim: Achievement }).hasClaim
+  const inAchievement =
+    '(en LearningAchievement «Microcredencial Universitaria en Comunicar la ciencia en público»)'
+  test.for<[string, (credential: Credential) => void, string]>([
+    ['it is missing', (one) => delete achievementOf(one).awardedBy, `awardedBy: falta ${inAchievement}`],
+    [
+      'without the time',
+      (one) => (achievementOf(one).awardedBy!.awardingDate = '2026-11-20'),
+      'awardingDate: tiene que ser una fecha con su hora, como «2026-11-20T00:00:00+01:00» (en AwardingProcess',
+    ],
+    [
+      'without the language',
+      (one) => (achievementOf(one)['title'] = 'Curso'),
+      'title: tiene que ser un texto con su idioma, como { "es": "…" } (en LearningAchievement',
+    ],
+    ['a property', (one) => (one['horas'] = 8), 'horas: no es una propiedad del modelo europeo'],
+    ['a type', (one) => (achievementOf(one)['type'] = 'Curso'), '«Curso» no es un tipo del modelo europeo'],
+    [
+      'a text instead of a thing',
+      (one) => (achievementOf(one).awardedBy!.awardingBody = 'La universidad'),
+      '«La universidad» está donde tiene que ir un objeto, o la dirección que lo identifica',
+    ],
+    [
+      'another context',
+      (one) => (one['@context'] = 'https://example.org/other.jsonld'),
+      '@context: «https://example.org/other.jsonld» no es ninguno de los europeos',
+    ],
+  ])('%s', async ([, change, said]) => {
+    const credential = example()
+    change(credential)
+    const { problems } = await validateCredential(credential)
+    expect(problems.map(describeProblem)).toContainEqual(expect.stringContaining(said))
+  })
 })
 
 test('it never asks the network for a context', async () => {
