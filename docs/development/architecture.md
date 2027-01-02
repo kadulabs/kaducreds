@@ -113,6 +113,9 @@ credencial decidiría qué significa cada palabra.
 Una propiedad que el modelo no conoce también es un error. JSON-LD la quitaría sin decir nada, y lo que se ve al leer el fichero no sería lo
 que se ha validado.
 
+Un fichero con más de cien niveles, unos dentro de otros, no se lee. Las bibliotecas que recorren el grafo se llaman a sí mismas en cada nivel, y con unos
+miles no contestan nunca.
+
 ## El sello
 
 Es una firma JAdES ([ETSI TS 119 182-1](https://www.etsi.org/deliver/etsi_ts/119100_119199/11918201/)): un JWS con la credencial dentro, tal

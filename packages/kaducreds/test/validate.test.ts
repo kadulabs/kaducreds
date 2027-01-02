@@ -50,3 +50,22 @@ test('what is not a credential says so', async () => {
 test('the byte order mark that some editors write does not matter', () => {
   expect(readCredential(`\uFEFF${JSON.stringify(example())}`).credential).toEqual(example())
 })
+
+test('what has too many levels is not read: looking at it would never end', async () => {
+  // By hand: with so many, neither can JSON.stringify.
+  const nested = (levels: number): string => {
+    const text = JSON.stringify({ ...example(), credentialSubject: '@' })
+    return text.replace('"@"', `${'{"hasClaim":'.repeat(levels)}1${'}'.repeat(levels)}`)
+  }
+  const read = async (content: string): Promise<unknown> => readCredential(content)
+  for (const levels of [150, 5000, 1_000_000]) await expectError(read(nested(levels)), 'credential-too-deep')
+  const sealed = { payload: nested(5000), signatures: [{ protected: '', signature: '' }] }
+  await expectError(read(JSON.stringify(sealed)), 'credential-too-deep')
+  // Lists too, and what nobody knows.
+  const lists = JSON.stringify({ ...example(), note: '@' }).replace(
+    '"@"',
+    '['.repeat(5000) + ']'.repeat(5000),
+  )
+  await expectError(read(lists), 'credential-too-deep')
+  expect(readCredential(nested(80)).credential).toBeDefined()
+})

@@ -24,6 +24,8 @@ export interface CredentialFile {
   draft: boolean
 }
 
+/** A real one has less than twenty. With thousands, the libraries that look at it run out of memory and never answer. */
+const MOST_LEVELS = 100
 const TYPES = ['VerifiableCredential', 'EuropeanDigitalCredential']
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -59,5 +61,16 @@ export function readCredential(content: Uint8Array | string | object): Credentia
 function assertCredential(value: unknown): Credential {
   const types = isObject(value) ? listOf(value['type'] as string | string[]) : []
   if (!types.some((type) => TYPES.includes(type))) throw new KaducredsError('not-a-credential')
+  if (isTooDeep(value)) throw new KaducredsError('credential-too-deep', { most: MOST_LEVELS })
   return value as Credential
+}
+
+/** Level by level, and not with a function that calls itself: that one would also fail. */
+function isTooDeep(value: unknown): boolean {
+  let level: unknown[] = [value]
+  for (let depth = 0; level.length > 0; depth++) {
+    if (depth > MOST_LEVELS) return true
+    level = level.flatMap((one) => (typeof one === 'object' && one !== null ? Object.values(one) : []))
+  }
+  return false
 }
