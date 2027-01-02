@@ -1,6 +1,8 @@
 import { contentOfAny } from './diploma/content-of-any.ts'
 import type { DiplomaContent } from './diploma/diploma.ts'
-import { drawPages, drawPdf } from './diploma/render.ts'
+import type { Design } from './design/design.ts'
+import { reviewDiplomas } from './design/review.ts'
+import { designOf, drawPages, drawPdf } from './diploma/render.ts'
 import { type Credential, readCredential } from './elm/credential.ts'
 import { contextUrls } from './elm/validate.ts'
 import { KaducredsError } from './errors.ts'
@@ -16,8 +18,8 @@ import { hasHoles } from './template/holes.ts'
 import { concept, hasConcept } from './vocabularies.ts'
 
 export interface PrepareOptions {
-  /** Its colour and its logo go in the diploma. The name is the one that the credential says. */
-  institution?: Pick<Institution, 'color' | 'logo'> | undefined
+  /** Its colour and its logo go in the diploma, or its own design. The name is the one that the credential says. */
+  institution?: Pick<Institution, 'color' | 'logo' | 'diploma'> | undefined
   /** So that it can be revoked: it says where to ask for it, and which is its place in that list. */
   status?: StatusRegister | undefined
   /** When it is issued. */
@@ -47,14 +49,31 @@ export async function prepareCredential(
 ): Promise<PreparedCredential> {
   // In it, somebody would be called `{{name}}`, and a seal cannot be taken back.
   if (hasHoles(readCredential(content).credential)) throw new KaducredsError('credential-with-holes')
-  return prepareWith(drawPages, content, options)
+  const design = await designOf(options.institution)
+  if (design) await reviewDiplomas(design, [{ name: '', contents: await contentsFor(content, options) }])
+  return prepareWith((one) => drawPages(one, design), content, options, design)
 }
 
-/** `draw` makes the pages of the diploma. */
+/** What the diploma is going to say, in each language. Nothing if the credential already has its own. */
+export async function contentsFor(
+  content: Uint8Array | string | object,
+  { institution, now }: Omit<PrepareOptions, 'status'> = {},
+): Promise<DiplomaContent[]> {
+  const contents: DiplomaContent[] = []
+  const write = async (one: DiplomaContent): Promise<Uint8Array[]> => {
+    contents.push(one)
+    return []
+  }
+  await prepareWith(write, content, { institution, ...(now && { now }) })
+  return contents
+}
+
+/** `draw` makes the pages of the diploma. With a `design`, the PDF has it too. */
 export async function prepareWith(
   draw: (content: DiplomaContent) => Promise<Uint8Array[]>,
   content: Uint8Array | string | object,
   { institution, status, now = new Date() }: PrepareOptions = {},
+  design?: Design,
 ): Promise<PreparedCredential> {
   const { credential: given, sealed } = readCredential(content)
   if (sealed) throw new KaducredsError('already-sealed')
@@ -109,7 +128,7 @@ export async function prepareWith(
       })
     credential = { ...credential, ...withPictures({ displayParameter }, pictures) } as Credential
     added.push('individualDisplay')
-    pdf = () => drawPdf(contents)
+    pdf = () => drawPdf(contents, { design })
   }
 
   if (status && listOf(credential.credentialStatus).length === 0) {

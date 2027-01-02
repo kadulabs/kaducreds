@@ -1,5 +1,6 @@
 import { contentOf } from '../diploma/content.ts'
-import { drawPages, drawPdf } from '../diploma/render.ts'
+import { type DiplomaToReview, reviewDiplomas } from '../design/review.ts'
+import { designOf, drawPages, drawPdf } from '../diploma/render.ts'
 import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
 import type { Institution } from '../institution.ts'
@@ -49,16 +50,29 @@ export const codesFor = ({ results, award }: StudentRecord, programme: Programme
 export async function* issueCredentials(options: IssueOptions): AsyncGenerator<IssuedCredential> {
   const { institution, programme, records, status, now = new Date() } = options
   const languages = languagesOf(programme)
+  const contentsOf = (credential: PlainCredential) =>
+    languages.map((language) => contentOf(credential, language, institution))
+  const design = await designOf(institution)
+  if (design) await reviewDiplomas(design, diplomas())
   for (const record of records)
     for (const { code, credential: plain } of buildCredentials(record, { institution, programme, now })) {
       const credential = status ? await withStatus(plain, status) : plain
-      const contents = languages.map((language) => contentOf(credential, language, institution))
+      const contents = contentsOf(credential)
       const pictures: Pictures[] = []
       for (const [index, language] of languages.entries())
-        pictures.push({ language: concept('language', language), pages: await drawPages(contents[index]!) })
+        pictures.push({
+          language: concept('language', language),
+          pages: await drawPages(contents[index]!, design),
+        })
       const complete = withPictures(credential, pictures)
       const { valid, problems } = await validateCredential(complete)
       if (!valid) throw new KaducredsError('issued-not-valid', { code, problems })
-      yield { student: record.student, code, credential: complete, pdf: await drawPdf(contents) }
+      yield { student: record.student, code, credential: complete, pdf: await drawPdf(contents, { design }) }
     }
+
+  function* diplomas(): Generator<DiplomaToReview> {
+    for (const record of records)
+      for (const { code, credential } of buildCredentials(record, { institution, programme, now }))
+        yield { name: `${record.student.id}-${code}`, contents: contentsOf(credential) }
+  }
 }

@@ -41,6 +41,7 @@
     {"name":"base64","id":"6146cde7dd","es":"base64","en":"base64"}
   ],
   "file-type": [
+    {"name":"jpeg","id":"JPEG","en":"JPEG"},
     {"name":"png","id":"PNG","en":"PNG"}
   ],
   "language": [

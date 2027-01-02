@@ -6,16 +6,26 @@ import { PAGE, paletteOf } from './sheet.ts'
 
 export { PAGE }
 
+export interface DrawOptions {
+  /** Which pages: all of them, if it is not said. The first one can be the one of the university. */
+  pages?: 'first' | 'details' | undefined
+}
+
 /**
- * Draws all the pages, each one in the context that `newPage` returns, which has to have `PAGE.width` ×
+ * Draws the pages, each one in the context that `newPage` returns, which has to have `PAGE.width` ×
  * `PAGE.height` units: to have another size, the caller scales it before.
  */
-export async function drawDiploma(content: DiplomaContent, newPage: () => SKRSContext2D): Promise<void> {
+export async function drawDiploma(
+  content: DiplomaContent,
+  newPage: () => SKRSContext2D,
+  { pages }: DrawOptions = {},
+): Promise<void> {
   const { logo, color } = content.institution
   const picture = logo && (await loadLogo(logo))
   const palette = paletteOf(color, logo?.forDark ?? false)
   const first = (ctx: SKRSContext2D) => drawFirstPage(ctx, content, palette, picture)
-  for (const draw of [first, ...layDetailPages(content, palette)]) {
+  const details = pages === 'first' ? [] : layDetailPages(content, palette)
+  for (const draw of pages === 'details' ? details : [first, ...details]) {
     const ctx = newPage()
     ctx.lang = content.language
     ctx.fillStyle = palette.paper

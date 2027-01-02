@@ -101,7 +101,11 @@ export async function readConfig(file: string): Promise<Config> {
   return {
     ...(esco && { esco }),
     ...(institution && {
-      institution: { ...institution, ...(institution.logo && { logo: absolute(institution.logo) }) },
+      institution: {
+        ...institution,
+        ...(institution.logo && { logo: absolute(institution.logo) }),
+        ...(institution.diploma && { diploma: absolute(institution.diploma) }),
+      },
     }),
     ...(seal && { seal: { ...seal, key: key as unknown as KeyConfig } }),
     ...(status && {

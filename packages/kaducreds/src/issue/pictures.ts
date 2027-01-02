@@ -1,7 +1,8 @@
+import { isJpeg } from '../diploma/render.ts'
 import { concept } from '../vocabularies.ts'
 import { node } from './elm.ts'
 
-/** The pages of the diploma in one language, in PNG. */
+/** The pages of the diploma in one language, each one in PNG or in JPEG. */
 export interface Pictures {
   /** As it is in the European vocabulary. */
   language: object
@@ -26,7 +27,7 @@ export function withPictures<Any extends { displayParameter: object }>(
               image: node('MediaObject', {
                 content: Buffer.from(page).toString('base64'),
                 contentEncoding: concept('encoding', 'base64'),
-                contentType: concept('file-type', 'png'),
+                contentType: concept('file-type', isJpeg(page) ? 'jpeg' : 'png'),
               }),
             }),
           ),
