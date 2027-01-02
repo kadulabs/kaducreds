@@ -121,6 +121,9 @@ async function ask(
   }
 }
 
+/** A list that has just been published, looked at from a computer whose clock is behind. */
+const CLOCKS_DIFFER = 5 * 60 * 1000
+
 /** The list that is for that, and that is of today. */
 function listIn(
   credential: Credential,
@@ -130,7 +133,8 @@ function listIn(
   if (!listOf(type).includes(LIST_TYPE)) throw new Error(`type: ${String(type)}`)
   // If not, who keeps the web could put the list of other credentials of the same university.
   if (id !== url) throw new Error(`id: ${String(id)}`)
-  if (validFrom && !(new Date(validFrom) <= now)) throw new Error(`validFrom: ${validFrom}`)
+  if (validFrom && !(new Date(validFrom).getTime() <= now.getTime() + CLOCKS_DIFFER))
+    throw new Error(`validFrom: ${validFrom}`)
   if (validUntil && !(new Date(validUntil) >= now)) throw new Error(`validUntil: ${validUntil}`)
   const list = credential.credentialSubject as List
   if (!listOf(list?.statusPurpose).includes(purpose)) throw new Error('statusPurpose')

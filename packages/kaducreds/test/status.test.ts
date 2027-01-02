@@ -191,3 +191,9 @@ test('One that is revoked is not delivered', async () => {
   const revoked = await authority.sign({}, withStatus(other))
   await expectError(checkDeposit(revoked, { wallet, trust, to: 'a@example.org' }), 'deposit-not-valid')
 })
+
+test('A list that has just been published is good, even if the clock of who looks at it is a bit behind', async () => {
+  const inAMinute = new Date(Date.now() + 60_000).toISOString()
+  const { status } = (await verify({ list: { list: { validFrom: inAMinute } } })).checks
+  expect(status.code).toBe('not-revoked')
+})
