@@ -58,6 +58,7 @@ export function formatsOf(locale: string): Formats {
 export function briefly(value: Value, formats: Formats): string | undefined {
   switch (value.kind) {
     case 'text':
+      return value.topic ? `${value.topic}: ${value.text}` : value.text
     case 'concept':
     case 'link':
       return value.text

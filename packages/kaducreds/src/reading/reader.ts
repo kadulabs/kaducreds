@@ -4,8 +4,8 @@ import { pictureOf } from './pictures.ts'
 
 /** What a property says. The page chooses how it is seen, and writes the dates and the numbers as people do. */
 export type Value =
-  /** `detail` is what helps to understand it: of which country is a number, for example. */
-  | ({ kind: 'text'; detail?: string } & Written)
+  /** `detail` is what helps to understand it: of which country is a number, for example. `topic` is what a note is about. */
+  | ({ kind: 'text'; detail?: string; topic?: string } & Written)
   | ({ kind: 'link'; href: string } & Written)
   /** A word of a vocabulary, with the address where it is explained. */
   | ({ kind: 'concept'; href?: string } & Written)
@@ -136,6 +136,9 @@ export class Reader {
     if (typeof value === 'boolean') return [{ kind: 'boolean', value }]
     if (isTranslations(value)) return this.texts(value).map((text) => ({ kind: 'text', ...text }))
     if (isThing(value)) return this.find(value).flatMap((thing) => this.#thing(thing))
+    // An identifier can be written alone, and what it is of can be in another place of the credential.
+    const [known] = this.find(value)
+    if (known) return this.#thing(known)
     const text = plainText(value)
     return text === undefined ? [] : [fromText(text)]
   }
@@ -168,11 +171,17 @@ export class Reader {
       return headOf(name && { kind: 'text', ...name }, used ?? '')
     }
 
-    if (hasType(thing, 'Note'))
+    if (hasType(thing, 'Note')) {
+      const [topic] = this.find(thing['subject']).flatMap((subject) => this.texts(subject['prefLabel']))
       return {
-        values: this.texts(thing['noteLiteral']).map((written) => ({ kind: 'text', ...written })),
-        used: ['noteLiteral', 'noteFormat'],
+        values: this.texts(thing['noteLiteral']).map((written) => ({
+          kind: 'text',
+          ...written,
+          ...(topic && { topic: topic.text }),
+        })),
+        used: ['noteLiteral', 'noteFormat', 'subject'],
       }
+    }
     if (hasType(thing, 'Identifier', 'LegalIdentifier')) {
       const notation = text('notation')
       const detail = [text('schemeName'), ...this.#labels(thing['spatial'])].filter(Boolean).join(' · ')
@@ -276,7 +285,10 @@ export class Reader {
   }
 
   #labels(concepts: Json): string[] {
-    return thingsOf(concepts).map((thing) => (this.concept(thing) as Written).text)
+    return listOf(concepts).flatMap((one) => {
+      const [concept] = typeof one === 'string' ? [this.find(one)[0] ?? { id: one }] : this.find(one)
+      return concept ? (this.concept(concept) as Written).text : []
+    })
   }
 }
 

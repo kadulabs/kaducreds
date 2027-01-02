@@ -29,6 +29,7 @@ export function ValueView({ value }: { value: Value }) {
     case 'text':
       return (
         <>
+          {value.topic && <strong>{value.topic}: </strong>}
           <Text {...value} />
           {value.detail && <small> {value.detail}</small>}
         </>
