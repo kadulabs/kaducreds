@@ -58,11 +58,13 @@ export function readCredential(content: Uint8Array | string | object): Credentia
   }
 }
 
+export const isCredential = (value: unknown): value is Credential =>
+  isObject(value) && listOf(value['type'] as string | string[]).some((type) => TYPES.includes(type))
+
 function assertCredential(value: unknown): Credential {
-  const types = isObject(value) ? listOf(value['type'] as string | string[]) : []
-  if (!types.some((type) => TYPES.includes(type))) throw new KaducredsError('not-a-credential')
+  if (!isCredential(value)) throw new KaducredsError('not-a-credential')
   if (isTooDeep(value)) throw new KaducredsError('credential-too-deep', { most: MOST_LEVELS })
-  return value as Credential
+  return value
 }
 
 /** Level by level, and not with a function that calls itself: that one would also fail. */

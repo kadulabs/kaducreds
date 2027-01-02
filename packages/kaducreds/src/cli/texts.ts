@@ -10,6 +10,7 @@ import { languagesOf } from '../programme/review-programme.ts'
 import { type Programme, isDegree, unitsOf } from '../programme/schema.ts'
 import { levels } from '../seal/jades.ts'
 import type { StatusDetails, WhyNotChecked } from '../status/check.ts'
+import type { TemplateColumn } from '../template/template.ts'
 import type { SealDetails, Verification } from '../verify.ts'
 
 // What the commands say. In Spanish, as in all the project.
@@ -19,10 +20,12 @@ export const help = `Uso: kaducreds <orden> [opciones]
 Órdenes:
   import <documento>       Lee los datos de un título de un documento de Word (.docx)
                            hecho con la plantilla, y los deja en un .json
-  check <título> [<notas>] Comprueba los datos de un título (.json) y sus notas
+  check <título> [<notas>] Comprueba los datos de un título (.json) y sus notas, o un
+                           modelo de credencial (.jsonld) y su tabla
                            (.csv), y dice qué ha superado cada estudiante
-  issue <título> <notas>   Genera las credenciales de quienes han superado algo, con
-                           su diploma en PDF. Están sin sellar
+  issue <título> <notas>   Genera las credenciales de quienes han superado algo, o una
+                           por cada fila de la tabla de un modelo, con su diploma en
+                           PDF. Están sin sellar
   validate <fichero>       Comprueba que una credencial cumple el modelo europeo
   prepare <fichero…>       Deja como se van a sellar unas credenciales hechas con otro
                            programa, con su diploma en PDF, para verlas antes
@@ -73,8 +76,9 @@ export const messages = {
   documentMissing: () =>
     'Falta el documento de Word con los datos del título. La plantilla: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#en-word',
   isWord: (file: string) => `${file} es un documento de Word. Antes hay que leerlo: kaducreds import ${file}`,
-  programmeMissing: () => 'Falta el fichero con los datos del título.',
-  programmeAndGrades: () => 'Hacen falta dos ficheros: el de los datos del título y el de las notas.',
+  programmeMissing: () => 'Falta el fichero con los datos del título, o el modelo de la credencial.',
+  programmeAndGrades: () =>
+    'Hacen falta dos ficheros: el de los datos del título y el de las notas, o un modelo y su tabla.',
   institutionMissing: (file: string, isThere: boolean) =>
     `${isThere ? `En ${file} no está` : `No existe ${file}, donde se dice cuál es`} la universidad que emite las credenciales («institution»). Con «--config» se dice otro fichero. Qué hay que poner: https://github.com/kadulabs/kaducreds/blob/main/docs/issue.md#la-universidad`,
   tooMany: (argument: string) => `Sobra «${argument}»: esta orden sólo admite uno.`,
@@ -154,6 +158,33 @@ export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): 
 
 const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
 const inSpanish = (text: Text): string => (typeof text === 'string' ? text : textOf(text)) ?? ''
+
+/** For another program. */
+export const toJson = (value: unknown): string => JSON.stringify(value, null, 2)
+export const mistakesInJson = ({ file, mistakes }: { file: string; mistakes: readonly Mistake[] }): string =>
+  toJson({
+    correct: false,
+    file,
+    mistakes: mistakes.map((one) => ({ ...one, message: describeMistake(one) })),
+  })
+
+export const describeTemplate = {
+  columns: (columns: readonly TemplateColumn[]) => {
+    const [needed, optional] = [false, true].map((may) =>
+      columns.filter((column) => column.optional === may).map(({ name }) => `«${name}»`),
+    ) as [string[], string[]]
+    return `✔ El modelo está bien. Su tabla necesita las columnas ${spanish.format(needed)}.${
+      optional.length > 0 ? ` Y éstas, que pueden tener celdas vacías: ${spanish.format(optional)}.` : ''
+    }`
+  },
+  records: (count: number, unused: readonly string[]) =>
+    [
+      `✔ La tabla está bien: ${credentials(count)}.`,
+      ...(unused.length > 0 ? [describeTemplate.unused(unused)] : []),
+    ].join('\n'),
+  unused: (columns: readonly string[]): string =>
+    `· El modelo no usa ${columns.length === 1 ? 'la columna' : 'las columnas'} ${spanish.format(columns.map((name) => `«${name}»`))}.`,
+}
 
 export function describeProgramme(programme: Programme): string {
   const languages = languagesOf(programme).map((one) => languageNames.of(one) ?? one)

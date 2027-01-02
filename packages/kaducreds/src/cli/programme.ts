@@ -5,18 +5,27 @@ import type { Mistake } from '../data/mistakes.ts'
 import { hasCode } from '../errors.ts'
 import { openInstitution } from '../institution.ts'
 import { codesFor, issueCredentials } from '../issue/issue.ts'
-import { describeMistake } from '../messages.ts'
 import { readGrades } from '../programme/read-grades.ts'
 import { readProgramme } from '../programme/read-programme.ts'
 import type { StudentRecord } from '../programme/results.ts'
+import { isTemplate } from '../template/template.ts'
 import { type Programme, isDegree } from '../programme/schema.ts'
 import { readWithEsco } from './esco.ts'
 import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
 import { registerOf } from './revoke.ts'
+import { checkTemplate, issueTemplate } from './template.ts'
 import type { Outcome, Output } from './run.ts'
-import { describeIssuing, describeMistakesOf, describeProgramme, describeRecords, messages } from './texts.ts'
+import {
+  describeIssuing,
+  describeMistakesOf,
+  describeProgramme,
+  describeRecords,
+  messages,
+  mistakesInJson,
+  toJson,
+} from './texts.ts'
 
-// The commands that start in the data of a programme.
+// The commands that start in the data of a programme. If it is a credential with holes, they are the ones of `template.ts`.
 
 /** How a Word document starts. */
 const ZIP = Buffer.from('PK')
@@ -30,15 +39,14 @@ interface Data {
 
 /** What the files have, or what is wrong in the first one that is not right: the second one needs the first one. */
 async function readData(
-  programmeFile: string,
+  { file: programmeFile, content }: { file: string; content: Uint8Array },
   gradesFile: string | undefined,
   config: Config | undefined,
   { error: warn }: Output,
 ): Promise<Data | { file: string; mistakes: readonly Mistake[] }> {
   let file = programmeFile
   try {
-    const content = await read(file)
-    if (content.subarray(0, ZIP.length).equals(ZIP))
+    if (ZIP.equals(content.subarray(0, ZIP.length)))
       throw new CommandError(messages.isWord(file), { showHelp: false })
     const { value: programme, checked } = await readWithEsco(
       (esco) => readProgramme(content, { esco }),
@@ -63,15 +71,16 @@ export async function check(
   const [programmeFile, gradesFile, other] = files
   if (programmeFile === undefined) throw new CommandError(messages.programmeMissing())
   if (other !== undefined) throw new CommandError(messages.tooMany(other))
-  const data = await readData(programmeFile, gradesFile, await findConfig(config), output)
-  if ('mistakes' in data) {
-    const { file, mistakes } = data
-    const explained = mistakes.map((one) => ({ ...one, message: describeMistake(one) }))
+  const own = await findConfig(config)
+  const content = await read(programmeFile)
+  if (isTemplate(content))
+    return checkTemplate({ file: programmeFile, content, table: gradesFile }, own, json)
+  const data = await readData({ file: programmeFile, content }, gradesFile, own, output)
+  if ('mistakes' in data)
     return {
       state: 'notValid',
-      text: json ? toJson({ correct: false, file, mistakes: explained }) : describeMistakesOf(file, mistakes),
+      text: json ? mistakesInJson(data) : describeMistakesOf(data.file, data.mistakes),
     }
-  }
   const { programme, records, notChecked } = data
   const state = notChecked ? 'undetermined' : 'ok'
   if (json) return { state, text: toJson({ correct: true, ...summaryOf(data) }) }
@@ -115,12 +124,15 @@ export async function issue(
     throw new CommandError(messages.programmeAndGrades())
   if (other !== undefined) throw new CommandError(messages.tooMany(other))
   const config = await findConfig(configFile)
+  const content = await read(programmeFile)
+  if (isTemplate(content))
+    return issueTemplate({ file: programmeFile, content, table: gradesFile }, config, output, terminal)
   if (!config?.institution) {
     const message = messages.institutionMissing(configFile ?? DEFAULT_CONFIG, config !== undefined)
     throw new CommandError(message, { showHelp: false })
   }
   const institution = await openInstitution(config.institution)
-  const data = await readData(programmeFile, gradesFile, config, terminal)
+  const data = await readData({ file: programmeFile, content }, gradesFile, config, terminal)
   if ('mistakes' in data)
     throw new CommandError(describeMistakesOf(data.file, data.mistakes), { showHelp: false })
   const { programme, records = [] } = data
@@ -150,5 +162,3 @@ export async function issue(
     text: describeIssuing.summary(wanted.length, records.length, output, config.status?.list),
   }
 }
-
-const toJson = (value: unknown): string => JSON.stringify(value, null, 2)

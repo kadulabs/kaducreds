@@ -1,4 +1,7 @@
-// What is wrong in the data of a programme or in the grades, and how to correct it. In Spanish, as in all the project.
+import type { Problem } from './elm/validate.ts'
+import { describeProblem } from './problem-messages.ts'
+
+// What is wrong in the data of a programme, in a template or in a table, and how to correct it. In Spanish, as in all the project.
 
 const quoted = (items: readonly string[]): string => items.map((item) => `«${item}»`).join(', ')
 const shorten = (value: unknown): string => {
@@ -82,13 +85,36 @@ export const mistakeMessages = {
   'not-translated': ({ value }: { value: string }) =>
     `este dato es el mismo en todos los idiomas: sobra ${shorten(value)}.`,
 
+  // The credential with holes, and its table
+  'hole-wrong': ({ value }: { value: string }) =>
+    `${shorten(value)} tiene un hueco mal escrito. Se escribe {{nombre}}, con el nombre de la columna.`,
+  'holes-missing': () => 'no tiene ningún hueco. Se escriben {{nombre}}, con el nombre de la columna.',
+  'hole-without-id': () =>
+    'el identificador de la credencial tiene que llevar {{id}}, para que no haya dos iguales. O quítalo, y se pondrá uno.',
+  'same-for-all': ({ name }: { name: string }) =>
+    `«${name}» sería el mismo para todos. Pon un hueco, como {{nombre}}, o quítalo.`,
+  'id-repeated': ({ line }: { line: number }) =>
+    `el «id» ya está en la línea ${line}, y da nombre a los ficheros.`,
+  'value-missing': ({ name }: { name: string }) =>
+    `falta «${name}». Si no todos lo tienen, escribe {{${name}?}} en el modelo.`,
+  'credential-wrong': ({ problem, inAll }: { problem: Problem; inAll: boolean }) =>
+    `${inAll ? 'en todas las filas, ' : ''}la credencial no cumple el modelo europeo. ${describeProblem(problem)}.`,
+
   // The file with the grades. Without the data of the student: the line is enough to find them.
   'not-utf8': () =>
     'el fichero no está en UTF-8, y los acentos saldrían mal. En Excel, guárdalo como «CSV UTF-8 (delimitado por comas)».',
   'grades-empty': () => 'no hay ninguna fila.',
   'quote-open': () => 'hay unas comillas que se abren y no se cierran.',
-  'column-missing': ({ name, units }: { name: string; units: readonly string[] | undefined }) =>
-    `falta la columna «${name}»${units ? `, que hace falta para ${units.join(', ')}` : ''}.`,
+  'column-missing': ({
+    name,
+    units,
+    similar,
+  }: {
+    name: string
+    units: readonly string[] | undefined
+    similar?: string | undefined
+  }) =>
+    `falta la columna «${name}»${units ? `, que hace falta para ${units.join(', ')}` : ''}.${similar ? ` ¿Es la que se llama «${similar}»?` : ''}`,
   'column-unknown': ({ name, similar }: { name: string; similar: string | undefined }) =>
     `la columna «${name}» no se conoce.${orSimilar(similar)}`,
   'column-repeated': ({ name }: { name: string }) => `la columna «${name}» está dos veces.`,

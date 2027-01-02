@@ -1,4 +1,5 @@
 import { contentOfAny } from './diploma/content-of-any.ts'
+import type { DiplomaContent } from './diploma/diploma.ts'
 import { drawPages, drawPdf } from './diploma/render.ts'
 import { type Credential, readCredential } from './elm/credential.ts'
 import { contextUrls } from './elm/validate.ts'
@@ -8,9 +9,10 @@ import { genericKind, momentOf, newId } from './issue/build-credential.ts'
 import { node } from './issue/elm.ts'
 import { type Pictures, withPictures } from './issue/pictures.ts'
 import { type Language, languages } from './languages.ts'
-import { type Thing, listOf, thingsOf } from './reading/json.ts'
+import { type Thing, hasType, isThing, listOf, thingsOf } from './reading/json.ts'
 import { languageOf, languagesOf } from './reading/languages.ts'
 import { type StatusRegister, withStatus } from './status/register.ts'
+import { hasHoles } from './template/holes.ts'
 import { concept, hasConcept } from './vocabularies.ts'
 
 export interface PrepareOptions {
@@ -41,6 +43,17 @@ const isOurs = (language: string): language is Language => (languages as readonl
  */
 export async function prepareCredential(
   content: Uint8Array | string | object,
+  options: PrepareOptions = {},
+): Promise<PreparedCredential> {
+  // In it, somebody would be called `{{name}}`, and a seal cannot be taken back.
+  if (hasHoles(readCredential(content).credential)) throw new KaducredsError('credential-with-holes')
+  return prepareWith(drawPages, content, options)
+}
+
+/** `draw` makes the pages of the diploma. */
+export async function prepareWith(
+  draw: (content: DiplomaContent) => Promise<Uint8Array[]>,
+  content: Uint8Array | string | object,
   { institution, status, now = new Date() }: PrepareOptions = {},
 ): Promise<PreparedCredential> {
   const { credential: given, sealed } = readCredential(content)
@@ -54,11 +67,18 @@ export async function prepareCredential(
     return missing.length === 0 ? thing : { ...thing, ...Object.fromEntries(missing) }
   }
 
+  const said = conceptsOf(given)
+  /** One of a vocabulary, as the credential already writes it: with two names, such as «Español» and «español», it is not valid. */
+  const asItSays = <Any extends { id: string }>(one: Any): Any => (said.get(one.id) as Any | undefined) ?? one
+  const languageConcept = (language: string) => asItSays(concept('language', language))
+
+  const kind = genericKind()
   const issued = given['issued'] ?? given['issuanceDate'] ?? momentOf(now)
   let credential = complete(given, {
     '@context': contextUrls,
     id: newId(),
-    ...genericKind(),
+    ...kind,
+    credentialProfiles: asItSays(kind.credentialProfiles),
     issued,
     issuanceDate: issued,
     validFrom: issued,
@@ -66,7 +86,7 @@ export async function prepareCredential(
 
   const [display = node('DisplayParameter', {}) as Thing] = thingsOf(given.displayParameter)
   const spoken = spokenIn(given, display)
-  const concepts = spoken.filter((one) => hasConcept('language', one)).map((one) => concept('language', one))
+  const concepts = spoken.filter((one) => hasConcept('language', one)).map(languageConcept)
   const displayParameter = complete(display, {
     title: titleOf(given),
     primaryLanguage: concepts[0],
@@ -83,9 +103,9 @@ export async function prepareCredential(
     for (const [index, { language }] of drawn.entries())
       pictures.push({
         language: hasConcept('language', language)
-          ? concept('language', language)
+          ? languageConcept(language)
           : (displayParameter['primaryLanguage'] as object),
-        pages: await drawPages(contents[index]!),
+        pages: await draw(contents[index]!),
       })
     credential = { ...credential, ...withPictures({ displayParameter }, pictures) } as Credential
     added.push('individualDisplay')
@@ -97,6 +117,14 @@ export async function prepareCredential(
     added.push('credentialStatus')
   }
   return { credential, added, ...(pdf && { drawPdf: pdf }) }
+}
+
+/** The words of the vocabularies that a credential uses, by their identifier. */
+function conceptsOf(value: unknown, found = new Map<string, Thing>()): Map<string, Thing> {
+  if (isThing(value) && hasType(value, 'Concept') && value['prefLabel']) found.set(String(value['id']), value)
+  if (typeof value === 'object' && value !== null)
+    for (const one of Object.values(value)) conceptsOf(one, found)
+  return found
 }
 
 /** The languages that it says that it has or, if it says nothing, the ones of its texts. The main one is the first. */

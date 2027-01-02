@@ -35,6 +35,9 @@ export {
   type StatusRegister,
   openStatusRegister,
 } from './status/register.ts'
+export { type FilledCredential, type TemplateIssueOptions, issueFromTemplate } from './template/issue.ts'
+export { type TemplateRecord, type TemplateRecords, readRecords } from './template/records.ts'
+export { type Template, type TemplateColumn, readTemplate } from './template/template.ts'
 export { createTestSeal, type TestSealOptions } from './test-seal/index.ts'
 export { type EuropeanLists, type EuropeanListsOptions, europeanLists } from './trust/european-lists.ts'
 export {
