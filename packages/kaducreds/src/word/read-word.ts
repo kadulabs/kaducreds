@@ -2,7 +2,9 @@ import { type Mistake, closest, mistake } from '../data/mistakes.ts'
 import { readablePath } from '../data/json-lines.ts'
 import { type Source, helpFrom, wrongValues } from '../data/read-json.ts'
 import { KaducredsError } from '../errors.ts'
+import type { Esco } from '../esco.ts'
 import { type Language, type Text, languages } from '../languages.ts'
+import type { ReadOptions } from '../programme/read-programme.ts'
 import { reviewProgramme } from '../programme/review-programme.ts'
 import { type Programme, ProgrammeSchema } from '../programme/schema.ts'
 import type { WordConfig } from './config.ts'
@@ -20,7 +22,10 @@ export interface WordProgramme {
  * Read the data of a programme from a Word document that has the tables of the template, or say everything that is wrong: an
  * error `programme-wrong`, with its `mistakes`.
  */
-export function readProgrammeFromWord(content: Uint8Array, { labels = {} }: WordConfig = {}): WordProgramme {
+export function readProgrammeFromWord(
+  content: Uint8Array,
+  { labels = {}, esco }: WordConfig & ReadOptions = {},
+): WordProgramme {
   const wordOf = (label: string): string => labels[label] ?? label
   const reading = new Reading(wordOf)
   const ignored: string[] = []
@@ -57,7 +62,7 @@ export function readProgrammeFromWord(content: Uint8Array, { labels = {} }: Word
         reading.say('table-repeated', { cell: name }, { name })
       }
   }
-  const mistakes = main ? reading.allMistakes() : reading.mistakes
+  const mistakes = main ? reading.allMistakes(esco) : reading.mistakes
   if (mistakes.length > 0) throw new KaducredsError('programme-wrong', { mistakes })
   return { programme: reading.programme as unknown as Programme, ignored }
 }
@@ -337,7 +342,7 @@ class Reading {
     return `${help}. Van en la tabla «${this.wordOf(name)}»${code}`
   }
 
-  allMistakes(): Mistake[] {
+  allMistakes(esco: Esco | undefined): Mistake[] {
     const source: Source = {
       at: (pointer) => {
         const path = readablePath(pointer)
@@ -356,11 +361,15 @@ class Reading {
     }
     const structure = [...this.mistakes, ...wrongValues(ProgrammeSchema, this.programme, source, this.wrong)]
     if (structure.length > 0) return structure
-    return reviewProgramme(this.programme as unknown as Programme, source).map((one) => {
-      if (one.code !== 'translation-missing') return one
+    const all = reviewProgramme(this.programme as unknown as Programme, source, esco).map((one): Mistake => {
+      if (one.details['language'] === undefined) return one
       const language = this.wordOf(languageNames[one.details['language'] as Language][0])
-      return mistake('translation-missing', { ...one, cell: `${one.cell}, ${language}` }, { language })
+      return { ...one, cell: `${one.cell}, ${language}`, details: { ...one.details, language } }
     })
+    // A row that is for several things is wrong only once.
+    return [
+      ...new Map(all.map((one) => [`${one.code} ${one.cell} ${JSON.stringify(one.details)}`, one])).values(),
+    ]
   }
 }
 

@@ -20,6 +20,7 @@ flowchart TB
     ISSUE --> DIPLOMA["diploma: la imagen y el PDF"]
     ISSUE --> ELM
     PROGRAMME --> DATA["data: leer datos y decir qué está mal"]
+    PROGRAMME --> ESCO["esco: las capacidades y las ocupaciones europeas"]
     CLI --> VERIFY["verify: comprobarla"]
     CLI --> WALLET["wallet: dejarla en una cartera"]
     WALLET --> VERIFY
@@ -37,6 +38,7 @@ flowchart TB
 | `packages/kaducreds/src/data` | Leer un fichero de datos y decir todo lo que está mal, con su línea |
 | `packages/kaducreds/src/programme` | Los datos de un título, las notas y qué ha superado cada estudiante |
 | `packages/kaducreds/src/word` | Los mismos datos de un título, de un documento de Word |
+| `packages/kaducreds/src/esco.ts` | ESCO entero: descargarlo una vez, guardar la copia y buscar en ella |
 | `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
 | `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de la credencial, `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
 | `packages/kaducreds/src/elm` | Leer una credencial, validarla y saber quién dice que la emite |
@@ -60,6 +62,18 @@ se genera algo.
 - **La línea de cada error la busca `data/json-lines.ts`**, porque ninguna biblioteca de las que se usan la da.
 - **Un error no lleva datos del estudiante**, sólo la línea.
 - **Las notas son enteros**, en centésimas, y los pesos suman 100: la media es exacta. Se redondea a una décima, y ésa es la que se compara.
+
+### ESCO
+
+`esco.ts` descarga la clasificación de la [API de la Comisión](https://ec.europa.eu/esco/api/doc/esco_api_doc.html): 17.000 nombres, de mil en mil. Lo que no se ve en
+su documentación, y que tiene su prueba:
+
+- **Sin `selectedVersion` contesta con la versión 1.0**, aunque la vigente sea otra. Una versión nueva se pone en `ESCO_VERSION`.
+- **`offset` es el número de página** en la búsqueda, y no cuántos se saltan.
+- **Con menos conceptos de los que dice tener, no se guarda nada.** Con media copia, la otra media parecería mal escrita.
+
+Leer el título no espera a la red: `readProgramme` recibe ESCO ya abierto. Para no descargarlo sin necesidad, el comando lee primero el título con uno vacío,
+que sólo apunta si alguien pregunta (`cli/esco.ts`).
 
 ### De Word a los datos
 

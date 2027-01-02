@@ -53,6 +53,18 @@ export const mistakeMessages = {
     `el título dice ${total} ECTS, y sus partes suman ${sum}.`,
   'translation-missing': ({ language }: { language: string }) =>
     `falta la traducción («${language}»). Si un texto del título está traducido, tienen que estarlo todos.`,
+  'esco-unknown': ({ value, version }: { value: string; version: string }) =>
+    `«${value}» no está en ESCO ${version}. O está mal copiada, o ESCO la ha retirado. Búscala en https://esco.ec.europa.eu.`,
+  'esco-name-wrong': ({
+    value,
+    name,
+    version,
+  }: {
+    value: string
+    name: string
+    version: string
+    language: string
+  }) => `en ESCO ${version}, esa dirección es la de «${name}», y no la de «${value}».`,
 
   // The Word document
   'table-missing': ({ name }: { name: string }) =>

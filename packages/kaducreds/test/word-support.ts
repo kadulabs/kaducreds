@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { escape, namespaces, zip } from '../../../scripts/word_package.ts'
 import { describeMistake } from '../src/messages.ts'
-import type { WordConfig } from '../src/word/config.ts'
 import { readProgrammeFromWord } from '../src/word/read-word.ts'
 import { readTables } from '../src/word/tables.ts'
 import { mistakesOf } from './programme-support.ts'
@@ -9,6 +8,8 @@ import { mistakesOf } from './programme-support.ts'
 const examples = new URL('../../../examples/', import.meta.url)
 export const wordExample = await readFile(new URL('programme.docx', examples))
 export const wordTemplate = await readFile(new URL('programme-template.docx', examples))
+
+type Options = Parameters<typeof readProgrammeFromWord>[1]
 
 /** A document with what goes inside its body. */
 export const wordWith = (body: string, part = 'word/document.xml'): Buffer =>
@@ -57,12 +58,12 @@ export class WordDraft {
     return wordWith(this.tables.map((cells) => table(...rowsOf(cells))).join(paragraph('')))
   }
 
-  read(options?: WordConfig): ReturnType<typeof readProgrammeFromWord> {
+  read(options?: Options): ReturnType<typeof readProgrammeFromWord> {
     return readProgrammeFromWord(this.document, options)
   }
 
   /** What is said of it. */
-  mistakes(options?: WordConfig): string[] {
+  mistakes(options?: Options): string[] {
     return mistakesOf(() => this.read(options)).map(describeMistake)
   }
 }

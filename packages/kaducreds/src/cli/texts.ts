@@ -98,6 +98,14 @@ export const describeValidation = (problems: readonly Problem[]): string =>
     ? '✔ La credencial cumple el modelo europeo.'
     : `✘ La credencial no cumple el modelo europeo:${describeProblems(problems)}`
 
+export const describeEsco = {
+  downloading: (version: string) =>
+    `Descargando ESCO ${version}, para comprobar lo que el título dice de él. Sólo la primera vez, y tarda unos segundos.`,
+  unavailable: (reason: string) =>
+    `? ${reason}
+  Lo que el título dice de ESCO está sin comprobar. Repite la orden más tarde o, si no quieres comprobarlo, ponlo en kaducreds.json: "esco": { "check": false }`,
+}
+
 const MOST_MISTAKES = 50
 
 export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): string {

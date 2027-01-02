@@ -1,12 +1,13 @@
 import { type Mistake, type Place, mistake } from '../data/mistakes.ts'
 import type { Source } from '../data/read-json.ts'
+import type { Esco } from '../esco.ts'
 import { type Language, type Text, languages } from '../languages.ts'
 import { hasConcept } from '../vocabularies.ts'
 import { reservedColumns } from './columns.ts'
 import { type Programme, type Unit, unitsOf } from './schema.ts'
 
-/** What a schema cannot say: that some parts agree with others, and that the codes exist. */
-export function reviewProgramme(programme: Programme, source: Source): Mistake[] {
+/** What a schema cannot say: that some parts agree with others, and that the codes exist. With `esco`, also the ones of ESCO. */
+export function reviewProgramme(programme: Programme, source: Source, esco?: Esco): Mistake[] {
   const { at } = source
   const { learningOutcomes, fieldsOfStudy, teachingLanguages, ects } = programme
   const units = unitsWithPointer(programme)
@@ -26,6 +27,7 @@ export function reviewProgramme(programme: Programme, source: Source): Mistake[]
     ]),
     ...(sum === ects ? [] : [mistake('credits-sum', at('/ects'), { total: ects, sum })]),
     ...missingTranslations(programme, at),
+    ...(esco ? wrongEsco(programme, esco, at) : []),
   ]
 }
 
@@ -111,6 +113,37 @@ function reviewAssessment({ assessment }: Unit, pointer: string, { at, nameOf }:
     unweighed.push(mistake('weights-sum', at(`${pointer}/parts`), { sum }))
   return [...mistakes, ...unweighed]
 }
+
+// ---- ESCO -----------------------------------------------------------------------------------------------------------
+
+/** The address is copied by hand, and its name is what shows that it is the one of another thing. */
+const wrongEsco = (programme: Programme, esco: Esco, at: Source['at']): Mistake[] =>
+  conceptsOf(programme).flatMap(({ uri, label, pointer }) => {
+    const { version } = esco
+    const names = esco.namesOf(uri)
+    if (!names) return [mistake('esco-unknown', at(`${pointer}/uri`), { value: uri, version })]
+    const written =
+      typeof label === 'string'
+        ? [{ language: programme.language, value: label, place: `${pointer}/label` }]
+        : languages.map((one) => ({ language: one, value: label[one], place: `${pointer}/label/${one}` }))
+    return written.flatMap(({ language, value, place }) => {
+      const name = names[language]
+      return value === undefined || name === undefined || isSameName(name, value)
+        ? []
+        : [mistake('esco-name-wrong', at(place), { value, name, version, language })]
+    })
+  })
+
+const conceptsOf = ({ occupations = [], learningOutcomes }: Programme) => [
+  ...occupations.map((one, index) => ({ ...one, pointer: `/occupations/${index}` })),
+  ...learningOutcomes.flatMap(({ esco = [] }, outcome) =>
+    esco.map((one, index) => ({ ...one, pointer: `/learningOutcomes/${outcome}/esco/${index}` })),
+  ),
+]
+
+/** Some names of ESCO have two spaces in a row, and nobody would see why they are different. */
+const isSameName = (one: string, other: string): boolean => simplified(one) === simplified(other)
+const simplified = (name: string): string => name.replaceAll(/\s+/g, ' ').trim().toLowerCase()
 
 // ---- the languages --------------------------------------------------------------------------------------------------
 

@@ -48,6 +48,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
 | RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
 | RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título. **Pendiente** |
+| RF-GEN-07 | Comprobar que lo que un título dice de ESCO es lo que dice ESCO. Se puede desactivar, y después de la primera vez funciona sin conexión |
 
 ## Etapas 3 y 4
 

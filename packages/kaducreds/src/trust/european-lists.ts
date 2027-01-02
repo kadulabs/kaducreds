@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
+import { isSafe, saveCopy } from '../cache.ts'
 import { type Certificate, certificateFrom } from '../certificates.ts'
 import { KaducredsError, reasonOf } from '../errors.ts'
 import { request } from '../http.ts'
@@ -78,7 +79,7 @@ export function europeanLists(options: EuropeanListsOptions = {}): EuropeanLists
       if (offline) throw new KaducredsError('offline')
       if (!isSafe(address)) throw new KaducredsError('list-without-https', { url: address })
       const text = (await request(address, { timeout: 90_000 })).toString('utf8')
-      if (cacheDirectory && file) await save(cacheDirectory, file, text)
+      if (cacheDirectory) await saveCopy(cacheDirectory, name, text)
       return text
     } catch (error) {
       // An old copy is better than nothing: a provider is seldom removed, and its state has a date.
@@ -98,23 +99,12 @@ export function europeanLists(options: EuropeanListsOptions = {}): EuropeanLists
   }
 }
 
-/** Without HTTPS, anybody in the way could add a provider. In this same machine there is nobody in the way. */
-const isSafe = (address: string): boolean => /^(https:|http:\/\/127\.0\.0\.1[:/])/.test(address)
-
 async function ageOf(file: string): Promise<number | undefined> {
   try {
     return Date.now() - (await stat(file)).mtimeMs
   } catch {
     return undefined
   }
-}
-
-/** Two programs can do it at the same time, and none of them can read half a file. */
-async function save(directory: string, file: string, text: string): Promise<void> {
-  const temporary = `${file}.${process.pid}`
-  await mkdir(directory, { recursive: true })
-  await writeFile(temporary, text)
-  await rename(temporary, file)
 }
 
 // ---- reading them ---------------------------------------------------------------------------------------------------

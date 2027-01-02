@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { Type } from 'typebox'
 import { readJson } from './data/read-json.ts'
 import { KaducredsError, reasonOf } from './errors.ts'
+import { type EscoConfig, EscoSchema } from './esco.ts'
 import { type InstitutionConfig, InstitutionSchema, reviewInstitution } from './institution.ts'
 import { type KeyConfig, keyTypes } from './keys/index.ts'
 import { type Level, levels } from './seal/jades.ts'
@@ -24,18 +25,20 @@ export interface Config {
     europeanLists?: boolean
   }
   wallet?: WalletConfig
+  esco?: EscoConfig
   word?: WordConfig
 }
 
 /** The sections that are written by who issues the credentials, and that say each mistake with its line. */
 const ConfigSchema = Type.Object({
+  esco: Type.Optional(EscoSchema),
   institution: Type.Optional(InstitutionSchema),
   wallet: Type.Optional(WalletSchema),
   word: Type.Optional(WordSchema),
 })
 
 const KNOWN: Record<string, readonly string[]> = {
-  '': ['institution', 'seal', 'trust', 'wallet', 'word'],
+  '': ['esco', 'institution', 'seal', 'trust', 'wallet', 'word'],
   seal: ['key', 'level', 'timestampUrl'],
   trust: ['roots', 'europeanLists'],
 }
@@ -66,7 +69,7 @@ export async function readConfig(file: string): Promise<Config> {
     ...reviewWord(value, source),
   ])
   if (mistakes.length > 0) throw new KaducredsError('config-wrong', { file, mistakes })
-  const { institution, seal, trust, wallet, word } = config
+  const { esco, institution, seal, trust, wallet, word } = config
   if (seal) {
     if (!keyTypes.includes(seal.key?.type))
       throw new KaducredsError('key-type-unknown', { type: seal.key?.type, types: keyTypes })
@@ -77,6 +80,7 @@ export async function readConfig(file: string): Promise<Config> {
   const key: Record<string, unknown> = { ...seal?.key }
   for (const name of PATHS) if (typeof key[name] === 'string') key[name] = absolute(key[name])
   return {
+    ...(esco && { esco }),
     ...(institution && {
       institution: { ...institution, ...(institution.logo && { logo: absolute(institution.logo) }) },
     }),

@@ -186,6 +186,9 @@ export const errorMessages = {
   offline: () => 'sin conexión',
   'request-failed': ({ method, url, reason }: { method: string; url: string; reason: string }) =>
     `${method} ${url}: ${reason}`,
+  'esco-unavailable': ({ version, reason }: { version: string; reason: string }) =>
+    `No se ha podido consultar ESCO ${version}: ${reason}`,
+  'esco-not-understood': () => 'el servicio no contesta lo que tiene que contestar',
   'list-without-https': ({ url }: { url: string }) => `${url} no usa HTTPS`,
   'lists-unavailable': ({ url, reason }: { url: string; reason: string }) =>
     `No se ha podido consultar la lista de prestadores de confianza ${url}: ${reason}`,
