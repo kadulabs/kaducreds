@@ -56,7 +56,7 @@ flowchart TB
 | `packages/viewer/src/server` | El servidor del visor: sirve la página y comprueba las credenciales |
 | `packages/viewer/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma |
 | `packages/viewer/src/web` | La página, con React. Lo que dice está en `words` |
-| `examples` | Una universidad, un título y unas notas inventados, una credencial suelta, y la plantilla de Word |
+| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, y la plantilla de Word |
 | `tests/interop` | Las pruebas con programas de otros, y la de la imagen Docker del visor |
 | `e2e` | Las pruebas del visor en un navegador |
 
@@ -69,6 +69,8 @@ se genera algo.
   escribir `resources/programme.schema.json`.
 - **La línea de cada error la busca `data/json-lines.ts`**, porque ninguna biblioteca de las que se usan la da.
 - **Un error no lleva datos del estudiante**, sólo la línea.
+- **Un título es opcional.** Sin nada suyo, las microcredenciales son sueltas; con algo, no puede faltar lo demás. Lo dice el esquema, con
+  `dependentRequired`, y así lo saben también los editores.
 - **Las notas son enteros**, en centésimas, y los pesos suman 100: la media es exacta. Se redondea a una décima, y ésa es la que se compara.
 
 ### ESCO

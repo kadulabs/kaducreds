@@ -9,6 +9,8 @@ Una credencial sellada no se puede borrar ni corregir, porque ya la tiene el est
 > **Hay que decidirlo antes de emitir la primera.** La dirección de la lista va dentro de la credencial, y se sella con ella. Las que se emitan sin
 > ella no se podrán anular nunca.
 
+Y una cosa que no depende de la universidad:
+
 > [!IMPORTANT]
 > Hoy la lista sólo la miran Kadu Creds y [su visor](viewer.md). El visor de Europass todavía no: la Comisión Europea lo tiene
 > [en desarrollo](https://code.europa.eu/qualifications-courses-and-credentials/european-digital-credentials/-/blob/master/edci-viewer/README.md). Y no se ha probado qué hace la cartera

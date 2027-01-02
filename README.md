@@ -121,13 +121,14 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
 
 - **Lee** los datos de un título de [un documento de Word](docs/issue.md#en-word), escrito por quien lo dirige o lo gestiona, o de un fichero JSON.
 - **Genera** las credenciales de una promoción con los datos de un título y las notas de sus actas: una por microcredencial superada y otra
-  por el título, enlazadas, en castellano y en inglés, y con el diploma en imagen y en PDF. Antes dice todo lo que está mal en esos datos, con
-  su línea.
+  por el título, enlazadas, en castellano y en inglés, y con el diploma en imagen y en PDF. También la de una
+  [microcredencial suelta](docs/issue.md#una-microcredencial-suelta). Antes dice todo lo que está mal en esos datos, con su línea.
 - **Valida** que una credencial cumple el modelo europeo (ELM v3), con las reglas que publica la Comisión Europea.
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
 - **Entrega** cada credencial en la cartera Europass del estudiante, que recibe un aviso. Lo que ya está entregado no se envía dos veces.
-- **Verifica** el sello, su fecha, si es de un prestador de las listas de confianza europeas y si la credencial está anulada.
+- **Verifica** el sello, su fecha, si el certificado está revocado, si es de un prestador de las listas de confianza europeas y si la credencial está
+  anulada.
 - **Anula** una que se emitió por error, aunque ya esté entregada, con [una lista](docs/revoke.md) que la universidad publica en su web. Hay que
   decidirlo antes de emitir la primera.
 - **Las enseña** en [una página web](docs/viewer.md) con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica.
@@ -150,7 +151,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
 | [`packages/viewer`](packages/viewer) | La página web para ver y comprobar credenciales, con la imagen de cada universidad |
-| [`examples`](examples) | Una universidad, un título y unas notas inventados, para probar, y la plantilla de Word |
+| [`examples`](examples) | Una universidad, un título y una microcredencial inventados, con sus notas, para probar, y la plantilla de Word |
 | [`docs`](docs) | La documentación |
 
 ## Documentación

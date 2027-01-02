@@ -10,7 +10,13 @@ import { duration, stableId, startOf } from '../src/issue/elm.ts'
 import { withPictures } from '../src/issue/pictures.ts'
 import { readGrades } from '../src/programme/read-grades.ts'
 import { readProgramme } from '../src/programme/read-programme.ts'
-import { gradesText, programmeText, programmeWith } from './programme-support.ts'
+import {
+  gradesText,
+  programmeText,
+  programmeWith,
+  standaloneGradesText,
+  standaloneText,
+} from './programme-support.ts'
 
 const university: Institution = {
   name: { es: 'Universidad de Ejemplo', en: 'Example University' },
@@ -77,6 +83,44 @@ describe('The European rules', () => {
   })
 })
 
+describe('A microcredential that is not part of any degree', () => {
+  const standalone = readProgramme(standaloneText)
+  const records = readGrades(standaloneGradesText, standalone)
+  const credentials = issue(records, standalone)
+  const [built] = credentials.flat() as [BuiltCredential]
+
+  test('One for who has passed it, and nothing else', async () => {
+    expect(records.map(({ award }) => award)).toEqual([undefined, undefined])
+    expect(credentials.map((own) => own.map(({ code }) => code))).toEqual([['DATOS'], []])
+    expect(await validate(built)).toEqual({ valid: true, problems: [] })
+  })
+
+  test('It says that it is independent', () => {
+    const { specifiedBy } = achievementOf(built) as UnitAchievement
+    expect(specifiedBy).not.toHaveProperty('isPartOf')
+    const notes = specifiedBy.additionalNote.map(({ noteLiteral }) => noteLiteral)
+    expect(notes).toEqual([
+      {
+        es: 'Es independiente: no es parte de ningún título.',
+        en: 'It is independent: it is not part of any programme.',
+      },
+      { es: 'Lo organiza: Biblioteca Universitaria.', en: 'Organised by: University Library.' },
+    ])
+    expect(JSON.stringify(built.credential)).not.toContain('undefined')
+  })
+
+  test('It is not the same one as the one of a degree with the same code', () => {
+    const text = programmeWith((programme) => {
+      programme.microcredentials[0]!.code = 'DATOS'
+    })
+    const degree = readProgramme(text)
+    const inDegree = issue(readGrades(gradesText.replaceAll('COM-1', 'DATOS'), degree), degree).flat()[0]!
+    const idOf = (one: BuiltCredential) => (achievementOf(one) as UnitAchievement).specifiedBy.id
+    expect(inDegree.code).toBe('DATOS')
+    expect(idOf(inDegree)).not.toBe(idOf(built))
+  })
+})
+
 test('The issuer has the identifiers with which the seal is compared', () => {
   const { issuer } = issue()[0]![0]!.credential
   expect(issuer.registration.notation).toBe('Q0000000J')
@@ -88,7 +132,7 @@ describe('The links', () => {
 
   test('A microcredential says of which programme it is part', () => {
     const { specifiedBy } = achievementOf(first!) as UnitAchievement
-    expect(specifiedBy.isPartOf.id).toBe(achievementOf(programme!).specifiedBy.id)
+    expect(specifiedBy.isPartOf?.id).toBe(achievementOf(programme!).specifiedBy.id)
   })
 
   test('The same achievement is the same one in both', () => {

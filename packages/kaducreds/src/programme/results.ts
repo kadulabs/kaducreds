@@ -1,5 +1,5 @@
 import type { Grades, Student } from './read-grades.ts'
-import { DEFAULT_MINIMUM, type Programme, type Unit, unitsOf } from './schema.ts'
+import { DEFAULT_MINIMUM, type Degree, type Programme, type Unit, isDegree, unitsOf } from './schema.ts'
 
 /** In hundredths, from 0 to 1000, or with the scale that only has two values. */
 export type Mark = number | 'pass' | 'fail'
@@ -21,8 +21,8 @@ export interface StudentRecord {
   student: Student
   /** In the order of the programme. The parts that are not here have no grades yet. */
   results: UnitResult[]
-  /** If they get the programme, or why not. */
-  award: Award
+  /** If they get the degree, or why not. Nothing if the microcredentials are not part of any. */
+  award: Award | undefined
 }
 
 export type Award =
@@ -32,26 +32,24 @@ export function recordsOf(programme: Programme, grades: readonly Grades[]): Stud
   const units = unitsOf(programme)
   return [...Map.groupBy(grades, ({ student }) => student.id).values()].map((own) => {
     const results = units.flatMap((unit) => own.filter((one) => one.unit === unit).map(resultOf))
-    const passed = results.filter((result) => result.passed)
-    const unitsMissing = units
-      .filter((unit) => !passed.some((result) => result.unit === unit))
-      .map(({ code }) => code)
-    const entryNotProven = programme.entryMustBeProven === true && !own.some(({ entryProven }) => entryProven)
+    const entryProven = own.some((one) => one.entryProven)
     return {
       student: own[0]!.student,
       results,
-      award:
-        unitsMissing.length === 0 && !entryNotProven
-          ? {
-              awarded: true,
-              date: passed
-                .map(({ date }) => date)
-                .toSorted()
-                .at(-1)!,
-            }
-          : { awarded: false, unitsMissing, entryNotProven },
+      award: isDegree(programme) ? awardOf(programme, results, entryProven) : undefined,
     }
   })
+}
+
+function awardOf(degree: Degree, results: readonly UnitResult[], entryProven: boolean): Award {
+  const passed = results.filter((result) => result.passed)
+  const unitsMissing = unitsOf(degree)
+    .filter((unit) => !passed.some((result) => result.unit === unit))
+    .map(({ code }) => code)
+  const entryNotProven = degree.entryMustBeProven === true && !entryProven
+  if (unitsMissing.length > 0 || entryNotProven) return { awarded: false, unitsMissing, entryNotProven }
+  const [last] = passed.map(({ date }) => date).toSorted((a, b) => b.localeCompare(a))
+  return { awarded: true, date: last! }
 }
 
 function resultOf({ unit, date, marks, requirementsNotMet }: Grades): UnitResult {

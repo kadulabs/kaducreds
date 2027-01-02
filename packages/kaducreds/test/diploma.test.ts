@@ -306,6 +306,19 @@ describe('Nothing is cut', () => {
     expectReadable(pages)
   })
 
+  test('The skills of ESCO are not announced when there are none', async () => {
+    const outcomesWith = (skills: string[]): Section[] => [
+      {
+        type: 'outcomes',
+        title: 'Resultados',
+        skillsLabel: 'En ESCO',
+        outcomes: [{ code: 'RA-1', kind: 'Capacidad', text: 'Una', skills }],
+      },
+    ]
+    expect(written(await record(long({ sections: outcomesWith(['una']) })))).toContain('EnESCO')
+    expect(written(await record(long({ sections: outcomesWith([]) })))).not.toContain('EnESCO')
+  })
+
   test.for([
     [
       'one very long word',

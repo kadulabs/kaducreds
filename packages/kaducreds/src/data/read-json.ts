@@ -73,6 +73,16 @@ export function wrongValues(
       Settings.Set({ maxErrors })
     }
   })()
+  /** What a field needs is missing once, even if several ask for it. */
+  const missing = new Set<string>()
+  const sayMissing = (pointer: string, names: readonly string[]): Mistake[] =>
+    names
+      .map((name) => `${pointer}/${name}`)
+      .filter((one) => !known.has(one) && !missing.has(one))
+      .map((one) => {
+        missing.add(one)
+        return mistake('field-missing', at(pointer), { name: nameOf(one), help: helpOf(one) })
+      })
   return errors.flatMap((error): Mistake[] => {
     const { instancePath: pointer, schemaPath } = error
     const schema = schemaAt(root, pointer)
@@ -80,12 +90,14 @@ export function wrongValues(
     if (schemaPath.includes('/anyOf/')) return []
     switch (error.keyword) {
       case 'required':
-        return error.params.requiredProperties
-          .map((name) => `${pointer}/${name}`)
-          .filter((missing) => !known.has(missing))
-          .map((missing) =>
-            mistake('field-missing', at(pointer), { name: nameOf(missing), help: helpOf(missing) }),
-          )
+        return sayMissing(pointer, error.params.requiredProperties)
+      case 'dependentRequired': {
+        const there = Object.keys(Value.Pointer.Get(value, pointer) as object)
+        return sayMissing(
+          pointer,
+          error.params.dependencies.filter((name) => !there.includes(name)),
+        )
+      }
       case 'additionalProperties':
         return error.params.additionalProperties.map((name) =>
           mistake('field-unknown', at(`${pointer}/${escapePointer(name)}`), {

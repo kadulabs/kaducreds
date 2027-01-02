@@ -8,6 +8,9 @@ import type { Programme } from '../src/programme/schema.ts'
 
 const examples = new URL('../../../examples/', import.meta.url)
 export const programmeText = await readFile(new URL('programme.json', examples), 'utf8')
+/** A microcredential that is not part of any degree. */
+export const standaloneText = await readFile(new URL('microcredential.json', examples), 'utf8')
+export const standaloneGradesText = await readFile(new URL('microcredential-grades.csv', examples), 'utf8')
 export const gradesText = await readFile(new URL('grades.csv', examples), 'utf8')
 
 /** The example, that a test can change. */

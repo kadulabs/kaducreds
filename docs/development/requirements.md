@@ -4,7 +4,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 
 ## El recorrido
 
-1. Una persona técnica prepara los datos de un título: sus microcredenciales, qué se aprende en ellas y cómo se evalúan.
+1. Una persona técnica prepara los datos de un título, o de una microcredencial suelta: sus microcredenciales, qué se aprende en ellas y cómo se evalúan.
 2. Con las notas de una promoción, `kaducreds` genera una credencial por cada microcredencial superada, y otra por el título completo.
 3. Las sella con el sello de la universidad.
 4. Cada estudiante recibe las suyas, en su cartera Europass o por otra vía.
@@ -48,7 +48,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-03 | Generar una credencial por cada microcredencial superada y otra por el título, enlazadas entre sí |
 | RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
 | RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
-| RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título. **Pendiente** |
+| RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título |
 | RF-GEN-07 | Comprobar que lo que un título dice de ESCO es lo que dice ESCO. Se puede desactivar, y después de la primera vez funciona sin conexión |
 
 ## Etapas 3 y 4

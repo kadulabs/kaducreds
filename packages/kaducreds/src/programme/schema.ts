@@ -52,14 +52,14 @@ const UnitSchema = object('unit', {
 const programmeFields = {
   $schema: Type.Optional(Type.String()),
   language: Type.Enum([...languages]),
-  code: Code,
-  kind: TextSchema,
-  title: TextSchema,
+  code: Type.Optional(Code),
+  kind: Type.Optional(TextSchema),
+  title: Type.Optional(TextSchema),
   description: Type.Optional(TextSchema),
   graduateProfile: Type.Optional(TextSchema),
   organiser: Type.Optional(TextSchema),
   website: Type.Optional(Web),
-  ects: Amount,
+  ects: Type.Optional(Amount),
   eqfLevel: Type.Integer({ minimum: 1, maximum: 8 }),
   fieldsOfStudy: Type.Array(Type.String(), { minItems: 1 }),
   mode: Type.Enum(['in-person', 'online', 'hybrid']),
@@ -73,12 +73,21 @@ const programmeFields = {
   microcredentials: Type.Array(UnitSchema, { minItems: 1 }),
   finalProject: Type.Optional(UnitSchema),
 }
+/** What a degree has to have. Without any of it, the microcredentials are not part of anything. */
+const needed = ['code', 'kind', 'title', 'ects'] as const
+/** What only makes sense in a degree: with any of it, the rest cannot be missing. */
+const ofDegree = [...needed, 'description', 'graduateProfile', 'entryMustBeProven', 'finalProject'] as const
 export const ProgrammeSchema = object('programme', programmeFields, {
   description: 'los datos de un título, entre llaves',
+  dependentRequired: Object.fromEntries(
+    ofDegree.map((field) => [field, needed.filter((one) => one !== field)]),
+  ),
 })
 
-/** A degree of a university, and the microcredentials that make it up. */
+/** A degree of a university and the microcredentials that make it up, or some microcredentials that are not of any degree. */
 export type Programme = Static<typeof ProgrammeSchema>
+export type Degree = Programme & Required<Pick<Programme, (typeof needed)[number]>>
+export const isDegree = (programme: Programme): programme is Degree => programme.title !== undefined
 /** A microcredential, or the final project. */
 export type Unit = Static<typeof UnitSchema>
 export type LearningOutcome = Static<typeof LearningOutcomeSchema>

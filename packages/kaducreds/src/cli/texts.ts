@@ -7,7 +7,7 @@ import type { Text } from '../languages.ts'
 import { describeMistake, describeProblems, formatDate } from '../messages.ts'
 import type { Award, StudentRecord, UnitResult } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
-import { type Programme, unitsOf } from '../programme/schema.ts'
+import { type Programme, isDegree, unitsOf } from '../programme/schema.ts'
 import { levels } from '../seal/jades.ts'
 import type { StatusDetails, WhyNotChecked } from '../status/check.ts'
 import type { SealDetails, Verification } from '../verify.ts'
@@ -130,14 +130,22 @@ const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
 const inSpanish = (text: Text): string => (typeof text === 'string' ? text : textOf(text)) ?? ''
 
 export function describeProgramme(programme: Programme): string {
-  const { title, code, ects } = programme
   const languages = languagesOf(programme).map((one) => languageNames.of(one) ?? one)
   const units = unitsOf(programme)
   const width = Math.max(...units.map((unit) => unit.code.length))
   return [
-    `✔ «${inSpanish(title)}» (${code}): ${ects} ECTS. Las credenciales salen en ${spanish.format(languages)}.`,
+    `✔ ${nameOf(programme)}. Las credenciales salen en ${spanish.format(languages)}.`,
     ...units.map((unit) => `  ${unit.code.padEnd(width)}  ${unit.ects} ECTS  ${inSpanish(unit.title)}`),
   ].join('\n')
+}
+
+function nameOf(programme: Programme): string {
+  if (isDegree(programme))
+    return `«${inSpanish(programme.title)}» (${programme.code}): ${programme.ects} ECTS`
+  const { length } = programme.microcredentials
+  return length === 1
+    ? 'Una microcredencial suelta, que no es de ningún título'
+    : `${length} microcredenciales sueltas, que no son de ningún título`
 }
 
 /** Without the names: what is written in a terminal can end in a record. */
@@ -152,7 +160,7 @@ export function describeRecords(records: readonly StudentRecord[], programme: Pr
       return [
         `  ${student.id}: ${codes.length > 0 ? spanish.format(codes) : 'ninguna credencial'}`,
         ...failed.map((result) => `    ${result.unit.code}, sin superar: ${whyNot(result)}`),
-        ...(award.awarded ? [] : [`    Sin el título: ${whyWithoutAward(award)}`]),
+        ...(!award || award.awarded ? [] : [`    Sin el título: ${whyWithoutAward(award)}`]),
       ]
     }),
   ].join('\n')

@@ -19,6 +19,7 @@ interface Words {
 
   standalone(programme: string, ects: number): string
   partOf(programme: string, ects: number): string
+  independent: string
   organisedBy(organiser: string): string
   occupations(names: readonly string[]): string
 
@@ -59,6 +60,7 @@ const es: Words = {
   standalone: (programme, ects) =>
     `Se puede cursar y acreditar por separado. Con las demás partes, forma el título «${programme}» (${es.number(ects)} ECTS).`,
   partOf: (programme, ects) => `Es parte del título «${programme}» (${es.number(ects)} ECTS).`,
+  independent: 'Es independiente: no es parte de ningún título.',
   organisedBy: (organiser) => `Lo organiza: ${organiser}.`,
   occupations: (names) => `Prepara para estas ocupaciones de ESCO: ${names.join('; ')}.`,
 
@@ -92,6 +94,7 @@ const en: Words = {
   standalone: (programme, ects) =>
     `It can be taken and certified separately. With the other parts, it makes up the programme “${programme}” (${en.number(ects)} ECTS).`,
   partOf: (programme, ects) => `It is part of the programme “${programme}” (${en.number(ects)} ECTS).`,
+  independent: 'It is independent: it is not part of any programme.',
   organisedBy: (organiser) => `Organised by: ${organiser}.`,
   occupations: (names) => `It prepares for these ESCO occupations: ${names.join('; ')}.`,
 

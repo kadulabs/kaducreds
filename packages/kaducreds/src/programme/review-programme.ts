@@ -4,12 +4,12 @@ import type { Esco } from '../esco.ts'
 import { type Language, type Text, languages } from '../languages.ts'
 import { hasConcept } from '../vocabularies.ts'
 import { reservedColumns } from './columns.ts'
-import { type Programme, type Unit, unitsOf } from './schema.ts'
+import { type Programme, type Unit, isDegree, unitsOf } from './schema.ts'
 
 /** What a schema cannot say: that some parts agree with others, and that the codes exist. With `esco`, also the ones of ESCO. */
 export function reviewProgramme(programme: Programme, source: Source, esco?: Esco): Mistake[] {
   const { at } = source
-  const { learningOutcomes, fieldsOfStudy, teachingLanguages, ects } = programme
+  const { learningOutcomes, fieldsOfStudy, teachingLanguages } = programme
   const units = unitsWithPointer(programme)
   const outcomes = learningOutcomes.map(({ code }) => code)
   const sum = addUp(unitsOf(programme).map((unit) => unit.ects))
@@ -25,7 +25,9 @@ export function reviewProgramme(programme: Programme, source: Source, esco?: Esc
       ...unknownOutcomes(unit, outcomes, `${pointer}/learningOutcomes`, at),
       ...reviewAssessment(unit, `${pointer}/assessment`, source),
     ]),
-    ...(sum === ects ? [] : [mistake('credits-sum', at('/ects'), { total: ects, sum })]),
+    ...(isDegree(programme) && programme.ects !== sum
+      ? [mistake('credits-sum', at('/ects'), { total: programme.ects, sum })]
+      : []),
     ...missingTranslations(programme, at),
     ...(esco ? wrongEsco(programme, esco, at) : []),
   ]

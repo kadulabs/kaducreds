@@ -7,7 +7,7 @@ import type { Language } from '../languages.ts'
 import type { Student } from '../programme/read-grades.ts'
 import type { StudentRecord } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
-import type { Programme } from '../programme/schema.ts'
+import { type Programme, isDegree } from '../programme/schema.ts'
 import type { StatusEntry, StatusRegister } from '../status/register.ts'
 import { buildCredentials } from './build-credential.ts'
 import { withPictures } from './pictures.ts'
@@ -35,9 +35,11 @@ export interface IssuedCredential {
 type IssuedDocument = ReturnType<typeof withPictures> & { credentialStatus?: StatusEntry }
 
 /** The codes of what a student gets. */
-export const codesFor = ({ results, award }: StudentRecord, { code, finalProject }: Programme): string[] => [
-  ...results.filter(({ unit, passed }) => passed && unit !== finalProject).map(({ unit }) => unit.code),
-  ...(award.awarded ? [code] : []),
+export const codesFor = ({ results, award }: StudentRecord, programme: Programme): string[] => [
+  ...results
+    .filter(({ unit, passed }) => passed && unit !== programme.finalProject)
+    .map(({ unit }) => unit.code),
+  ...(award?.awarded && isDegree(programme) ? [programme.code] : []),
 ]
 
 /**

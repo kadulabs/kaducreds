@@ -5,7 +5,14 @@ import type { Language } from '../languages.ts'
 import type { Student } from '../programme/read-grades.ts'
 import type { StudentRecord, UnitResult } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
-import { DEFAULT_MINIMUM, type Programme, type Unit, unitsOf } from '../programme/schema.ts'
+import {
+  DEFAULT_MINIMUM,
+  type Degree,
+  type Programme,
+  type Unit,
+  isDegree,
+  unitsOf,
+} from '../programme/schema.ts'
 import { concept } from '../vocabularies.ts'
 import {
   type Writer,
@@ -155,25 +162,31 @@ function specifyAssessment(unit: Unit, builder: Builder) {
   })
 }
 
-/** The identifiers of the programme and of its parts are the same for everybody, in all the credentials. */
-const programmeId = ({ institution, programme }: Builder): string => `${institution.taxId}:${programme.code}`
+/** Of what is the same for everybody: the university, the degree if there is one, and the microcredential. */
+const codesOf = ({ institution, programme }: Builder, ...codes: string[]): string[] => [
+  institution.taxId,
+  ...(isDegree(programme) ? [programme.code] : []),
+  ...codes,
+]
 
 /** Enough to say which one it is, without repeating it whole. */
-const citeProgramme = (builder: Builder) =>
-  node(
-    'LearningAchievementSpecification',
-    { title: builder.text(builder.programme.title) },
-    programmeId(builder),
-  )
+const citeDegree = (degree: Degree, builder: Builder) =>
+  node('LearningAchievementSpecification', { title: builder.text(degree.title) }, codesOf(builder).join(':'))
 const citeUnit = (unit: Unit, builder: Builder) =>
   node(
     'LearningAchievementSpecification',
     { title: builder.text((language) => titleIn(language, unit, builder)) },
-    `${programmeId(builder)}:${unit.code}`,
+    codesOf(builder, unit.code).join(':'),
   )
 
 function specifyUnit(unit: Unit, builder: Builder) {
   const { programme, text, note, read } = builder
+  // What the Recommendation of the Council on micro-credentials asks for: if it is independent, and with what it adds up.
+  const standing = (language: Language): string => {
+    const { independent, standalone, partOf } = words[language]
+    if (!isDegree(programme)) return independent
+    return (unit.standalone ? standalone : partOf)(read(programme.title, language), programme.ects)
+  }
   return {
     ...citeUnit(unit, builder),
     identifier: node('Identifier', { notation: unit.code }),
@@ -190,17 +203,8 @@ function specifyUnit(unit: Unit, builder: Builder) {
     learningOutcome: specifyOutcomes(unit.learningOutcomes, builder),
     learningOutcomeSummary: note(unit.description),
     provenBy: specifyAssessment(unit, builder),
-    // What the Recommendation of the Council on micro-credentials asks for: if it is independent, and with what it adds up.
-    additionalNote: [
-      note((language) =>
-        words[language][unit.standalone ? 'standalone' : 'partOf'](
-          read(programme.title, language),
-          programme.ects,
-        ),
-      ),
-      ...aboutProgramme(builder),
-    ],
-    isPartOf: citeProgramme(builder),
+    additionalNote: [note(standing), ...aboutProgramme(builder)],
+    ...(isDegree(programme) && { isPartOf: citeDegree(programme, builder) }),
   }
 }
 
@@ -211,23 +215,23 @@ const aboutProgramme = ({ programme: { organiser, occupations = [] }, note, read
     : []),
 ]
 
-function specifyProgramme(builder: Builder) {
-  const { programme, text, note } = builder
-  const units = unitsOf(programme)
+function specifyDegree(degree: Degree, builder: Builder) {
+  const { text, note } = builder
+  const units = unitsOf(degree)
   const notes = aboutProgramme(builder)
   return {
-    ...citeProgramme(builder),
-    identifier: node('Identifier', { notation: programme.code }),
-    category: text(programme.kind),
-    ...(programme.description && { description: text(programme.description) }),
+    ...citeDegree(degree, builder),
+    identifier: node('Identifier', { notation: degree.code }),
+    category: text(degree.kind),
+    ...(degree.description && { description: text(degree.description) }),
     ...commonSpecification(builder),
-    creditPoint: credits(programme.ects),
+    creditPoint: credits(degree.ects),
     volumeOfLearning: duration(units.reduce((sum, { hours }) => sum + hours, 0)),
     learningOutcome: specifyOutcomes(
       units.flatMap((unit) => unit.learningOutcomes),
       builder,
     ),
-    ...(programme.graduateProfile && { learningOutcomeSummary: note(programme.graduateProfile) }),
+    ...(degree.graduateProfile && { learningOutcomeSummary: note(degree.graduateProfile) }),
     ...(notes.length > 0 && { additionalNote: notes }),
     hasPart: units.map((unit) => citeUnit(unit, builder)),
   }
@@ -236,7 +240,7 @@ function specifyProgramme(builder: Builder) {
 // ---- what a student has achieved ------------------------------------------------------------------------------------
 
 function achieveUnit({ unit, mark, marks, date }: UnitResult, student: Student, builder: Builder) {
-  const { institution, programme, organisation, text, note, start } = builder
+  const { programme, organisation, text, note, start } = builder
   const { assessment } = unit
   const specification = specifyUnit(unit, builder)
   const awardedBy = award(date, builder)
@@ -278,7 +282,7 @@ function achieveUnit({ unit, mark, marks, date }: UnitResult, student: Student, 
         specifiedBy: specifyActivity(unit, builder),
       }),
     },
-    stableId(institution.taxId, programme.code, unit.code, student.id),
+    stableId(...codesOf(builder, unit.code, student.id)),
   )
 }
 
@@ -304,24 +308,24 @@ function specifyActivity(unit: Unit, builder: Builder) {
 const award = (day: string, { organisation, start }: Builder) =>
   node('AwardingProcess', { awardingBody: organisation, awardingDate: start(day) })
 
-function achieveProgramme({ results, student }: StudentRecord, date: string, builder: Builder) {
-  const { institution, programme, text } = builder
+function achieveDegree(degree: Degree, { results, student }: StudentRecord, date: string, builder: Builder) {
+  const { text } = builder
   return node(
     'LearningAchievement',
     {
-      title: text(programme.title),
-      description: text((language) => words[language].passedAll(results.length, programme.ects)),
+      title: text(degree.title),
+      description: text((language) => words[language].passedAll(results.length, degree.ects)),
       awardedBy: award(date, builder),
-      specifiedBy: specifyProgramme(builder),
-      creditReceived: credits(programme.ects),
+      specifiedBy: specifyDegree(degree, builder),
+      creditReceived: credits(degree.ects),
       hasPart: results.map((result) => achieveUnit(result, student, builder)),
     },
-    stableId(institution.taxId, programme.code, student.id),
+    stableId(...codesOf(builder, student.id)),
   )
 }
 
 export type UnitAchievement = ReturnType<typeof achieveUnit>
-export type Achievement = UnitAchievement | ReturnType<typeof achieveProgramme>
+export type Achievement = UnitAchievement | ReturnType<typeof achieveDegree>
 
 // ---- the credential -------------------------------------------------------------------------------------------------
 
@@ -383,12 +387,12 @@ export interface BuiltCredential {
   credential: PlainCredential
 }
 
-/** All the credentials of a student: one for each microcredential that they have passed, and the one of the programme. */
+/** All the credentials of a student: one for each microcredential that they have passed, and the one of the degree. */
 export function buildCredentials(record: StudentRecord, context: IssueContext): BuiltCredential[] {
-  const { student, results, award: programmeAward } = record
-  const { code, finalProject } = context.programme
+  const { student, results, award: degreeAward } = record
+  const { programme } = context
   const units = results
-    .filter(({ unit, passed }) => passed && unit !== finalProject)
+    .filter(({ unit, passed }) => passed && unit !== programme.finalProject)
     .map((result) => {
       const builder = builderOf(context)
       const achievement = achieveUnit(result, student, builder)
@@ -397,9 +401,12 @@ export function buildCredentials(record: StudentRecord, context: IssueContext): 
         credential: buildCredential(achievement, result.date, student, builder),
       }
     })
-  if (!programmeAward.awarded) return units
+  if (!degreeAward?.awarded || !isDegree(programme)) return units
   const builder = builderOf(context)
-  const { date } = programmeAward
-  const achievement = achieveProgramme(record, date, builder)
-  return [...units, { code, credential: buildCredential(achievement, date, student, builder) }]
+  const { date } = degreeAward
+  const achievement = achieveDegree(programme, record, date, builder)
+  return [
+    ...units,
+    { code: programme.code, credential: buildCredential(achievement, date, student, builder) },
+  ]
 }

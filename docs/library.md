@@ -43,6 +43,8 @@ for await (const { student, code, credential, pdf } of issueCredentials({
 }
 ```
 
+- **`isDegree(programme)`** dice si los datos son de un título, o de [microcredenciales sueltas](issue.md#una-microcredencial-suelta). Sin título, cada estudiante no
+  tiene `award`.
 - **`readProgrammeFromWord(contenido)`** lee el título de [un documento de Word](issue.md#en-word). Da `programme`, y en `ignored` las tablas que no ha leído.
 - **`readProgramme`** y **`readGrades`** también admiten texto. Si algo está mal, el error lleva en `details.mistakes` todos los fallos, cada uno
   con su línea o, en un Word, con su tabla y su fila (`cell`), y `describeMistake` lo cuenta en castellano.

@@ -16,7 +16,14 @@ export { describeMistake } from './messages.ts'
 export { type Student, readGrades } from './programme/read-grades.ts'
 export { type ReadOptions, readProgramme } from './programme/read-programme.ts'
 export type { Award, Mark, StudentRecord, UnitResult } from './programme/results.ts'
-export type { Assessment, LearningOutcome, Programme, Unit } from './programme/schema.ts'
+export {
+  type Assessment,
+  type Degree,
+  type LearningOutcome,
+  type Programme,
+  type Unit,
+  isDegree,
+} from './programme/schema.ts'
 export { type ExtendOptions, type Level, type SealedDocument, extendSeal } from './seal/jades.ts'
 export { DEFAULT_LEVEL, DEFAULT_TIMESTAMP_URL, type SignOptions, signCredential } from './sign.ts'
 export type { StatusCode, StatusDetails, WhyNotChecked } from './status/check.ts'
