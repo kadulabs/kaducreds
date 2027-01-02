@@ -43,7 +43,9 @@ const config = JSON.parse(await readFile(new URL('kaducreds.json', examples), 'u
 }
 await copyFile(new URL('logo.svg', examples), join(directory, 'logo.svg'))
 const status = { list: `${web}/status.jsonld`, register: 'status-register.jsonl' }
-await writeFile(join(directory, 'issue.json'), JSON.stringify({ ...config, status }))
+// Without ESCO: these tests cannot depend on a service of others.
+const issuing = { ...config, status, esco: { check: false } }
+await writeFile(join(directory, 'issue.json'), JSON.stringify(issuing))
 
 const services = await startTestServices()
 const pki = await createTestPki(services.base)

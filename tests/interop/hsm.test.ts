@@ -19,6 +19,10 @@ beforeAll(async () => {
   await saveTestPki(pki, directory)
   await copyFile(examplePath, join(directory, 'credential.jsonld'))
   await cp(new URL('../../examples', import.meta.url), join(directory, 'examples'), { recursive: true })
+  // Without ESCO: this test cannot depend on a service of others.
+  const example = join(directory, 'examples/kaducreds.json')
+  const withoutEsco = { ...JSON.parse(await readFile(example, 'utf8')), esco: { check: false } }
+  await writeFile(example, JSON.stringify(withoutEsco))
   for (const name of ['seal', 'seal-ecdsa']) {
     const key = { type: 'pkcs11', library: '/usr/lib/softhsm/libsofthsm2.so', token: name, label: name }
     const config = { seal: { key, timestampUrl: services.timestampUrl } }
