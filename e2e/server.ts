@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { softwareKey } from '../packages/kaducreds/src/keys/key.ts'
+import { prepareCredential } from '../packages/kaducreds/src/prepare.ts'
 import { signCredential } from '../packages/kaducreds/src/sign.ts'
 import type { Institution } from '../packages/kaducreds/src/institution.ts'
 import { sealStatusList } from '../packages/kaducreds/src/status/list.ts'
@@ -111,6 +112,9 @@ await Promise.all([
   company('B00000000').then((identity) => seal('of-another.jsonld', example(), identity)),
   // With the number of the university: who is behind has to be looked at by a person.
   company('Q0000000J').then((identity) => seal('other-name.jsonld', example(), identity)),
+  readFile(new URL('own-credential.jsonld', examples)).then(async (content) =>
+    seal('own.jsonld', (await prepareCredential(content)).credential),
+  ),
   issue(),
   writeFile(join(directory, 'diploma.pdf'), '%PDF-1.7\n'),
 ])

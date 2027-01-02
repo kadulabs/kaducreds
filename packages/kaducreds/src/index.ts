@@ -14,6 +14,7 @@ export type { SealKey } from './keys/key.ts'
 export type { Language, Text } from './languages.ts'
 export { describeMistake, describeProblem } from './messages.ts'
 export { type Student, readGrades } from './programme/read-grades.ts'
+export { type PrepareOptions, type PreparedCredential, prepareCredential } from './prepare.ts'
 export { type ReadOptions, readProgramme } from './programme/read-programme.ts'
 export type { Award, Mark, StudentRecord, UnitResult } from './programme/results.ts'
 export {
