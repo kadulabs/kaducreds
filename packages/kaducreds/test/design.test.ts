@@ -205,6 +205,28 @@ describe('What would spoil a diploma', () => {
     expect(said((await lay(html)).mistakes)).toEqual([expect.stringMatching(/^\{\{notice}} no cabe/)])
   })
 
+  test('Each text with its name, and the ones of the design, as they are', async () => {
+    const narrow = (text: string) => `<div style="width:10px;white-space:nowrap">${text}</div>`
+    const facts = await lay(`{{#facts}}${narrow('{{value}}')}{{/facts}}`, diplomaOf('COM'))
+    expect(said(facts.mistakes).map((one) => one.split(' ')[0])).toEqual([
+      '{{credits}}',
+      '{{work}}',
+      '{{level}}',
+      '{{date}}',
+    ])
+    // `es` is the language, and it is also in this text.
+    const own = await lay(`<html lang="{{language}}">${narrow('Este texto es fijo')}`)
+    expect(said(own.mistakes)).toEqual([expect.stringMatching(/^«Este texto es fijo» no cabe/)])
+  })
+
+  test('In the order of the lines, whatever it is', async () => {
+    const { mistakes } = await lay('<img src="none.png">\n<p>{{grade}}', diplomaOf('COM'))
+    expect(mistakes.map(({ line, code }) => [line, code])).toEqual([
+      [1, 'design-file-wrong'],
+      [2, 'design-value-empty'],
+    ])
+  })
+
   test('The lines of a text, over each other', async () => {
     const { mistakes } = await lay(box('left:20px;top:20px;width:200px;font-size:40px;line-height:0.3'))
     expect(said(mistakes)).toContainEqual(expect.stringMatching(/^\{\{student}} y \{\{student}} se tapan/))
