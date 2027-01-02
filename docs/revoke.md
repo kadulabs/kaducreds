@@ -13,8 +13,8 @@ Y una cosa que no depende de la universidad:
 
 > [!IMPORTANT]
 > Hoy la lista sólo la miran Kadu Creds y [su visor](viewer.md). El visor de Europass todavía no: la Comisión Europea lo tiene
-> [en desarrollo](https://code.europa.eu/qualifications-courses-and-credentials/european-digital-credentials/-/blob/master/edci-viewer/README.md). Y no se ha probado qué hace la cartera
-> Europass con una credencial que dice dónde mirarlo: antes de una promoción entera, deja una [en tu propia cartera](deliver.md#antes-una-prueba).
+> [en desarrollo](https://code.europa.eu/qualifications-courses-and-credentials/european-digital-credentials/-/blob/master/edci-viewer/README.md).
+> Antes de una promoción entera, deja una [en tu propia cartera](deliver.md#antes-una-prueba) y mira cómo se ve.
 
 ## Prepararlo
 

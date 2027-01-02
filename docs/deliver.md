@@ -91,9 +91,3 @@ En `kaducreds.json`, y no en cada orden, porque olvidarlo no tiene arreglo:
 | `notify` | Si Europass avisa al estudiante por correo. Si no se dice, sí |
 | `temporaryWallet` | Si se crea una cartera temporal a quien no tiene. Si no se dice, sí. Con `false`, a esas personas hay que entregársela de otra forma: `deposit` dice cuáles son |
 | `url` | Otra cartera que funcione igual, para hacer pruebas. En ella también valen los sellos en los que se confía [por la configuración](verify.md) |
-
-## Lo que no se ha podido probar
-
-Con un servicio simulado, que contesta como dice
-[el código de la Comisión](https://code.europa.eu/qualifications-courses-and-credentials/european-digital-credentials), se han probado las
-respuestas buenas, los rechazos y los fallos. Falta hacerlo con la cartera de verdad y un sello real. Las primeras veces, mira lo que llega.

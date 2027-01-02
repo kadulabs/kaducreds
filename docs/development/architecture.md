@@ -256,5 +256,5 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM); el PDF, con Poppler; y los documentos de Word, guardados por LibreOffice. También la imagen del visor. En Docker | Menos de un minuto, después de construir las imágenes |
 | `pnpm test:e2e` | El visor en Chromium, Firefox y WebKit, con ventana de ordenador y de móvil: lo que se ve con cada credencial, el teclado, la accesibilidad con axe, y que no pide nada a otra web | Un par de minutos |
 
-Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, el visor y la cartera de Europass, rellenar la plantilla con Word, y el visor con un lector de
+Lo que sólo se puede probar a mano: los prestadores de firma remota, el visor y la cartera de Europass, rellenar la plantilla con Word, y el visor con un lector de
 pantalla. Con Orca 48 y Firefox se probó el 02/01/2027; con NVDA, JAWS y VoiceOver, todavía no.
