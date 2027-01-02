@@ -38,7 +38,7 @@ interface Data {
 }
 
 /** What the files have, or what is wrong in the first one that is not right: the second one needs the first one. */
-async function readData(
+export async function readData(
   { file: programmeFile, content }: { file: string; content: Uint8Array },
   gradesFile: string | undefined,
   config: Config | undefined,
