@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { saveEscoCopy } from './esco-support.ts'
 import { examplePath } from './support.ts'
 
 const main = fileURLToPath(new URL('../src/cli/main.ts', import.meta.url))
@@ -21,12 +22,19 @@ export interface Terminal {
   close(): Promise<void>
 }
 
-/** Another process, in a directory of its own that has the example, as a person runs the commands. */
-export async function openTerminal(): Promise<Terminal> {
+/** Nobody listens in that port: a test that needs internet fails. */
+const withoutInternet = { NODE_USE_ENV_PROXY: '1', HTTPS_PROXY: 'http://127.0.0.1:1' }
+
+/**
+ * Another process, in a directory of its own that has the example, as a person runs the commands. In a computer that has already
+ * downloaded ESCO, if nothing else is said.
+ */
+export async function openTerminal({ withEsco = true } = {}): Promise<Terminal> {
   const directory = await mkdtemp(join(tmpdir(), 'kaducreds-cli-'))
   const at = (file: string): string => join(directory, file)
   await copyFile(examplePath, at('diploma.jsonld'))
-  const env = { ...process.env, XDG_CACHE_HOME: at('cache') }
+  if (withEsco) await saveEscoCopy(at('cache/kaducreds'))
+  const env = { ...process.env, ...withoutInternet, XDG_CACHE_HOME: at('cache') }
   return {
     at,
     run: async (...args) => {

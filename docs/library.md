@@ -46,6 +46,8 @@ for await (const { student, code, credential, pdf } of issueCredentials({
 - **`readProgrammeFromWord(contenido)`** lee el título de [un documento de Word](issue.md#en-word). Da `programme`, y en `ignored` las tablas que no ha leído.
 - **`readProgramme`** y **`readGrades`** también admiten texto. Si algo está mal, el error lleva en `details.mistakes` todos los fallos, cada uno
   con su línea o, en un Word, con su tabla y su fila (`cell`), y `describeMistake` lo cuenta en castellano.
+- **`openEsco({ cacheDirectory })`** abre [ESCO](issue.md#esco), y la primera vez lo descarga. Para comparar con él lo que dice un título, se pasa al leerlo:
+  `readProgramme(contenido, { esco: await openEsco({ cacheDirectory }) })`. Si no, no se comprueba. Sin `cacheDirectory`, se descarga cada vez.
 - **`issueCredentials`** las da de una en una, ya validadas y sin sellar. Los formatos están en [la guía](issue.md).
 
 ## Sellar y comprobar

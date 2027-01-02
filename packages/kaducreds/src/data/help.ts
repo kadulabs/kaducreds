@@ -22,6 +22,10 @@ export const help = {
     notify: 'si la cartera avisa por correo al estudiante (true o false). Si no se dice, sí',
     temporaryWallet: 'si se crea una cartera temporal a quien no tiene (true o false). Si no se dice, sí',
   },
+  escoCheck: {
+    check: 'si se comprueba lo que un título dice de ESCO (true o false). Si no se dice, sí',
+    version: 'con qué versión de ESCO, como "v1.2.1"',
+  },
   word: {
     labels:
       'cómo se llaman en tu documento los rótulos de la plantilla de Word, como { "Créditos ECTS": "Crèdits ECTS" }',

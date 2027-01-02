@@ -127,8 +127,11 @@
       },
       "esco": [
         {
-          "uri": "http://data.europa.eu/esco/skill/7dd94ad3-13d6-43fe-8b94-51fcbf67ced9",
-          "label": { "es": "evaluar la información", "en": "evaluate information" }
+          "uri": "http://data.europa.eu/esco/skill/db33c0f3-43ee-4ba3-ba47-9269ac837697",
+          "label": {
+            "es": "evaluar la información y sus fuentes de una manera crítica",
+            "en": "critically evaluate information and its sources"
+          }
         }
       ]
     }

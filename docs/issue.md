@@ -101,8 +101,7 @@ errores si la primera línea dice dónde está [el esquema](../packages/kaducred
 
 - **Lo general**: nombre, créditos, nivel europeo (`eqfLevel`: el grado es 6 y el máster, 7), área de estudio
   ([ISCED-F](http://data.europa.eu/snb/isced-f/25831c2)), modalidad, idioma y requisitos de acceso.
-- **Los resultados de aprendizaje** (`learningOutcomes`), cada uno con un código. Se pueden relacionar con las capacidades de
-  [ESCO](https://esco.ec.europa.eu/es), que es lo que entienden los servicios de empleo europeos.
+- **Los resultados de aprendizaje** (`learningOutcomes`), cada uno con un código. Se pueden relacionar con las capacidades de [ESCO](#esco).
 - **Las microcredenciales** (`microcredentials`), y un proyecto final si lo hay (`finalProject`). El proyecto cuenta para el título y no tiene
   credencial propia.
 
@@ -114,6 +113,38 @@ Cada parte dice qué resultados de aprendizaje consigue y cómo se evalúa (`ass
 | `pass-fail` | Apto o no apto. Se supera con todas las pruebas aptas |
 
 Con las dos puede haber además `requirements`: lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases.
+
+### ESCO
+
+[ESCO](https://esco.ec.europa.eu/es) es el catálogo europeo de capacidades y ocupaciones, y lo que entienden los servicios de empleo de toda la Unión.
+Relacionar un título con él es opcional. De cada capacidad u ocupación se copian su dirección, que empieza por `http://data.europa.eu/esco/`, y su
+nombre en cada idioma.
+
+Como se copian a mano, `import`, `check` e `issue` los comparan con ESCO:
+
+```text
+✘ titulo.json: hay 2 errores
+  - Línea 84, learningOutcomes[1].esco[0].uri: «http://data.europa.eu/esco/skill/e210…» no está en ESCO v1.2.1. O está mal copiada, o ESCO la ha
+    retirado. Búscala en https://esco.ec.europa.eu.
+  - Línea 131, learningOutcomes[6].esco[0].label.es: en ESCO v1.2.1, esa dirección es la de «pensar de manera crítica», y no la de «evaluar la
+    información».
+```
+
+- **La primera vez se descarga ESCO entero**, del servicio de la Comisión Europea. Tarda unos veinte segundos. La copia se queda en
+  `~/.cache/kaducreds`, no caduca, y desde entonces no hace falta conexión.
+- **No se le dice a nadie qué títulos preparas**: se descarga todo, y se compara en tu ordenador. Un título que no cita ESCO no descarga nada.
+- **En un ordenador sin conexión**, copia ahí el fichero `esco-v1.2.1-es-en.json` de uno que lo tenga.
+- **Si no se puede descargar**, se hace todo lo demás, se avisa y la orden termina con `3`.
+
+Viene activado. Para quitarlo, o para usar otra versión de ESCO, se dice en `kaducreds.json`:
+
+```json
+{ "esco": { "check": false } }
+```
+
+```json
+{ "esco": { "version": "v1.2.0" } }
+```
 
 ### En varios idiomas
 

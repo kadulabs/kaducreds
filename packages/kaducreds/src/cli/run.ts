@@ -35,6 +35,12 @@ export interface Output {
   error(text: string): void
 }
 
+/** How a command ends, and the last thing that it says. */
+export interface Outcome {
+  state: keyof typeof EXIT
+  text: string
+}
+
 const DEFAULT_TEST_SEAL = 'test-seal'
 
 const OPTIONS = {
@@ -58,38 +64,9 @@ interface Command {
 }
 
 const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
-  [
-    'import',
-    {
-      options: ['config', 'output'],
-      run: async (files, values, { out }) => {
-        const { correct, text } = await importProgramme(files, values)
-        out(text)
-        return correct ? EXIT.ok : EXIT.notValid
-      },
-    },
-  ],
-  [
-    'check',
-    {
-      options: ['json'],
-      run: async (files, values, { out }) => {
-        const { correct, text } = await check(files, values)
-        out(text)
-        return correct ? EXIT.ok : EXIT.notValid
-      },
-    },
-  ],
-  [
-    'issue',
-    {
-      options: ['config', 'output'],
-      run: async (files, values, { out }) => {
-        await issue(files, values, out)
-        return EXIT.ok
-      },
-    },
-  ],
+  ['import', { options: ['config', 'output'], run: ending(importProgramme) }],
+  ['check', { options: ['config', 'json'], run: ending(check) }],
+  ['issue', { options: ['config', 'output'], run: ending(issue) }],
   ['validate', { options: ['json'], run: validate }],
   ['sign', { options: ['config', 'output', 'level', 'skip-checks'], run: sign }],
   ['verify', { options: ['config', 'json', 'offline'], run: verify }],
@@ -102,6 +79,17 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ],
   ['test-seal', { options: ['organization', 'organization-id'], run: testSeal }],
 ])
+
+/** A command that says how it has ended. */
+function ending(
+  command: (files: readonly string[], values: Values, output: Output) => Promise<Outcome>,
+): Command['run'] {
+  return async (files, values, output) => {
+    const { state, text } = await command(files, values, output)
+    output.out(text)
+    return EXIT[state]
+  }
+}
 
 /** Run a command. What the user can solve is said in `output`, and it is never thrown. */
 export async function run(args: readonly string[], output: Output): Promise<ExitCode> {
