@@ -111,6 +111,13 @@ Un dato vacío fuera de una parte es un error: así ningún diploma sale con «C
 {{#programme}}<p>Título propio</p>{{/programme}}
 ```
 
+**Los [datos propios](issue.md#otros-datos)**, que no salen en la portada si no se piden. Uno, por su rótulo, en cualquiera de sus idiomas, o todos seguidos:
+
+```html
+{{#note.Mención}}<p>Con mención: {{note.Mención}}</p>{{/note.Mención}}
+{{#notes}}<p>{{label}}: {{value}}</p>{{/notes}}
+```
+
 **Cualquier otro dato de la credencial**, por el sitio que tiene en ella. Si en ese sitio hay varios, `.0` es el primero:
 
 ```html

@@ -4,7 +4,7 @@
 
 Cada universidad quiere que sus credenciales digan algo que el modelo europeo no tiene: qué órgano aprobó el título, con qué número se registró el
 diploma, qué mención lleva. Hoy los datos de un título son una lista cerrada, y quien necesita uno más tiene que dejar este camino y
-[escribir la credencial entera](../../../docs/own-credentials.md), con todo lo que aquí se hace solo: calcular las notas, enlazar las microcredenciales con el título y
+[escribir la credencial entera](../../../../docs/own-credentials.md), con todo lo que aquí se hace solo: calcular las notas, enlazar las microcredenciales con el título y
 traducir los rótulos.
 
 El modelo tiene un sitio para eso, las notas con rótulo, y el visor de Europass y el nuestro ya las enseñan. Sólo faltaba poder escribirlas.

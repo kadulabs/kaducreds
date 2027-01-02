@@ -90,8 +90,8 @@ describe('What it says comes from the credential', () => {
       expectComplete(content, pages)
       expectReadable(pages)
       expect(written(pages)).toContain(squeeze(content.pageOf(pages.length, pages.length)))
-      // Behind the cover, only a page: none of them has so much to say.
-      expect(pages).toHaveLength(2)
+      // Behind the cover, only a page. In portrait, who issues the degree goes to another one.
+      expect(pages).toHaveLength(code === 'COM' && size !== PAGE ? 3 : 2)
       expect(pages[1]).toMatchObject({ width: size.width, height: size.height })
     })
   })
