@@ -129,16 +129,13 @@ describe('What the wallet answers', () => {
     const waitsOf = async (headers: Record<string, string>) => {
       reply([503, {}, headers], [503, {}, headers])
       const start = performance.now()
-      await deposit({ waits: [50, 150] })
+      await deposit({ waits: [200, 800] })
       return performance.now() - start
     }
-    const verifying = await (async () => {
-      const start = performance.now()
-      await deposit()
-      return performance.now() - start
-    })()
-    expect((await waitsOf({})) - verifying).toBeGreaterThan(120)
-    expect((await waitsOf({ 'retry-after': '0' })) - verifying).toBeLessThan(120)
+    const ours = await waitsOf({})
+    expect(ours).toBeGreaterThan(1000)
+    // The time that it takes to verify it depends on how busy the computer is.
+    expect(await waitsOf({ 'retry-after': '0' })).toBeLessThan(ours - 500)
   })
 })
 
