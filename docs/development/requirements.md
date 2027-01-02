@@ -17,7 +17,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | 1 | Validar, sellar y verificar credenciales ya escritas | Terminada |
 | 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | Terminada |
 | 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | Terminada |
-| 4 | Verlas y comprobarlas en una página web de la universidad | |
+| 4 | Verlas y comprobarlas en una página web de la universidad | Terminada |
 
 ## Etapa 1: validar, sellar y verificar
 
@@ -57,6 +57,8 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-IMP-01 | Leer los datos de un título de un documento de Word con una plantilla conocida, y decir qué falta |
 | RF-ENT-01 | Dejar una credencial en la cartera Europass de un estudiante |
 | RF-VIS-01 | Una página web, con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica |
+| RF-VIS-02 | Una credencial que no es válida no puede parecerlo, tampoco en una captura de un trozo de la página ni impresa |
+| RF-VIS-03 | Abrir en el visor una credencial desde una dirección, sin tener el fichero. **Pendiente** |
 
 ## Lo que se exige siempre
 
@@ -67,3 +69,4 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RNF-03 | Los secretos no están nunca en un fichero de configuración, en un error ni en lo que se escribe |
 | RNF-04 | Lo que se sella lo acepta la librería oficial de la Comisión Europea, y lo que sella ella se acepta aquí. Se comprueba con cada cambio |
 | RNF-05 | Sólo bibliotecas con licencias compatibles con Apache 2.0 |
+| RNF-06 | La página web la puede usar cualquier persona: WCAG 2.2 en el nivel AA, con el teclado y en un móvil de 320 píxeles de ancho |

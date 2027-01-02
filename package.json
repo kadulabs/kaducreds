@@ -9,16 +9,20 @@
   "packageManager": "pnpm@12.31.0",
   "scripts": {
     "kaducreds": "node packages/kaducreds/src/cli/main.ts",
+    "viewer": "pnpm --filter @kaducreds/viewer build && node packages/viewer/src/server/main.ts",
     "build": "pnpm --filter kaducreds build",
     "check": "pnpm lint && pnpm types && pnpm licenses:check && pnpm test",
     "format": "prettier --write . && oxlint --fix",
     "lint": "prettier --check . && oxlint --deny-warnings",
-    "types": "pnpm --recursive --parallel types && tsc --project tsconfig.json",
+    "types": "pnpm --recursive --parallel types && tsc --project tsconfig.json && tsc --project e2e",
     "test": "vitest run --project unit",
     "licenses:check": "node scripts/check_licenses.ts",
-    "test:interop": "vitest run --project interop"
+    "test:interop": "vitest run --project interop",
+    "test:e2e": "pnpm --filter @kaducreds/viewer build && playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "oxlint": "catalog:",
     "prettier": "catalog:",

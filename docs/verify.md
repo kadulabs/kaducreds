@@ -4,7 +4,7 @@
 kaducreds verify diploma.sealed.jsonld
 ```
 
-Para comprobar una sola credencial sin instalar nada está el [visor de Europass](https://europa.eu/europass/digital-credentials/viewer/), la
+Para que cualquiera compruebe una en una página web está [nuestro visor](viewer.md), que pone cada universidad. Sin instalar nada está el [visor de Europass](https://europa.eu/europass/digital-credentials/viewer/), la
 página oficial de la Comisión Europea. Este comando es para comprobar muchas, para hacerlo desde otro programa, o para que la credencial no
 salga de tu máquina. [Qué es cada cosa](../README.md#qué-es-cada-cosa).
 
@@ -16,7 +16,7 @@ salga de tu máquina. [Qué es cada cosa](../README.md#qué-es-cada-cosa).
 | **Sello** | Nadie la ha cambiado, el certificado es de un prestador de confianza, era bueno cuando se selló y no estaba revocado | Falla cualquiera de esas cosas |
 | **Emisor** | Quien dice que la emite es quien la ha sellado, por su número de identificación y por su nombre | Son organizaciones distintas |
 | **Vigencia** | Las fechas de la credencial | Ha caducado, o todavía no vale |
-| **Anulación** | Si dice dónde preguntar si la han anulado | Sólo informa: todavía no se pregunta |
+| **Anulación** | Si dice dónde preguntar si la han anulado | Nunca: todavía no se pregunta. Si lo dice, no se sabe |
 | **Acreditación** | Las acreditaciones que dice tener quien la emite | Sólo informa: nadie las comprueba |
 
 Que el **emisor** coincida es tan importante como el sello. Sin mirarlo, cualquier organización con un sello auténtico podría emitir

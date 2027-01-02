@@ -33,6 +33,12 @@
       }
     },
     {
+      "files": ["packages/viewer/src/server/**", "packages/viewer/test/**"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "off"
+      }
+    },
+    {
       "files": ["**/*.test.ts"],
       "rules": {
         "unicorn/consistent-function-scoping": "off"

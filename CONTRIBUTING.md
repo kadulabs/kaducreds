@@ -23,6 +23,15 @@ Las pruebas con programas de otros necesitan [Docker](https://docs.docker.com/en
 pnpm test:interop
 ```
 
+Las del visor necesitan un navegador, que se descarga la primera vez:
+
+```bash
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Para cambiar la página y verla al momento, el servidor en una ventana y `pnpm --filter @kaducreds/viewer dev` en otra.
+
 Para el resto de comprobaciones hace falta además [uv](https://docs.astral.sh/uv/):
 
 ```bash

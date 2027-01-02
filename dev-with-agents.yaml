@@ -26,14 +26,14 @@ practices:
 # Llegan con la primera versión: releases y dependency-lanes.
 
 not-used:
-  compose-with-a-script: Es una librería y un comando, y no hay nada que desplegar. El visor, cuando llegue, lo cambiará.
-  configuration: Las opciones son un fichero de quien lo usa. No hay una instalación que configurar.
-  safe-containers: No se publica ninguna imagen. Las de las pruebas sólo existen mientras se ejecutan.
-  development-and-release: No hay contenedores que construir de dos maneras.
-  trial-and-production: No hay instalación. Para probar está el sello de prueba.
+  compose-with-a-script: El visor es un solo contenedor, sin nada al lado. Se pone con un `docker run`.
+  configuration: Las opciones son un fichero de quien lo usa, `kaducreds.json`, el mismo para todo.
+  safe-containers: Todavía no se publica ninguna imagen. La del visor ya se prueba sin permisos y de sólo lectura.
+  development-and-release: Hay un solo contenedor, y se construye igual para probarlo que para usarlo.
+  trial-and-production: Para probar está el sello de prueba.
   backup-and-way-back: No guarda datos.
-  upgrade-without-interruptions: No hay un servicio que interrumpir.
-  alerts-and-logs: No hay un servicio que vigilar.
+  upgrade-without-interruptions: El visor no guarda nada y arranca en segundos.
+  alerts-and-logs: El visor contesta en `/healthz` y escribe sus fallos en la salida. Los vigila quien lo instala.
   little-own-code: El sello y su verificación son el producto, así que hay que escribirlos. A cambio, la lista de bibliotecas está cerrada.
   optional-modules: Cada pieza se usa sola, con su orden y su función. No hay nada que activar.
   maintenance-branch: Sólo se mantiene la última versión.

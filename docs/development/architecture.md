@@ -5,13 +5,14 @@ que hacer, en [los requisitos](requirements.md).
 
 ## Vista general
 
-Cada proyecto es un paquete, con su carpeta en `packages`, y en la raíz sólo está lo que comparten. Hoy hay uno, `kaducreds`, con la librería y
-el comando. El visor será otro, `packages/viewer`, y comprobará las credenciales con la librería.
+Cada proyecto es un paquete, con su carpeta en `packages`, y en la raíz sólo está lo que comparten. Hay dos: `kaducreds`, con la librería y el
+comando, y [el visor](#el-visor), `viewer`, que comprueba las credenciales con la librería.
 
 El comando no hace nada que no haga la librería: lee ficheros, la llama y lo cuenta.
 
 ```mermaid
 flowchart TB
+    VIEWER["viewer: la página web"] --> VERIFY
     CLI["cli: el comando"] --> ISSUE["issue: generar credenciales"]
     CLI --> WORD["word: el título, de un Word"]
     CLI --> SIGN["sign: sellar una credencial"]
@@ -49,8 +50,12 @@ flowchart TB
 | `packages/kaducreds/src/wallet.ts` | Dejar una credencial en la cartera Europass |
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
+| `packages/viewer/src/server` | El servidor del visor: sirve la página y comprueba las credenciales |
+| `packages/viewer/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma |
+| `packages/viewer/src/web` | La página, con React. Lo que dice está en `words` |
 | `examples` | Una universidad, un título y unas notas inventados, una credencial suelta, y la plantilla de Word |
-| `tests/interop` | Las pruebas con programas de otros |
+| `tests/interop` | Las pruebas con programas de otros, y la de la imagen Docker del visor |
+| `e2e` | Las pruebas del visor en un navegador |
 
 ## Generar
 
@@ -176,6 +181,26 @@ formulario, y el correo del estudiante en la dirección. No pide ninguna clave. 
 - **El nombre del fichero acaba en `.jsonld`.** Por él decide si tiene que convertir una credencial antigua, en XML.
 - **Ningún error lleva la dirección de la petición**, que tiene el correo, y no se sigue una redirección.
 
+## El visor
+
+Cualquiera le puede enviar cualquier fichero, y lo que enseña lo ha escrito un desconocido. Casi todo lo demás sale de ahí:
+
+- **Cada comprobación, en un hilo aparte** (`server/checker.ts`), con un límite de dos minutos. Si no acaba o falla, se termina el hilo y se pone otro. Hay dos, y
+  una cola de veinte: el siguiente recibe un «inténtalo luego».
+- **De lo que se envía no queda nada.** Se comprueba en memoria. Si algo falla, en el registro se escribe el nombre del error y dónde ha sido, pero no su
+  mensaje, que podría citar la credencial.
+- **Nada de la credencial se ejecuta ni sale a otra web.** La página sólo acepta su propio código (`Content-Security-Policy`), una imagen sólo se enseña si
+  viene dentro, y un enlace sólo lo es si es de una web, un correo o un teléfono.
+- **El nombre de quien la emite es el del certificado.** Si la credencial usa otro, se dice al lado.
+
+`reading` no sabe nada de la página, y tiene una regla: **todo lo que dice la credencial sale en algún sitio**. Lo que no conoce sale con el nombre que tiene en
+el modelo. Una prueba recorre el ejemplo y busca cada texto.
+
+Los textos están en `web/words/es.ts`, que es también el tipo de los demás idiomas: si en uno falta una frase, no compila.
+
+El aspecto parte de tres datos de la universidad, los mismos que el diploma: nombre, color y logotipo. El verde, el ámbar y el rojo de la respuesta no cambian
+con ellos, y nunca son lo único que la dice: cada una tiene su forma y sus palabras.
+
 ## Los errores
 
 Lo que puede resolver una persona es un `KaducredsError`, con un código que no cambia y un mensaje en castellano que dice qué hacer. Cualquier
@@ -193,15 +218,17 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 | Los datos de un título y de la configuración | `typebox` |
 | El XML de un documento de Word | `@rubensworks/saxes`, que ya traía `rdfxml-streaming-parser` |
 | Dibujar el diploma | `@napi-rs/canvas`, que lleva Skia dentro, el motor de dibujo de Chrome. Es un programa compilado para cada sistema, de unos 35 MB |
+| La página del visor | `react` y `react-dom`. Su letra, Figtree, está en el repositorio |
 | Un token o un HSM | `pkcs11js`, que sólo instala quien lo usa |
 | Criptografía y red | Node.js |
-| Desarrollo | TypeScript, Vitest, oxlint, Prettier, pnpm |
+| Desarrollo | TypeScript, Vitest, Vite, Playwright, axe, oxlint, Prettier, pnpm |
 
 ## Las pruebas
 
 | Qué | Con qué | Cuánto |
 |---|---|---|
 | `pnpm test` | Una autoridad de prueba con sus servicios, que se crea en cada fichero, y OpenSSL para los `.p12`. No usan internet | Segundos |
-| `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM); el PDF, con Poppler; y los documentos de Word, guardados por LibreOffice. En Docker | Menos de un minuto, después de construir las imágenes |
+| `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM); el PDF, con Poppler; y los documentos de Word, guardados por LibreOffice. También la imagen del visor. En Docker | Menos de un minuto, después de construir las imágenes |
+| `pnpm test:e2e` | El visor en Chromium, con ventana de ordenador y de móvil: lo que se ve con cada credencial, el teclado, la accesibilidad con axe, y que no pide nada a otra web | Medio minuto |
 
-Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, y el visor y la cartera de Europass, y rellenar la plantilla con Word.
+Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, el visor y la cartera de Europass, rellenar la plantilla con Word, y el visor con un lector de pantalla.
