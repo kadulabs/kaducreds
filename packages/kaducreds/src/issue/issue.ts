@@ -1,16 +1,16 @@
 import { contentOf } from '../diploma/content.ts'
 import { drawPages, drawPdf } from '../diploma/render.ts'
-import { STATUS_CONTEXT, validateCredential } from '../elm/validate.ts'
+import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
 import type { Institution } from '../institution.ts'
-import type { Language } from '../languages.ts'
 import type { Student } from '../programme/read-grades.ts'
 import type { StudentRecord } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
 import { type Programme, isDegree } from '../programme/schema.ts'
-import type { StatusEntry, StatusRegister } from '../status/register.ts'
-import { buildCredentials } from './build-credential.ts'
-import { withPictures } from './pictures.ts'
+import { type StatusEntry, type StatusRegister, withStatus } from '../status/register.ts'
+import { concept } from '../vocabularies.ts'
+import { type PlainCredential, buildCredentials } from './build-credential.ts'
+import { type Pictures, withPictures } from './pictures.ts'
 
 export interface IssueOptions {
   institution: Institution
@@ -32,7 +32,7 @@ export interface IssuedCredential {
   /** The diploma, in all the languages of the programme. It is a copy: what counts is the credential, once it is sealed. */
   pdf: Uint8Array
 }
-type IssuedDocument = ReturnType<typeof withPictures> & { credentialStatus?: StatusEntry }
+type IssuedDocument = ReturnType<typeof withPictures<PlainCredential>> & { credentialStatus?: StatusEntry }
 
 /** The codes of what a student gets. */
 export const codesFor = ({ results, award }: StudentRecord, programme: Programme): string[] => [
@@ -51,17 +51,11 @@ export async function* issueCredentials(options: IssueOptions): AsyncGenerator<I
   const languages = languagesOf(programme)
   for (const record of records)
     for (const { code, credential: plain } of buildCredentials(record, { institution, programme, now })) {
-      const credential = status
-        ? {
-            ...plain,
-            '@context': [...plain['@context'], STATUS_CONTEXT],
-            credentialStatus: await status.assign(plain.id),
-          }
-        : plain
+      const credential = status ? await withStatus(plain, status) : plain
       const contents = languages.map((language) => contentOf(credential, language, institution))
-      const pictures = new Map<Language, Uint8Array[]>()
+      const pictures: Pictures[] = []
       for (const [index, language] of languages.entries())
-        pictures.set(language, await drawPages(contents[index]!))
+        pictures.push({ language: concept('language', language), pages: await drawPages(contents[index]!) })
       const complete = withPictures(credential, pictures)
       const { valid, problems } = await validateCredential(complete)
       if (!valid) throw new KaducredsError('issued-not-valid', { code, problems })

@@ -1,5 +1,6 @@
 import { type SKRSContext2D, createCanvas, loadImage } from '@napi-rs/canvas'
 import { describe, expect, test } from 'vitest'
+import { contentOfAny } from '../src/diploma/content-of-any.ts'
 import { contentOf } from '../src/diploma/content.ts'
 import type { DiplomaContent, Section } from '../src/diploma/diploma.ts'
 import { PAGE, drawDiploma } from '../src/diploma/draw.ts'
@@ -12,6 +13,7 @@ import type { Language } from '../src/languages.ts'
 import { readGrades } from '../src/programme/read-grades.ts'
 import { readProgramme } from '../src/programme/read-programme.ts'
 import { gradesText, programmeText } from './programme-support.ts'
+import { example } from './support.ts'
 
 const university: Institution = {
   name: { es: 'Universidad de Ejemplo', en: 'Example University' },
@@ -195,6 +197,144 @@ describe('What it says comes from the credential', () => {
     expectComplete(content, pages)
     expectReadable(pages)
     expect(written(pages)).toContain(squeeze(content.pageOf(pages.length, pages.length)))
+  })
+})
+
+describe('Of a credential made with another program', () => {
+  const inSpanish = { language: 'es', own: 'es' } as const
+  const note = (es: string, topic?: string) => ({
+    type: 'Note',
+    noteLiteral: { es },
+    ...(topic && { subject: { type: 'Concept', prefLabel: { es: topic } } }),
+  })
+  const credentialOf = (hasClaim: object | object[], others: object = {}) => ({
+    type: ['VerifiableCredential', 'EuropeanDigitalCredential'],
+    issuer: { id: 'urn:issuer', type: 'Organisation', legalName: { es: 'Otra Universidad' } },
+    credentialSubject: {
+      type: 'Person',
+      givenName: { es: 'Inés' },
+      familyName: { es: 'Muestra' },
+      fullName: { es: 'Inés Muestra' },
+      nationalID: { type: 'LegalIdentifier', notation: '00000000T' },
+      contactPoint: {
+        type: 'ContactPoint',
+        emailAddress: { id: 'mailto:ines@example.org', type: 'Mailbox' },
+      },
+      hasClaim,
+    },
+    ...others,
+  })
+  const activity = {
+    type: 'LearningActivity',
+    title: { es: 'Taller de divulgación' },
+    awardedBy: { type: 'AwardingProcess', awardingDate: '2026-11-20T00:00:00+01:00' },
+    workload: 'PT8H',
+  }
+
+  test('It says what the credential says, whatever it is', async () => {
+    const supplement = { type: 'WebResource', contentURL: 'https://example.org/programa' }
+    const content = contentOfAny(
+      credentialOf(
+        {
+          ...activity,
+          additionalNote: [note('Unidad de Cultura Científica', 'Organiza'), note('Mención de honor')],
+          supplementaryDocument: supplement,
+          entitlesTo: { type: 'LearningEntitlement', title: { es: 'Acceso al nivel avanzado' } },
+        },
+        { validUntil: '2030-11-20T00:00:00+01:00' },
+      ),
+      inSpanish,
+    )
+    expect(content).toMatchObject({
+      institution: { name: 'Otra Universidad' },
+      student: 'Inés Muestra',
+      hasPassed: 'ha participado en',
+      title: 'Taller de divulgación',
+      facts: [
+        { label: 'Dedicación', value: '8 horas' },
+        { label: 'Fecha', value: '20 de noviembre de 2026' },
+        { label: 'Vale hasta', value: '20 de noviembre de 2030' },
+      ],
+    })
+    const said = JSON.stringify(content.sections)
+    expect(said).toContain('{"label":"Organiza","value":"Unidad de Cultura Científica"}')
+    for (const text of ['Mención de honor', supplement.contentURL, 'Acceso al nivel avanzado', '00000000T'])
+      expect(said).toContain(text)
+    // It is printed and shown.
+    expect(said).not.toContain('ines@example.org')
+    const pages = await record(content)
+    expectComplete(content, pages)
+    expectReadable(pages)
+  })
+
+  test.for([
+    ['LearningAchievement', 'ha obtenido'],
+    ['LearningActivity', 'ha participado en'],
+    ['LearningEntitlement', 'tiene derecho a'],
+  ] as const)('The sentence of a %s', ([type, hasPassed]) => {
+    const claim = { ...activity, type }
+    expect(contentOfAny(credentialOf(claim), inSpanish).hasPassed).toBe(hasPassed)
+    const both = [claim, { ...activity, type: 'LearningAssessment', title: { es: 'Otra cosa' } }]
+    expect(contentOfAny(credentialOf(both), inSpanish).hasPassed).toBe('ha obtenido')
+  })
+
+  test('With tests and with parts, their tables', () => {
+    const testOf = (title: string, grade: string) => ({
+      type: 'LearningAssessment',
+      title: { es: title },
+      grade: note(grade),
+    })
+    const part = { type: 'LearningAchievement', title: { es: 'Primera parte' } }
+    const { sections, scope } = contentOfAny(
+      credentialOf({
+        ...part,
+        title: { es: 'Título' },
+        hasPart: [part],
+        provenBy: { ...testOf('Evaluación', '8'), hasPart: [testOf('Trabajo', '7'), testOf('Examen', '9')] },
+      }),
+      inSpanish,
+    )
+    expect(scope).toBe('programme')
+    expect(sections).toContainEqual(
+      expect.objectContaining({
+        type: 'units',
+        units: [expect.objectContaining({ title: 'Primera parte' })],
+      }),
+    )
+    expect(sections).toContainEqual(
+      expect.objectContaining({
+        type: 'assessment',
+        columns: { part: 'Prueba', weight: '', grade: 'Nota' },
+        parts: [
+          { text: 'Trabajo', grade: '7' },
+          { text: 'Examen', grade: '9' },
+        ],
+        total: { label: 'Calificación final', grade: '8' },
+      }),
+    )
+  })
+
+  test.for(['es', 'en'] as const)('The example, in %s', async (own) => {
+    const content = contentOfAny(example(), { language: own, own })
+    const pages = await record(content)
+    expectComplete(content, pages)
+    expectReadable(pages)
+    expect(content.facts).toHaveLength(5)
+  })
+
+  test('In a language that has no words of ours, its texts and the ones in English', () => {
+    const catalan = { type: 'LearningActivity', title: { ca: 'Taller de divulgació' }, workload: 'PT8H' }
+    expect(contentOfAny(credentialOf(catalan), { language: 'ca', own: 'en' })).toMatchObject({
+      hasPassed: 'has taken part in',
+      title: 'Taller de divulgació',
+      facts: [{ label: 'Workload', value: '8 hours' }],
+    })
+  })
+
+  test('With nothing more than the name', async () => {
+    const content = contentOfAny({ credentialSubject: { fullName: 'Inés Muestra' } }, inSpanish)
+    expect(content).toMatchObject({ student: 'Inés Muestra', facts: [] })
+    expectReadable(await record(content))
   })
 })
 

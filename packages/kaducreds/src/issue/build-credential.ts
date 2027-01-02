@@ -329,21 +329,30 @@ export type Achievement = UnitAchievement | ReturnType<typeof achieveDegree>
 
 // ---- the credential -------------------------------------------------------------------------------------------------
 
-const PROFILE = 'http://data.europa.eu/snb/model/ap/edc-generic-full'
+/** Which rules it follows, and that it is not of a special kind. */
+export const genericKind = () => ({
+  credentialSchema: {
+    id: 'http://data.europa.eu/snb/model/ap/edc-generic-full',
+    type: 'ShaclValidator2017',
+  },
+  credentialProfiles: concept('credential', 'generic'),
+})
+/** Without the thousandths, that the issuer of the Commission does not write. */
+export const momentOf = (date: Date): string => date.toISOString().replace(/\.\d+Z$/, 'Z')
+export const newId = (): string => `urn:credential:${randomUUID()}`
 
 function buildCredential(achievement: Achievement, day: string, student: Student, builder: Builder) {
   const { institution, languages, now, organisation, text, read, start } = builder
   const [main] = languages as [Language]
-  const issued = now.toISOString().replace(/\.\d+Z$/, 'Z')
+  const issued = momentOf(now)
   const name = `${student.givenName} ${student.familyName}`
   /** The name of a person is not translated, and the model only admits it once. */
   const once = (value: string) => ({ [main]: value })
   return {
     '@context': [...contextUrls],
-    id: `urn:credential:${randomUUID()}`,
+    id: newId(),
     type: ['VerifiableCredential', 'EuropeanDigitalCredential'],
-    credentialSchema: { id: PROFILE, type: 'ShaclValidator2017' },
-    credentialProfiles: concept('credential', 'generic'),
+    ...genericKind(),
     issuer: organisation,
     issued,
     issuanceDate: issued,

@@ -8,6 +8,7 @@ import {
 } from '../src/issue/build-credential.ts'
 import { duration, stableId, startOf } from '../src/issue/elm.ts'
 import { withPictures } from '../src/issue/pictures.ts'
+import { concept } from '../src/vocabularies.ts'
 import { readGrades } from '../src/programme/read-grades.ts'
 import { readProgramme } from '../src/programme/read-programme.ts'
 import {
@@ -34,7 +35,9 @@ const issue = (records = readGrades(gradesText, example), programme = example, i
 
 /** The European model asks for a picture. Here it does not matter which one. */
 const validate = ({ credential }: BuiltCredential) =>
-  validateCredential(withPictures(credential, new Map([['es', [Buffer.from('a picture')]]])))
+  validateCredential(
+    withPictures(credential, [{ language: concept('language', 'es'), pages: [Buffer.from('a picture')] }]),
+  )
 
 const achievementOf = ({ credential }: BuiltCredential) => credential.credentialSubject.hasClaim
 const partsOf = (built: BuiltCredential): readonly UnitAchievement[] => {

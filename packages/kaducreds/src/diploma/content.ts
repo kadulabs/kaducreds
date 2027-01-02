@@ -8,7 +8,7 @@ import type { DiplomaContent, Fact, Section } from './diploma.ts'
 import { diplomaWords } from './words.ts'
 
 /** The one of Kadu Forms, for a university that does not say its own. */
-const USUAL_COLOUR = '#2b50ec'
+export const USUAL_COLOUR = '#2b50ec'
 
 /**
  * What the diploma of a credential says, in one of its languages. Everything comes from the credential, so the picture cannot
