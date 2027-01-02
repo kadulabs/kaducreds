@@ -1,27 +1,15 @@
 import type { ReactNode } from 'react'
-import type { Written } from '../reading/languages.ts'
-import type { Field, Value } from '../reading/reader.ts'
+import { type Field, type Value, type Written, briefly, capital, nameOfProperty } from 'kaducreds/reading'
 import { useWords } from './language.tsx'
-import { briefly } from './words/format.ts'
 
 /** A text of the credential. If it is in another language, who reads it aloud has to know it. */
 export const Text = ({ text, language }: Written) => (language ? <span lang={language}>{text}</span> : text)
 
-const capital = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1)
 const isEsco = (href: string | undefined): boolean => /^https?:\/\/data\.europa\.eu\/esco\//.test(href ?? '')
-
-/** A property that nobody has given a name: `somethingNew` is «Something new». */
-const inWords = (property: string): string =>
-  capital(
-    property.replaceAll(
-      /([a-z\d])([A-Z])/g,
-      (_, end: string, start: string) => `${end} ${start.toLowerCase()}`,
-    ),
-  )
 
 export function useLabel(): (property: string) => string {
   const { properties } = useWords()
-  return (property) => (Object.hasOwn(properties, property) ? properties[property]! : inWords(property))
+  return (property) => nameOfProperty(property, properties)
 }
 
 export function Day({ date }: { date: string }) {

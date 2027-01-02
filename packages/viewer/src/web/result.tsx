@@ -1,8 +1,6 @@
 import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { CheckedCredential } from '../api.ts'
-import { type ReadCredential, readDocument } from '../reading/document.ts'
-import { languagesOf } from '../reading/languages.ts'
-import type { Value } from '../reading/reader.ts'
+import { type ReadCredential, type Value, languagesOf, readDocument } from 'kaducreds/reading'
 import {
   type Mark,
   type Reason,

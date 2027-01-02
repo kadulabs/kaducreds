@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { example } from '../../kaducreds/test/support.ts'
+import { example } from './support.ts'
 import { type Part, type ReadCredential, readDocument } from '../src/reading/document.ts'
 import type { Thing } from '../src/reading/json.ts'
 import { languagesOf } from '../src/reading/languages.ts'

@@ -1,4 +1,4 @@
-import type { Value } from '../../reading/reader.ts'
+import type { Value } from './reader.ts'
 
 /** How people write dates and amounts in the language of the page. */
 export interface Formats {

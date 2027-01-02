@@ -1,5 +1,4 @@
-import type { Part } from '../reading/document.ts'
-import type { Field, Value } from '../reading/reader.ts'
+import type { Field, Part, Value } from 'kaducreds/reading'
 import { useWords } from './language.tsx'
 import { Day, Facts, Outcomes, Rows, Text, ValueView, isBrief, useLabel } from './values.tsx'
 
