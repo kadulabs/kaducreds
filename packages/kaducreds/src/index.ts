@@ -1,4 +1,5 @@
 export type { SealAlgorithm } from './algorithms.ts'
+export { userCacheDirectory } from './cache.ts'
 export { type Certificate, type Subject, certificatesFromPem, readCertificates } from './certificates.ts'
 export { type Config, readConfig } from './config.ts'
 export type { Mistake, MistakeCode } from './data/mistakes.ts'

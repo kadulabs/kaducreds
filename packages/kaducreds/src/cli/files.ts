@@ -1,6 +1,4 @@
 import { access, readFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 import { type Config, readConfig } from '../config.ts'
 import { fileReasons, messages } from './texts.ts'
 
@@ -40,7 +38,3 @@ export async function findConfig(file: string | undefined): Promise<Config | und
   if (file === undefined && !(await exists(DEFAULT_CONFIG))) return undefined
   return readConfig(file ?? DEFAULT_CONFIG)
 }
-
-/** What is downloaded, and can be downloaded again. */
-export const cacheDirectory = (): string =>
-  join(process.env['XDG_CACHE_HOME'] || join(homedir(), '.cache'), 'kaducreds')

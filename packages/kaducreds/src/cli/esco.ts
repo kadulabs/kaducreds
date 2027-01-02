@@ -1,6 +1,6 @@
+import { userCacheDirectory } from '../cache.ts'
 import { hasCode } from '../errors.ts'
 import { type Esco, type EscoConfig, openEsco } from '../esco.ts'
-import { cacheDirectory } from './files.ts'
 import { describeEsco } from './texts.ts'
 
 /**
@@ -17,7 +17,7 @@ export async function readWithEsco<Value>(
   try {
     esco = await openEsco({
       version,
-      cacheDirectory: cacheDirectory(),
+      cacheDirectory: userCacheDirectory(),
       onDownload: (name) => warn(describeEsco.downloading(name)),
     })
   } catch (error) {

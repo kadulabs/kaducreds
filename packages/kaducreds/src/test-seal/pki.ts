@@ -1,4 +1,4 @@
-import { KeyObject, createPrivateKey, randomBytes, webcrypto } from 'node:crypto'
+import { KeyObject, createPrivateKey, randomBytes } from 'node:crypto'
 import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as x509 from '../x509.ts'
@@ -45,8 +45,8 @@ const fromNow = (days: number): Date => new Date(Date.now() + days * DAY)
 /** A comma or a plus sign inside a name would divide it. */
 const escape = (text: string): string => text.replaceAll(/[\\,+"<>;=]/g, String.raw`\$&`)
 
-export const signingKey = (key: KeyObject): Promise<webcrypto.CryptoKey> =>
-  Promise.resolve(key.toCryptoKey(RSA, true, ['sign']))
+export const signingKey = (key: KeyObject): Promise<CryptoKey> =>
+  crypto.subtle.importKey('pkcs8', key.export({ type: 'pkcs8', format: 'der' }), RSA, true, ['sign'])
 
 export interface CertificateRequest {
   subject: string
@@ -59,7 +59,7 @@ export interface CertificateRequest {
 /** A new key, and a certificate for it that `issuer` signs. */
 export async function issueCertificate(issuer: Identity, request: CertificateRequest): Promise<Identity> {
   const { subject, extensions = [], days = [-1, 730], ecdsa = false } = request
-  const keys = await webcrypto.subtle.generateKey(ecdsa ? ECDSA_KEY : RSA_KEY, true, ['sign', 'verify'])
+  const keys = await crypto.subtle.generateKey(ecdsa ? ECDSA_KEY : RSA_KEY, true, ['sign', 'verify'])
   const certificate = await x509.X509CertificateGenerator.create({
     serialNumber: serialNumber(),
     subject,
@@ -81,7 +81,7 @@ export async function issueCertificate(issuer: Identity, request: CertificateReq
 export async function createTestPki(base: string, organization = EXAMPLE_ORGANIZATION): Promise<TestPki> {
   const name = (role: string, id = ''): string =>
     `C=ES, O=${escape(organization.name)}${id}, CN=${role} (SIN VALOR)`
-  const rootKeys = await webcrypto.subtle.generateKey(RSA_KEY, true, ['sign', 'verify'])
+  const rootKeys = await crypto.subtle.generateKey(RSA_KEY, true, ['sign', 'verify'])
   const rootCertificate = await x509.X509CertificateGenerator.createSelfSigned({
     serialNumber: serialNumber(),
     name: name('AUTORIDAD DE PRUEBA'),
