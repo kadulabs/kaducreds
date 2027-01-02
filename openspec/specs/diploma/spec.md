@@ -30,14 +30,21 @@ sellado.
 
 ### Requirement: Con la imagen de cada universidad
 
-El nombre, el color y el logotipo deben (MUST) ser opciones, y los tres pueden (MAY) ser cualesquiera: un color muy claro no debe (MUST NOT) dejar un
-texto que no se lea, y un logotipo no se deforma. Sin color ni logotipo también tiene que haber un diploma digno.
+El nombre, dos colores y el logotipo deben (MUST) ser opciones, y pueden (MAY) ser cualesquiera: un color muy claro no debe (MUST NOT) dejar un texto que no se lea, y un
+logotipo no se deforma. Con ellos se debe (MUST) hacer todo el diploma: la portada de serie y las demás páginas. Sin segundo color se usa el primero, y sin color ni logotipo también
+tiene que haber un diploma digno.
 
 #### Scenario: Un color muy claro
 
 - **GIVEN** una universidad con un amarillo claro
 - **WHEN** se dibuja el diploma
 - **THEN** todos los textos tienen un contraste de al menos 4,5 a 1
+
+#### Scenario: Con un segundo color
+
+- **GIVEN** una universidad con `color` y `secondaryColor`
+- **WHEN** se dibuja el diploma
+- **THEN** los dos están en las páginas que van detrás de la portada
 
 #### Scenario: Un fichero que no es una imagen
 
@@ -88,36 +95,14 @@ es el que se usa con los demás idiomas.
 - **WHEN** se dibuja
 - **THEN** sus textos están en catalán, y los rótulos, en inglés
 
-### Requirement: El diseño de cada universidad
-
-La primera página del diploma debe (MUST) poder ser un diseño de la universidad, hecho con HTML y CSS, en A4 horizontal o vertical. Debe (MUST) usarse en todas las credenciales, se generen como se generen. Las
-páginas de detalle debe (MUST) dibujarlas Kadu Creds, y el texto de la primera también debe (MUST) poder seleccionarse en el PDF.
-
-#### Scenario: Un título con su diseño
-
-- **GIVEN** una configuración con `institution.diploma`
-- **WHEN** se generan las credenciales de un título en dos idiomas
-- **THEN** la primera página de cada diploma es la del diseño, con los datos de esa persona en ese idioma, y detrás van las páginas de detalle
-
-#### Scenario: Sin diseño
-
-- **WHEN** la configuración no dice ninguno
-- **THEN** el diploma es el de siempre
-
-#### Scenario: Una foto de fondo
-
-- **GIVEN** un diseño con una fotografía que ocupa toda la página
-- **WHEN** se dibuja
-- **THEN** la imagen se guarda sin perder sus colores, y la credencial sigue ocupando menos de 2 MB
-
 ### Requirement: Cada dato por su nombre
 
 Un dato se debe (MUST) poder pedir con un nombre, sin saber dónde está en la credencial, y cualquier otro, por su sitio en ella. Lo que alguien puede no tener debe (MUST) poder quitarse con lo que lo rodea. Lo que
-dice un dato no debe (MUST NOT) poder cambiar el diseño.
+dice un dato no debe (MUST NOT) poder cambiar la portada.
 
 #### Scenario: Sin nota
 
-- **GIVEN** un diseño con `{{#grade}}Calificación: {{grade}}{{/grade}}`
+- **GIVEN** una portada con `{{#grade}}Calificación: {{grade}}{{/grade}}`
 - **WHEN** se dibuja el diploma de un título, que no tiene calificación
 - **THEN** no aparece ni el rótulo
 
@@ -128,7 +113,7 @@ dice un dato no debe (MUST NOT) poder cambiar el diseño.
 
 #### Scenario: Un nombre mal escrito
 
-- **WHEN** el diseño pide `{{studnet}}`
+- **WHEN** la portada pide `{{studnet}}`
 - **THEN** es un error, que dice la línea y pregunta si se quería decir `{{student}}`
 
 ### Requirement: Nada estropea un diploma sin que se diga
@@ -144,20 +129,58 @@ ninguna fuente, un dato vacío y un fichero que falta. Se debe (MUST) decir de q
 
 #### Scenario: Un nombre que empuja lo demás
 
-- **GIVEN** un diseño donde un nombre largo ocupa dos líneas y baja todo lo que va detrás
+- **GIVEN** una portada donde un nombre largo ocupa dos líneas y baja todo lo que va detrás
 - **WHEN** lo último se sale de la página
 - **THEN** es un solo error, que dice que hay que mirar más arriba
 
 #### Scenario: Una imagen que falta
 
-- **WHEN** el diseño cita `fondo.jpg`, y no está en su carpeta
+- **WHEN** la portada cita `fondo.jpg`, y no está en su carpeta
 - **THEN** se dice una vez, aunque haya cien diplomas
 
 ### Requirement: Sólo su carpeta
 
-Un diseño sólo debe (MUST) poder leer los ficheros de su carpeta. No debe (MUST NOT) descargarse nada de la red ni ejecutarse ningún programa que lleve, y si los tiene se debe (MUST) decir.
+Una portada sólo debe (MUST) poder leer los ficheros de su carpeta. No debe (MUST NOT) descargarse nada de la red ni ejecutarse ningún programa que lleve, y si los tiene se debe (MUST) decir.
 
 #### Scenario: Una letra de internet
 
-- **WHEN** el diseño enlaza una hoja de estilos de otra web
+- **WHEN** la portada enlaza una hoja de estilos de otra web
 - **THEN** no se descarga, y se dice que hay que poner la letra en la carpeta
+
+### Requirement: La portada de cada universidad
+
+La primera página del diploma, la portada, debe (MUST) poder ser de la universidad, hecha con HTML y CSS, en A4 horizontal o vertical. Debe (MUST) usarse en todas las credenciales,
+se generen como se generen. Las demás páginas debe (MUST) dibujarlas Kadu Creds, en la misma orientación, y el texto de la portada también debe (MUST) poder seleccionarse en el PDF.
+
+#### Scenario: Un título con su portada
+
+- **GIVEN** una configuración con `institution.cover`
+- **WHEN** se generan las credenciales de un título en dos idiomas
+- **THEN** la primera página de cada diploma es la portada, con los datos de esa persona en ese idioma, y detrás van las páginas de detalle
+
+#### Scenario: Una portada vertical
+
+- **WHEN** la portada es un A4 vertical
+- **THEN** las demás páginas también, en la imagen y en el PDF, y no se corta ningún texto
+
+#### Scenario: Sin portada propia
+
+- **WHEN** la configuración no dice ninguna
+- **THEN** se usa la de serie
+
+#### Scenario: Una foto de fondo
+
+- **GIVEN** una portada con una fotografía que ocupa toda la página
+- **WHEN** se dibuja
+- **THEN** la imagen se guarda sin perder sus colores, y la credencial sigue ocupando menos de 2 MB
+
+### Requirement: Portadas de ejemplo
+
+Debe (MUST) haber varias portadas de ejemplo, de estilos distintos, que una universidad pueda copiar y usar sin cambiar nada más que su nombre, sus colores y su logotipo. No deben (MUST NOT) parecer
+de ninguna institución real, y sus letras y sus imágenes tienen que poderse usar libremente.
+
+#### Scenario: Con cualquier persona
+
+- **GIVEN** cualquiera de las de ejemplo
+- **WHEN** se generan con ella los diplomas del título, de la microcredencial suelta y del taller, con un nombre corriente y con uno larguísimo, con logotipo y sin él
+- **THEN** no hay ningún error
