@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { previewDiplomas } from '../src/cover/preview.ts'
 import { contentOf } from '../src/diploma/content.ts'
 import { contentOfAny } from '../src/diploma/content-of-any.ts'
 import type { DiplomaContent } from '../src/diploma/diploma.ts'
@@ -13,7 +14,7 @@ import type { OtherData, Programme } from '../src/programme/schema.ts'
 import type { Thing } from '../src/reading/json.ts'
 import { readDocument } from '../src/reading/document.ts'
 import { concept } from '../src/vocabularies.ts'
-import { lay, now, said, textOf, university, wrongIn } from './cover-support.ts'
+import { lay, now, said, textOf, university, write, wrongIn } from './cover-support.ts'
 import {
   gradesText,
   lineOf,
@@ -164,7 +165,11 @@ describe('In the grades', () => {
     expect([...ines!.ownData, ...ines!.results[0]!.ownData]).toEqual([])
     const grades = withActa(gradesWith('MENCIÓN', { 8: hyphen }))
     for (const credential of credentialsOf(programme, grades).values())
-      expect(notesOf(credential.credentialSubject.hasClaim)).toEqual([])
+      expect(credential.credentialSubject.hasClaim).not.toHaveProperty('additionalNote')
+  })
+
+  test('What starts with a hyphen is not one', () => {
+    expect([...read({ 8: '-12' })[1]!.ownData]).toEqual([['MENCIÓN', '-12']])
   })
 
   test('If it is missing, it is said only of who is going to have that credential', () => {
@@ -285,6 +290,7 @@ describe('In the diploma', () => {
     const [about] = diploma('es').sections
     const texts = about!.type === 'texts' ? about!.texts : []
     expect(texts).toContainEqual({ heading: 'Acuerdo', text: long })
+    expect(texts.map(({ heading }) => heading)).not.toContain('Aprobado por')
     // What does not say what it is about is where it was, and nothing is twice.
     const others = texts.find(({ heading }) => heading === 'Además')!.text
     expect(others).toContain('Unidad de Cultura Científica')
@@ -322,6 +328,12 @@ describe('In the diploma', () => {
       textOf(await lay('<p>{{kind}}{{#note.Mención}}x{{/note.Mención}}{{^notes}}!{{/notes}}', without)),
     ).toBe('Microcredencial universitaria!')
     expect(await wrongIn('<p>{{note.}}</p>')).toEqual([expect.stringContaining('«{{note.}}» no existe')])
+  })
+
+  test('A preview has something in each one', async () => {
+    const cover = await write('<p>{{student}}</p>{{#programme}}<p>{{note.Mención}}</p>{{/programme}}')
+    const preview = await previewDiplomas({ programme, institution: { ...university, cover } }, { now })
+    expect(said(preview.mistakes)).toEqual([])
   })
 
   test('Of a credential made with another program, the same', async () => {
@@ -378,7 +390,12 @@ describe('In Word', () => {
     expect(strange.mistakes()).toEqual([
       'Otro dato de, fila 2 (COM-9), Otro dato de: el título no tiene ninguna parte «COM-9». Tiene «COM», «COM-1», «COM-2», «COM-3», «PROYECTO».',
     ])
-    strange.row(name, 'COM-9')[0] = ''
+    // Without the code of the degree, there are only the ones of its parts.
+    strange.set('Título', 'Código', '')
+    expect(strange.mistakes()).toContainEqual(
+      expect.stringMatching(/«COM-9»\. Tiene «COM-1», «COM-2», «COM-3», «PROYECTO»\.$/),
+    )
+    strange.set('Título', 'Código', 'COM').row(name, 'COM-9')[0] = ''
     expect(strange.mistakes()).toEqual([
       'Otro dato de, fila 2: falta «Otro dato de»: el código del título, de la microcredencial o del proyecto, o varios separados por comas.',
     ])
