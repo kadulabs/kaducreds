@@ -53,6 +53,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-07 | Comprobar que lo que un título dice de ESCO es lo que dice ESCO. Se puede desactivar, y después de la primera vez funciona sin conexión |
 | RF-GEN-08 | Cada universidad puede poner su portada, la primera página del diploma, con HTML y CSS. Hay varias de ejemplo, de estilos distintos. Se comprueban todas antes de generar la primera |
 | RF-GEN-09 | Ver en un PDF cómo queda el diploma de un título, de una credencial o de un modelo, también con un nombre muy largo |
+| RF-GEN-10 | Añadir a un título, a cada microcredencial y a cada estudiante los datos que quiera la universidad y que el modelo europeo no tiene, tantos como haga falta |
 
 ## Etapas 3 y 4
 
