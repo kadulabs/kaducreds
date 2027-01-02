@@ -58,7 +58,7 @@ Hay varias herramientas para lo mismo, y es fácil confundirlas. Todas usan el m
 | [Emisor de Europass](https://europa.eu/europass/digital-credentials/issuer/) | Comisión Europea | Una página web para crear credenciales a mano, rellenando formularios, y también para sellarlas y enviarlas |
 | [Visor de Europass](https://europa.eu/europass/digital-credentials/viewer/) | Comisión Europea | Una página web para abrir una credencial y comprobar si es auténtica. Es la comprobación oficial |
 | [Cartera Europass](https://europass.europa.eu/es/european-digital-credentials-learning) | Comisión Europea | El sitio donde cada estudiante guarda las suyas, y desde donde las comparte |
-| [CertiDigital](https://certidigital.es/) | Universidades españolas | Una plataforma común: parte del emisor de Europass y le añade usuarios, permisos y conexión con los programas de cada universidad |
+| [CertiDigital](https://certidigital.es/) | Universidades españolas | Una plataforma común: parte del emisor de Europass y le añade usuarios, permisos, [una cartera propia](https://certidigital.uca.es/wp-content/uploads/2024/05/3.-Manual-de-Wallet.pdf) y conexión con los programas de cada universidad |
 | **Kadu Creds** | Kadu Labs, con licencia libre | Una librería y un comando para hacerlo desde programas propios, y [un visor](docs/viewer.md) que cada universidad pone en su web. No es un servicio, y no depende de las anteriores |
 
 Cuál usar depende de lo que necesites:
