@@ -1,12 +1,12 @@
 import { useWords } from './language.tsx'
 
-export function Checking({ file, onCancel }: { file: File; onCancel(): void }) {
+export function Checking({ name, onCancel }: { name: string; onCancel(): void }) {
   const { checking } = useWords()
   return (
     <div className="page">
       <section className="block checking" aria-labelledby="checking" aria-busy="true">
         <h1 id="checking">{checking.title}</h1>
-        <p className="checking__file">{file.name}</p>
+        <p className="checking__file">{name}</p>
         <div className="checking__bar" role="progressbar" aria-labelledby="checking" />
         <div role="status">
           <p>{checking.usually}</p>

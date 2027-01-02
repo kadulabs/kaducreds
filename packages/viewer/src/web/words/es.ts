@@ -142,9 +142,9 @@ export const es = {
       title: `«${file}» no es una credencial`,
       text: 'Las credenciales son ficheros .jsonld o .json. Un PDF no se puede comprobar: pide el fichero original a quien te lo dio.',
     }),
-    tooBig: (file: string, size: string, most: string) => ({
+    tooBig: (file: string, most: string) => ({
       title: `«${file}» ocupa demasiado`,
-      text: `Ocupa ${size}, y como máximo puede ocupar ${most}. ¿Seguro que es la credencial?`,
+      text: `Ocupa más de ${most}, que es el máximo. ¿Seguro que es la credencial?`,
     }),
     tooDeep: (file: string) => ({
       title: `«${file}» no se puede leer`,
@@ -161,6 +161,18 @@ export const es = {
     failed: (file: string) => ({
       title: 'Algo ha fallado aquí',
       text: `No es culpa tuya ni del fichero. No se ha podido comprobar «${file}», así que no sabemos si es auténtica.`,
+    }),
+    addressNotAllowed: () => ({
+      title: 'Este visor no abre credenciales de esa dirección',
+      text: 'Solo abre las de algunas webs. Descarga el fichero de donde esté, y elígelo aquí.',
+    }),
+    addressNotFound: () => ({
+      title: 'No hay ninguna credencial en esa dirección',
+      text: 'La han quitado, o al enlace le falta un trozo. Pide el fichero a quien te lo envió.',
+    }),
+    addressFailed: (file: string) => ({
+      title: 'La web donde está la credencial no contesta',
+      text: `No se ha podido traer «${file}», así que no sabemos si es auténtica.`,
     }),
     offline: (file: string) => ({
       title: 'No hay conexión',

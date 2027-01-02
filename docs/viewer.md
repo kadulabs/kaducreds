@@ -45,6 +45,7 @@ diplomas, y del visor sólo cuentan estas opciones:
 | Opción | |
 |---|---|
 | `institution` | El nombre, el color, el logotipo y la web. Sin ella, el visor no lleva la imagen de nadie |
+| `viewer.sources` | De qué webs puede traer una credencial, para [abrirla con un enlace](#abrir-una-credencial-con-un-enlace). Sin ella, de ninguna |
 | `trust.roots` | Otras autoridades en las que confiar, además de las europeas. Sólo hace falta para pruebas |
 | `trust.europeanLists` | `false` para no usar las listas europeas |
 
@@ -82,9 +83,34 @@ Para saber si funciona, `/healthz` contesta `ok`.
 | A dónde | Para qué |
 |---|---|
 | `ec.europa.eu`, y la web de cada país que publique su lista | Las listas de confianza europeas. Las guarda, y las renueva al menos cada doce horas |
+| Las webs de `viewer.sources` | Traer la credencial de un enlace |
 | Las autoridades que dan los certificados | Saber si el de una credencial está revocado, cuando ella no lo lleva dentro |
 
 La primera vez que llega una credencial de otro país, su lista puede tardar medio minuto. Después, no.
+
+## Abrir una credencial con un enlace
+
+Para que alguien la vea sin tener el fichero, por ejemplo desde un currículum, el enlace es la dirección del visor, `#from=` y la de la credencial:
+
+```text
+https://visor.example.org/#from=https://example.org/credenciales/5d0c2f1e9b7a/COM.sealed.jsonld
+```
+
+El visor sólo trae las que estén en las webs que diga `kaducreds.json`. Cada una acaba en `/`, y vale también todo lo que tenga dentro:
+
+```json
+{
+  "viewer": { "sources": ["https://example.org/credenciales/"] }
+}
+```
+
+Publicar los ficheros es cosa de tu servidor web. Ten en cuenta que **quien tiene el enlace puede leer la credencial**, con el nombre y las notas:
+
+- Publica sólo la de quien lo haya pedido, y quítala cuando lo pida.
+- Ponla en una carpeta con un nombre que no se pueda adivinar, como `openssl rand -hex 16`. Los que pone `kaducreds`, como `0002-COM`, van seguidos.
+- No dejes que tu servidor enseñe la lista de lo que hay en una carpeta, ni que lo guarden los buscadores.
+
+Lo que va detrás de `#` no llega al servidor web al abrir la página, así que la dirección no queda en su registro.
 
 ## Los datos de las personas
 
@@ -98,5 +124,5 @@ cosa de la universidad.
 ## Lo que todavía no hace
 
 - **No pregunta si la credencial está anulada.** Si dice dónde mirarlo, lo cuenta, y la da por no comprobada del todo.
-- **No abre una credencial desde una dirección** ni desde la cartera Europass: hay que tener el fichero.
+- **No abre una credencial desde la cartera Europass:** hay que descargar el fichero.
 - **Sólo está en español y en inglés.** La credencial se lee en cualquiera de los idiomas que tenga.

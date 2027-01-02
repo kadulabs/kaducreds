@@ -3,11 +3,12 @@ import { MOST_BYTES } from '../api.ts'
 import type { Problem } from './check.ts'
 import { Icon, type IconName, SealedFile } from './icon.tsx'
 import { useWords } from './language.tsx'
+import type { Source } from './source.ts'
 import type { Words } from './words/es.ts'
 
 interface Failure {
   problem: Problem
-  file: File
+  source: Source
 }
 
 interface HomeProps {
@@ -16,13 +17,14 @@ interface HomeProps {
   /** They were checking one, and have cancelled it. */
   isBack: boolean | undefined
   onOpen(file: File): void
+  onRetry(source: Source): void
 }
 
 const QUESTIONS: readonly IconName[] = ['seal', 'who', 'date']
 /** Trying again with the same file can go better. */
-const CAN_TRY_AGAIN: readonly Problem[] = ['busy', 'failed', 'offline', 'too-long']
+const CAN_TRY_AGAIN: readonly Problem[] = ['address-failed', 'busy', 'failed', 'offline', 'too-long']
 
-export function Home({ institution, problem, isBack, onOpen }: HomeProps) {
+export function Home({ institution, problem, isBack, onOpen, onRetry }: HomeProps) {
   const words = useWords()
   const { home } = words
   return (
@@ -34,7 +36,7 @@ export function Home({ institution, problem, isBack, onOpen }: HomeProps) {
       <div className="page">
         <div className="home">
           <section className="block drop" aria-label={home.choose}>
-            {problem && <ProblemMessage failure={problem} onRetry={() => onOpen(problem.file)} />}
+            {problem && <ProblemMessage failure={problem} onRetry={() => onRetry(problem.source)} />}
             <div className="drop__area">
               <SealedFile />
               <ChooseFile
@@ -111,25 +113,32 @@ function ProblemMessage({ failure, onRetry }: { failure: Failure; onRetry(): voi
 }
 
 function messageOf(
-  { problem, file }: Failure,
+  { problem, source }: Failure,
   { problems, formats }: Words,
 ): { title: string; text: string } {
+  const { name } = source
   switch (problem) {
     case 'not-json':
     case 'not-a-credential':
-      return problems.notCredential(file.name)
+      return problems.notCredential(name)
     case 'too-big':
-      return problems.tooBig(file.name, formats.megabytes(file.size), formats.megabytes(MOST_BYTES))
+      return problems.tooBig(name, formats.megabytes(MOST_BYTES))
     case 'too-deep':
-      return problems.tooDeep(file.name)
+      return problems.tooDeep(name)
     case 'too-long':
-      return problems.tooLong(file.name)
+      return problems.tooLong(name)
     case 'busy':
       return problems.busy()
     case 'offline':
-      return problems.offline(file.name)
+      return problems.offline(name)
+    case 'address-not-allowed':
+      return problems.addressNotAllowed()
+    case 'address-not-found':
+      return problems.addressNotFound()
+    case 'address-failed':
+      return problems.addressFailed(name)
     default:
-      return problems.failed(file.name)
+      return problems.failed(name)
   }
 }
 

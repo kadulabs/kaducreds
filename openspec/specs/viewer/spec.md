@@ -79,13 +79,25 @@ El nombre, la web, el color y el logotipo deben (MUST) salir de `kaducreds.json`
 
 ### Requirement: Para cualquier persona y en cualquier pantalla
 
-El visor debe (MUST) poder usarse en español y en inglés, sólo con el teclado, con un lector de pantalla y en un móvil de 320 píxeles de ancho, y cumplir
-las WCAG 2.2 en el nivel AA.
+El visor debe (MUST) poder usarse en español y en inglés, sólo con el teclado, con un lector de pantalla, en un móvil de 320 píxeles de ancho y en los
+navegadores con motor de Chrome, de Firefox y de Safari, y cumplir las WCAG 2.2 en el nivel AA. La respuesta y los problemas deben (MUST) decirse con un
+lector de pantalla en cuanto llegan, sin que la persona los busque.
 
 #### Scenario: Sólo con el teclado
 
 - **WHEN** alguien abre una credencial sin usar el ratón
 - **THEN** llega al resultado, y el lector de pantalla se lo dice
+
+#### Scenario: Lo que tiene el foco desaparece
+
+- **GIVEN** una credencial que se comprueba en un momento
+- **WHEN** llega la respuesta
+- **THEN** lo que tenía el foco sigue en la página, y el foco pasa a la respuesta
+
+#### Scenario: Un problema
+
+- **WHEN** se abre algo que no es una credencial
+- **THEN** el lector de pantalla dice qué ha pasado y qué se puede hacer
 
 #### Scenario: En un móvil
 
@@ -121,3 +133,32 @@ el visor debe (MUST) seguir atendiendo a los demás. Nada de lo que lleva dentro
 
 - **WHEN** se abre el PDF del diploma en lugar del `.jsonld`
 - **THEN** dice que ese fichero no es una credencial, y cuál hay que abrir
+
+### Requirement: Abrir una credencial que está en una dirección
+
+Si la dirección del visor acaba en `#from=` y la de una credencial, el visor debe (MUST) traerla y comprobarla como si se hubiera elegido el fichero, y
+dejar descargarla. Sólo debe (MUST) traer las que están en las webs de la configuración, por HTTPS y sin seguir una redirección. Si no hay ninguna web en la
+configuración, no debe (MUST NOT) traer nada.
+
+La dirección de la credencial no debe (MUST NOT) ir donde los servidores web apuntan lo que se les pide: quien la tiene puede leerla.
+
+#### Scenario: Un enlace
+
+- **GIVEN** una configuración con `https://example.org/credenciales/`
+- **WHEN** se abre el visor con la dirección de una credencial que está ahí
+- **THEN** dice si es auténtica, sin elegir ningún fichero
+
+#### Scenario: De otra web
+
+- **WHEN** la dirección es de una web o de una carpeta que no está en la configuración, también si lo disimula con `..`
+- **THEN** el servidor no la pide, y el visor dice que no abre credenciales de ahí
+
+#### Scenario: Ya no está
+
+- **WHEN** en esa dirección no hay nada
+- **THEN** lo dice, y propone pedir el fichero a quien envió el enlace
+
+#### Scenario: Después se elige un fichero
+
+- **WHEN** se ha abierto una desde una dirección y se elige un fichero
+- **THEN** la dirección de la página deja de llevar la anterior, para que nadie comparta la que no es

@@ -1,5 +1,8 @@
 import { execFile } from 'node:child_process'
+import { once } from 'node:events'
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
@@ -75,12 +78,29 @@ await Promise.all([
   writeFile(join(directory, 'diploma.pdf'), '%PDF-1.7\n'),
 ])
 
+// A web where the university leaves the credentials of who wants to share them.
+const published = createServer((request, response) => {
+  const name = /^\/issued\/([\w-]+\.jsonld)$/.exec(request.url!)?.[1]
+  readFile(join(directory, name ?? '-')).then(
+    (content) => response.end(content),
+    () => response.writeHead(404).end(),
+  )
+})
+published.listen(0, '127.0.0.1')
+await once(published, 'listening')
+const source = `http://127.0.0.1:${(published.address() as AddressInfo).port}/issued/`
+await writeFile(join(directory, 'source'), source)
+
 await writeFile(join(directory, 'root.pem'), pki.root.certificate.toString('pem'))
 await copyFile(new URL('logo.svg', examples), join(directory, 'logo.svg'))
 const config = JSON.parse(await readFile(new URL('kaducreds.json', examples), 'utf8')) as Json
 await writeFile(
   join(directory, 'kaducreds.json'),
-  JSON.stringify({ ...config, trust: { roots: ['root.pem'], europeanLists: false } }),
+  JSON.stringify({
+    ...config,
+    trust: { roots: ['root.pem'], europeanLists: false },
+    viewer: { sources: [source] },
+  }),
 )
 process.env['KADUCREDS_CONFIG'] = join(directory, 'kaducreds.json')
 await import('../packages/viewer/src/server/main.ts')

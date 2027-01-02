@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 import { MOST_BYTES, type Refusal } from '../src/api.ts'
 import type { Checker } from '../src/server/checker.ts'
 import type { PageFile } from '../src/server/page-files.ts'
+import type { Remote } from '../src/server/remote.ts'
 import { createViewer } from '../src/server/server.ts'
 
 const files = new Map<string, PageFile>([
@@ -28,7 +29,9 @@ afterEach(async () => {
   for (const close of closing.splice(0)) await close()
 })
 
-async function open(options: { institution?: Institution; check?: Checker['check'] } = {}) {
+async function open(
+  options: { institution?: Institution; check?: Checker['check']; bring?: Remote['bring'] } = {},
+) {
   const received: Uint8Array[] = []
   const check: Checker['check'] =
     options.check ??
@@ -38,6 +41,7 @@ async function open(options: { institution?: Institution; check?: Checker['check
     })
   const server = createViewer({
     checker: { check, close: async () => {} },
+    remote: { bring: options.bring ?? (async () => ({ refusal: 'address-not-allowed' })) },
     files,
     institution: options.institution,
   })
@@ -55,6 +59,7 @@ async function open(options: { institution?: Institution; check?: Checker['check
     port,
     get: (path: string, init?: RequestInit) => fetch(`${base}${path}`, init),
     send: (body: string) => fetch(`${base}/api/checks`, { method: 'POST', body }),
+    sendAddress: (body: string) => fetch(`${base}/api/addresses`, { method: 'POST', body }),
   }
 }
 
@@ -169,6 +174,40 @@ describe('checking a credential', () => {
     sending.destroy()
     expect((await get('/healthz')).status).toBe(200)
     expect(received).toEqual([])
+  })
+})
+
+describe('checking a credential that is in an address', () => {
+  test('brings it, and checks it as any other', async () => {
+    const asked: string[] = []
+    const bring: Remote['bring'] = async (address) => {
+      asked.push(address)
+      return { content: Buffer.from('{"a":"ñ"}') }
+    }
+    const { sendAddress, received } = await open({ bring })
+    const answer = await sendAddress('https://example.org/ñ.jsonld')
+    expect([answer.status, await answer.json()]).toEqual([200, { result: 'verified' }])
+    expect(asked).toEqual(['https://example.org/ñ.jsonld'])
+    expect(received.map((one) => Buffer.from(one).toString())).toEqual(['{"a":"ñ"}'])
+  })
+
+  test.each<[Refusal, number]>([
+    ['address-not-allowed', 403],
+    ['address-not-found', 404],
+    ['address-failed', 502],
+    ['too-big', 413],
+    ['busy', 503],
+  ])('says why it could not: %s', async (refusal, status) => {
+    const { sendAddress, received } = await open({ bring: async () => ({ refusal }) })
+    const answer = await sendAddress('https://example.org/a.jsonld')
+    expect([answer.status, await answer.json()]).toEqual([status, { refusal }])
+    expect(received).toEqual([])
+  })
+
+  test('does not read an address longer than any', async () => {
+    const { sendAddress } = await open({ bring: () => expect.fail('it asks for it') })
+    const answer = await sendAddress(`https://example.org/${'a'.repeat(5000)}`)
+    expect([answer.status, await answer.json()]).toEqual([403, { refusal: 'address-not-allowed' }])
   })
 })
 
