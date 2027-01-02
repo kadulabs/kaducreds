@@ -14,13 +14,16 @@ salga de tu máquina. [Qué es cada cosa](../README.md#qué-es-cada-cosa).
 |---|---|---|
 | **Formato** | Cumple el modelo europeo | Falta algo obligatorio, o sobra algo que no existe |
 | **Sello** | Nadie la ha cambiado, el certificado es de un prestador de confianza, era bueno cuando se selló y no estaba revocado | Falla cualquiera de esas cosas |
-| **Emisor** | Quien dice que la emite es quien la ha sellado | Son organizaciones distintas |
+| **Emisor** | Quien dice que la emite es quien la ha sellado, por su número de identificación y por su nombre | Son organizaciones distintas |
 | **Vigencia** | Las fechas de la credencial | Ha caducado, o todavía no vale |
 | **Anulación** | Si dice dónde preguntar si la han anulado | Sólo informa: todavía no se pregunta |
 | **Acreditación** | Las acreditaciones que dice tener quien la emite | Sólo informa: nadie las comprueba |
 
 Que el **emisor** coincida es tan importante como el sello. Sin mirarlo, cualquier organización con un sello auténtico podría emitir
 títulos en nombre de otra.
+
+El nombre que se enseña es el del certificado, que es el que ha comprobado una autoridad. Si la credencial trae el número de quien la ha sellado
+junto a un nombre que no se parece al suyo, no se da por buena: se dicen los dos, para que lo mire una persona.
 
 ## Las tres respuestas
 
