@@ -1,5 +1,6 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises'
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { createTestSeal } from '../src/test-seal/index.ts'
 import { type Terminal, openTerminal } from './command.ts'
 import { startWeb } from './status-support.ts'
 
@@ -15,7 +16,8 @@ beforeAll(async () => {
   terminal = await openTerminal()
   for (const name of ['programme.json', 'grades.csv', 'logo.svg'])
     await writeFile(terminal.at(name), await readFile(new URL(name, examples)))
-  await terminal.run('test-seal')
+  // In a port of its own: the one that the command chooses is always the same, and `cli.test.ts` uses it at the same time.
+  await createTestSeal(terminal.at('test-seal'), { port: 18_978 })
   const { institution } = JSON.parse(await readFile(new URL('kaducreds.json', examples), 'utf8'))
   const { seal, trust } = await terminal.readJson('test-seal/kaducreds.json')
   seal.key.directory = 'test-seal'
