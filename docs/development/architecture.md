@@ -191,10 +191,15 @@ Cualquiera le puede enviar cualquier fichero, y lo que enseña lo ha escrito un 
   mensaje, que podría citar la credencial.
 - **Nada de la credencial se ejecuta ni sale a otra web.** La página sólo acepta su propio código (`Content-Security-Policy`), una imagen sólo se enseña si
   viene dentro, y un enlace sólo lo es si es de una web, un correo o un teléfono.
+- **El servidor sólo visita lo que ha elegido la universidad** (`server/remote.ts`). La dirección de un enlace la escribe cualquiera: tiene que estar dentro de
+  una de las webs de la configuración, y no se sigue una redirección.
 - **El nombre de quien la emite es el del certificado.** Si la credencial usa otro, se dice al lado.
 
 `reading` no sabe nada de la página, y tiene una regla: **todo lo que dice la credencial sale en algún sitio**. Lo que no conoce sale con el nombre que tiene en
 el modelo. Una prueba recorre el ejemplo y busca cada texto.
+
+Lo que tiene el foco no se quita nunca de la página. Si se quita, Orca salta a lo siguiente sin decirlo y deja de responder a sus teclas: se perdería la
+respuesta. Por eso `main` es siempre el mismo, y lleva el foco mientras se comprueba.
 
 Los textos están en `web/words/es.ts`, que es también el tipo de los demás idiomas: si en uno falta una frase, no compila.
 
@@ -229,6 +234,7 @@ La lista está cerrada: añadir una es una decisión. Se aceptan las licencias d
 |---|---|---|
 | `pnpm test` | Una autoridad de prueba con sus servicios, que se crea en cada fichero, y OpenSSL para los `.p12`. No usan internet | Segundos |
 | `pnpm test:interop` | La librería oficial de la Comisión (DSS), que verifica lo nuestro y sella para que lo verifiquemos; el paquete, instalado como lo haría cualquiera, con un HSM simulado (SoftHSM); el PDF, con Poppler; y los documentos de Word, guardados por LibreOffice. También la imagen del visor. En Docker | Menos de un minuto, después de construir las imágenes |
-| `pnpm test:e2e` | El visor en Chromium, con ventana de ordenador y de móvil: lo que se ve con cada credencial, el teclado, la accesibilidad con axe, y que no pide nada a otra web | Medio minuto |
+| `pnpm test:e2e` | El visor en Chromium, Firefox y WebKit, con ventana de ordenador y de móvil: lo que se ve con cada credencial, el teclado, la accesibilidad con axe, y que no pide nada a otra web | Un par de minutos |
 
-Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, el visor y la cartera de Europass, rellenar la plantilla con Word, y el visor con un lector de pantalla.
+Lo que sólo se puede probar a mano: un certificado real, los prestadores de firma remota, el visor y la cartera de Europass, rellenar la plantilla con Word, y el visor con un lector de
+pantalla. Con Orca 48 y Firefox se probó el 02/01/2027; con NVDA, JAWS y VoiceOver, todavía no.

@@ -23,11 +23,12 @@ Las pruebas con programas de otros necesitan [Docker](https://docs.docker.com/en
 pnpm test:interop
 ```
 
-Las del visor necesitan un navegador, que se descarga la primera vez:
+Las del visor necesitan tres navegadores, que se descargan la primera vez:
 
 ```bash
-pnpm exec playwright install chromium
-pnpm test:e2e
+pnpm exec playwright install chromium firefox webkit
+pnpm test:e2e                                       # en todos
+pnpm test:e2e --project computer --project phone    # sólo en Chromium
 ```
 
 Para cambiar la página y verla al momento, el servidor en una ventana y `pnpm --filter @kaducreds/viewer dev` en otra.

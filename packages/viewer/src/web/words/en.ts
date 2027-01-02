@@ -142,9 +142,9 @@ export const en: Words = {
       title: `“${file}” is not a credential`,
       text: 'Credentials are .jsonld or .json files. A PDF cannot be checked: ask whoever gave it to you for the original file.',
     }),
-    tooBig: (file, size, most) => ({
+    tooBig: (file, most) => ({
       title: `“${file}” is too big`,
-      text: `It is ${size}, and the most it can be is ${most}. Are you sure that it is the credential?`,
+      text: `It is more than ${most}, which is the most. Are you sure that it is the credential?`,
     }),
     tooDeep: (file) => ({
       title: `“${file}” cannot be read`,
@@ -161,6 +161,18 @@ export const en: Words = {
     failed: (file) => ({
       title: 'Something has failed here',
       text: `It is not your fault, nor that of the file. “${file}” could not be checked, so we do not know whether it is authentic.`,
+    }),
+    addressNotAllowed: () => ({
+      title: 'This viewer does not open credentials from that address',
+      text: 'It only opens the ones of some websites. Download the file from wherever it is, and choose it here.',
+    }),
+    addressNotFound: () => ({
+      title: 'There is no credential at that address',
+      text: 'It has been removed, or part of the link is missing. Ask whoever sent it to you for the file.',
+    }),
+    addressFailed: (file) => ({
+      title: 'The website where the credential is does not answer',
+      text: `“${file}” could not be fetched, so we do not know whether it is authentic.`,
     }),
     offline: (file) => ({
       title: 'There is no connection',

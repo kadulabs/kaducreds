@@ -3,9 +3,11 @@ import type { Institution } from 'kaducreds'
 import { MOST_BYTES, type Refusal, type Viewer } from '../api.ts'
 import type { Checker } from './checker.ts'
 import type { PageFile } from './page-files.ts'
+import type { Brought, Remote } from './remote.ts'
 
 export interface ServerOptions {
   checker: Checker
+  remote: Remote
   /** The compiled page, by its path. */
   files: ReadonlyMap<string, PageFile>
   institution?: Institution | undefined
@@ -42,10 +44,16 @@ const STATUS: Record<Refusal, number> = {
   busy: 503,
   'too-long': 504,
   failed: 500,
+  'address-not-allowed': 403,
+  'address-not-found': 404,
+  'address-failed': 502,
 }
 
+/** Much longer than any address of a credential. */
+const LONGEST_ADDRESS = 4000
+
 /** The page, and who checks the credentials. Nothing of them is kept, nor written in the records. */
-export function createViewer({ checker, files, institution }: ServerOptions): Server {
+export function createViewer({ checker, remote, files, institution }: ServerOptions): Server {
   const style = institution?.color ? `:root:root {\n  --brand: ${institution.color};\n}\n` : ''
   const viewer: Viewer = institution
     ? {
@@ -74,6 +82,18 @@ export function createViewer({ checker, files, institution }: ServerOptions): Se
     }),
   }
 
+  /** What is sent to each of these addresses says which credential is. */
+  const finders: Record<string, (request: IncomingMessage) => Promise<Brought>> = {
+    '/api/checks': async (request) => {
+      const content = await readBody(request, MOST_BYTES)
+      return content ? { content } : { refusal: 'too-big' }
+    },
+    '/api/addresses': async (request) => {
+      const address = await readBody(request, LONGEST_ADDRESS)
+      return address ? remote.bring(address.toString()) : { refusal: 'address-not-allowed' }
+    },
+  }
+
   const server = createServer((request, response) => {
     answer(request, response).catch(() => {
       // Who was sending it has gone.
@@ -87,8 +107,9 @@ export function createViewer({ checker, files, institution }: ServerOptions): Se
   async function answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const path = (request.url ?? '/').replace(/[?#].*$/s, '')
     const isReading = request.method === 'GET' || request.method === 'HEAD'
-    if (path === '/api/checks') {
-      if (request.method === 'POST') return check(request, response)
+    const find = Object.hasOwn(finders, path) ? finders[path] : undefined
+    if (find) {
+      if (request.method === 'POST') return check(request, await find(request), response)
       return send(response, 405, { type: 'text/plain; charset=utf-8', content: '' }, { allow: 'POST' })
     }
     const file = Object.hasOwn(answers, path) ? answers[path] : files.get(path === '/' ? '/index.html' : path)
@@ -98,9 +119,8 @@ export function createViewer({ checker, files, institution }: ServerOptions): Se
     return send(response, 200, file, {}, request.method === 'HEAD')
   }
 
-  async function check(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const content = await readBody(request)
-    const result = content ? await checker.check(content) : { refusal: 'too-big' as const }
+  async function check(request: IncomingMessage, found: Brought, response: ServerResponse): Promise<void> {
+    const result = 'content' in found ? await checker.check(found.content) : found
     if ('checked' in result)
       return send(response, 200, {
         type: 'application/json; charset=utf-8',
@@ -117,7 +137,7 @@ export function createViewer({ checker, files, institution }: ServerOptions): Se
         cache: 'no-store',
       },
       // What was left to arrive is not read.
-      refusal === 'too-big' ? { connection: 'close' } : {},
+      request.complete ? {} : { connection: 'close' },
     )
   }
 }
@@ -140,14 +160,14 @@ function send(
   response.end(withoutContent ? undefined : content)
 }
 
-/** `undefined` if it is bigger than any credential. */
-async function readBody(request: IncomingMessage): Promise<Uint8Array | undefined> {
-  if (Number(request.headers['content-length']) > MOST_BYTES) return undefined
+/** `undefined` if it is bigger than that. */
+async function readBody(request: IncomingMessage, most: number): Promise<Buffer | undefined> {
+  if (Number(request.headers['content-length']) > most) return undefined
   const pieces: Buffer[] = []
   let size = 0
   for await (const piece of request as AsyncIterable<Buffer>) {
     size += piece.length
-    if (size > MOST_BYTES) return undefined
+    if (size > most) return undefined
     pieces.push(piece)
   }
   return Buffer.concat(pieces)

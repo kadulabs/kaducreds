@@ -142,8 +142,9 @@ test('says that it does not know it, when it does not', async ({ page }) => {
 test('explains what is not a credential, and goes on', async ({ page }) => {
   await page.goto('./')
   await page.locator('input[type=file]').setInputFiles(fileOf('diploma.pdf'))
-  const problem = page.getByRole('alert')
-  await expect(problem).toContainText('«diploma.pdf» no es una credencial')
+  // The name and the description are what a screen reader says.
+  const problem = page.getByRole('alert', { name: '«diploma.pdf» no es una credencial' })
+  await expect(problem).toHaveAccessibleDescription(/^Las credenciales son ficheros/)
   await expect(problem).toBeFocused()
   await expectAccessible(page)
   await page.locator('input[type=file]').setInputFiles(fileOf('authentic.jsonld'))
@@ -163,6 +164,24 @@ test('says that there is no connection, and tries it again', async ({ page }) =>
   await expect(verdict(page)).toHaveText('Es auténtica')
 })
 
+test('what has the focus while it is checking is still there with the answer', async ({ page }) => {
+  // If not, Orca goes to the answer without saying it, and does not listen to its keys.
+  let answer = (): void => undefined
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  await page.goto('./')
+  await page.route('**/api/checks', async (route) => {
+    await asked
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles(fileOf('authentic.jsonld'))
+  const focused = page.getByRole('main', { name: 'Comprobando la credencial…' })
+  await expect(focused).toBeFocused()
+  await page.evaluate(() => document.activeElement!.setAttribute('data-was-focused', ''))
+  answer()
+  await expect(verdict(page)).toBeFocused()
+  await expect(page.locator('[data-was-focused]')).toBeVisible()
+})
+
 test('can be cancelled while it is checking', async ({ page }) => {
   await page.goto('./')
   await page.route('**/api/checks', () => undefined)
@@ -171,6 +190,7 @@ test('can be cancelled while it is checking', async ({ page }) => {
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(verdict(page)).toHaveText('Comprueba una credencial digital')
+  await expect(page.getByRole('button', { name: 'Elegir el fichero' })).toBeFocused()
 })
 
 test('a file can be dropped in any place', async ({ page }) => {
@@ -202,6 +222,56 @@ test('everything can be done with the keyboard', async ({ page }) => {
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Ver en grande' })).toBeFocused()
+})
+
+test.describe('from an address', () => {
+  /** What is in the web of the university. The address goes after the `#`, that no server sees. */
+  const linkTo = async (name: string): Promise<string> =>
+    `./#from=${encodeURIComponent((await readFile(fileOf('source'), 'utf8')) + name)}`
+
+  test('is opened without choosing any file', async ({ page }) => {
+    await page.goto(await linkTo('authentic.jsonld'))
+    await expect(verdict(page)).toHaveText('Es auténtica')
+    await expect(verdict(page)).toBeFocused()
+    const file = page.getByRole('link', { name: 'authentic.jsonld' })
+    await expect(file).toHaveAttribute('href', `${await readFile(fileOf('source'), 'utf8')}authentic.jsonld`)
+    await expectAccessible(page)
+  })
+
+  test('can be read, and still be in the address', async ({ page }) => {
+    const link = await linkTo('authentic.jsonld')
+    await page.goto(link)
+    await page.getByRole('link', { name: 'Ver todo lo que se ha comprobado' }).click()
+    await expect(page.getByRole('heading', { name: 'Qué se ha comprobado' })).toBeInViewport()
+    await page.getByRole('link', { name: 'English' }).click()
+    await expect(verdict(page)).toHaveText('It is authentic')
+    expect(page.url()).toContain(`?lang=en${link.slice(2)}`)
+    await page.reload()
+    await expect(verdict(page)).toHaveText('It is authentic')
+  })
+
+  test('and another one, in the same tab', async ({ page }) => {
+    await page.goto(await linkTo('authentic.jsonld'))
+    await expect(verdict(page)).toHaveText('Es auténtica')
+    await page.goto(await linkTo('changed.jsonld'))
+    await expect(verdict(page)).toHaveText('No es válida')
+    // A file that is chosen is not the one of the address.
+    await page.locator('input[type=file]').setInputFiles(fileOf('authentic.jsonld'))
+    await expect(verdict(page)).toHaveText('Es auténtica')
+    expect(page.url()).not.toContain('#')
+  })
+
+  test('that is not there, or is of another web, is explained', async ({ page }) => {
+    await page.goto(await linkTo('nobody.jsonld'))
+    const problem = page.getByRole('alert')
+    await expect(problem).toContainText('No hay ninguna credencial en esa dirección')
+    await expect(problem).toBeFocused()
+    await expectAccessible(page)
+    await page.goto('./#from=https%3A%2F%2Fexample.com%2Fa.jsonld')
+    await expect(problem).toContainText('Este visor no abre credenciales de esa dirección')
+    await page.goto('./#from=javascript%3Aalert(1)')
+    await expect(problem).toContainText('Este visor no abre credenciales de esa dirección')
+  })
 })
 
 test.describe('for who reads another language', () => {

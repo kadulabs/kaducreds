@@ -13,6 +13,7 @@ import {
 import { createChecker } from './checker.ts'
 import { messages } from './messages.ts'
 import { readPageFiles } from './page-files.ts'
+import { createRemote } from './remote.ts'
 import { createViewer } from './server.ts'
 import { traceOf } from './trace.ts'
 
@@ -39,7 +40,12 @@ try {
     worker: { roots, europeanLists: withLists, cacheDirectory },
     onFailure: (error) => warn(messages.threadFailed(traceOf(error))),
   })
-  const server = createViewer({ checker, files, institution })
+  const server = createViewer({
+    checker,
+    remote: createRemote(config.viewer?.sources ?? []),
+    files,
+    institution,
+  })
   server.listen(port, host)
   await once(server, 'listening')
   write(messages.ready(`http://${host}:${(server.address() as AddressInfo).port}/`, configFile))

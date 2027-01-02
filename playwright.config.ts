@@ -21,6 +21,10 @@ export default defineConfig({
     { name: 'computer', use: { ...devices['Desktop Chrome'] } },
     // The narrowest window that has to work: WCAG asks for 320, and phones start in 360.
     { name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 320, height: 640 } } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    // The engine of Safari, which is also the one of all the browsers of an iPhone.
+    { name: 'safari', use: { ...devices['Desktop Safari'] } },
+    { name: 'iphone', use: { ...devices['iPhone 15'] } },
   ],
   webServer: {
     command: 'node e2e/server.ts',

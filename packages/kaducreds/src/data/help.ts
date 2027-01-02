@@ -26,6 +26,10 @@ export const help = {
     check: 'si se comprueba lo que un título dice de ESCO (true o false). Si no se dice, sí',
     version: 'con qué versión de ESCO, como "v1.2.1"',
   },
+  viewer: {
+    sources:
+      'las webs de las que el visor puede traer una credencial, con https:// y acabadas en «/», como ["https://example.org/credenciales/"]',
+  },
   word: {
     labels:
       'cómo se llaman en tu documento los rótulos de la plantilla de Word, como { "Créditos ECTS": "Crèdits ECTS" }',

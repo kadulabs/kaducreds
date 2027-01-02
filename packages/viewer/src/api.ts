@@ -23,6 +23,11 @@ export type Refusal =
   /** It was taking longer than any real one. */
   | 'too-long'
   | 'failed'
+  /** It is not in any of the webs that the university has chosen. */
+  | 'address-not-allowed'
+  | 'address-not-found'
+  /** The web where it is does not answer, or not with a file. */
+  | 'address-failed'
 
 /** Of whom the page is. Without it, of nobody. */
 export interface Viewer {

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { Type } from 'typebox'
+import { type Static, Type } from 'typebox'
+import { object } from './data/fields.ts'
 import { readJson } from './data/read-json.ts'
 import { KaducredsError, reasonOf } from './errors.ts'
 import { type EscoConfig, EscoSchema } from './esco.ts'
@@ -9,6 +10,18 @@ import { type KeyConfig, keyTypes } from './keys/index.ts'
 import { type Level, levels } from './seal/jades.ts'
 import { type WalletConfig, WalletSchema } from './wallet.ts'
 import { type WordConfig, WordSchema, reviewWord } from './word/config.ts'
+
+/** What the web page needs, besides the image of the university. */
+const ViewerSchema = object('viewer', {
+  // Without encryption, only in this machine. With the last `/`, a folder is not also the ones that start the same.
+  sources: Type.Optional(
+    Type.Array(
+      Type.String({
+        pattern: String.raw`^(https://[^\s/?#@]+|http://(localhost|127\.0\.0\.1)(:\d+)?)/([^\s?#]*/)?$`,
+      }),
+    ),
+  ),
+})
 
 /** The file `kaducreds.json`. The passwords do not go here: only the name of the variable that has them. */
 export interface Config {
@@ -26,6 +39,7 @@ export interface Config {
   }
   wallet?: WalletConfig
   esco?: EscoConfig
+  viewer?: Static<typeof ViewerSchema>
   word?: WordConfig
 }
 
@@ -33,12 +47,13 @@ export interface Config {
 const ConfigSchema = Type.Object({
   esco: Type.Optional(EscoSchema),
   institution: Type.Optional(InstitutionSchema),
+  viewer: Type.Optional(ViewerSchema),
   wallet: Type.Optional(WalletSchema),
   word: Type.Optional(WordSchema),
 })
 
 const KNOWN: Record<string, readonly string[]> = {
-  '': ['esco', 'institution', 'seal', 'trust', 'wallet', 'word'],
+  '': ['esco', 'institution', 'seal', 'trust', 'viewer', 'wallet', 'word'],
   seal: ['key', 'level', 'timestampUrl'],
   trust: ['roots', 'europeanLists'],
 }
@@ -69,7 +84,7 @@ export async function readConfig(file: string): Promise<Config> {
     ...reviewWord(value, source),
   ])
   if (mistakes.length > 0) throw new KaducredsError('config-wrong', { file, mistakes })
-  const { esco, institution, seal, trust, wallet, word } = config
+  const { esco, institution, seal, trust, viewer, wallet, word } = config
   if (seal) {
     if (!keyTypes.includes(seal.key?.type))
       throw new KaducredsError('key-type-unknown', { type: seal.key?.type, types: keyTypes })
@@ -86,6 +101,7 @@ export async function readConfig(file: string): Promise<Config> {
     }),
     ...(seal && { seal: { ...seal, key: key as unknown as KeyConfig } }),
     ...(trust && { trust: { ...trust, roots: (trust.roots ?? []).map(absolute) } }),
+    ...(viewer && { viewer }),
     ...(wallet && { wallet }),
     ...(word && { word }),
   }

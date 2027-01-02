@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type MouseEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { CheckedCredential } from '../api.ts'
 import { type ReadCredential, readDocument } from '../reading/document.ts'
 import { languagesOf } from '../reading/languages.ts'
@@ -7,7 +7,6 @@ import {
   type Mark,
   type Reason,
   type Result as Answer,
-  TONES,
   adviceOf,
   datesOf,
   isOfItsIssuer,
@@ -21,18 +20,20 @@ import { usePageLanguage, useWords } from './language.tsx'
 import { provenName } from './names.ts'
 import { MarkLabel, MarkPatterns, Watermark } from './marks.tsx'
 import { SaidBody } from './said.tsx'
+import type { Source } from './source.ts'
 import { Day, Text, ValueView } from './values.tsx'
 
 interface ResultProps {
-  file: File
+  source: Source
   checked: CheckedCredential
   /** When it was checked. */
   at: string
   institution: string | undefined
   onOpen(file: File): void
+  onRetry(source: Source): void
 }
 
-export function Result({ file, checked, at, institution, onOpen }: ResultProps) {
+export function Result({ source, checked, at, institution, onOpen, onRetry }: ResultProps) {
   const words = useWords()
   const page = usePageLanguage()
   const languages = useMemo(() => languagesOf(checked.credential), [checked])
@@ -49,7 +50,7 @@ export function Result({ file, checked, at, institution, onOpen }: ResultProps) 
   const pages = read.diploma?.pages ?? []
   const what = [read.title, read.holder].flatMap((written) => (written ? written.text : []))
   return (
-    <main className={`result result--${TONES[result]}`}>
+    <>
       {mark && <MarkPatterns mark={mark} />}
       <Verdict result={result} what={what.join(' · ')} />
       <div className="why">
@@ -57,21 +58,21 @@ export function Result({ file, checked, at, institution, onOpen }: ResultProps) 
         <Reasons reasons={reasons} isRejected={mark === 'rejected'} />
         {mark === 'undetermined' && (
           <div className="why__retry">
-            <button type="button" className="button" onClick={() => onOpen(file)}>
+            <button type="button" className="button" onClick={() => onRetry(source)}>
               <Icon name="repeat" />
               {words.tryAgain}
             </button>
             <p>{words.meanwhile}</p>
           </div>
         )}
-        <a className="why__more" href="#checks">
+        <a className="why__more" href="#checks" onClick={goToChecks}>
           {words.seeChecks}
           <Icon name="down" />
         </a>
       </div>
       <div className="page">
         <Toolbar
-          name={file.name}
+          source={source}
           at={at}
           languages={languages}
           language={language}
@@ -114,8 +115,16 @@ export function Result({ file, checked, at, institution, onOpen }: ResultProps) 
           <Paper pages={pages} result={result} mark={mark} at={at} institution={institution} />
         )}
       </div>
-    </main>
+    </>
   )
+}
+
+/** As the browser does it, but without changing the address, that can say which credential is this. */
+function goToChecks(event: MouseEvent): void {
+  event.preventDefault()
+  const title = document.getElementById('checks')
+  title?.focus({ preventScroll: true })
+  title?.scrollIntoView()
 }
 
 const DRAWINGS: Readonly<Record<Answer, ReactNode>> = {
@@ -182,7 +191,7 @@ function Reasons({ reasons, isRejected }: { reasons: readonly Reason[]; isReject
 function BlockHead({ id, title, mark }: { id: string; title: string; mark: Mark | undefined }) {
   return (
     <div className="block__head">
-      <h2 className="block__title" id={id}>
+      <h2 className="block__title" id={id} tabIndex={-1}>
         {title}
       </h2>
       {mark && <MarkLabel mark={mark} />}
@@ -191,7 +200,7 @@ function BlockHead({ id, title, mark }: { id: string; title: string; mark: Mark 
 }
 
 interface ToolbarProps {
-  name: string
+  source: Source
   at: string
   languages: readonly string[]
   language: string
@@ -202,14 +211,21 @@ interface ToolbarProps {
 /** With more, there is no room for a button for each one. */
 const MOST_BUTTONS = 3
 
-function Toolbar({ name, at, languages, language, onLanguage, onOpen }: ToolbarProps) {
+function Toolbar({ source, at, languages, language, onLanguage, onOpen }: ToolbarProps) {
   const { file, formats } = useWords()
   return (
     <div className="toolbar">
       <p className="toolbar__file">
         <Icon name="file" />
         <span>
-          <span className="toolbar__name">{name}</span>
+          {'address' in source ? (
+            // Who has the link may want to keep it.
+            <a className="toolbar__name" href={source.address}>
+              {source.name}
+            </a>
+          ) : (
+            <span className="toolbar__name">{source.name}</span>
+          )}
           <span className="toolbar__when">{file.checkedAt(at)}</span>
         </span>
       </p>

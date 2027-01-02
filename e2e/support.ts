@@ -14,7 +14,9 @@ export const test = base.extend({
     page.on('console', (message) => {
       // The browser writes each answer that is an error, also the ones that are expected.
       const isAnswer = message.text().startsWith('Failed to load resource')
-      if (['error', 'warning'].includes(message.type()) && !isAnswer) wrong.push(message.text())
+      // Safari says when a page is reloaded that it cannot use a kind of memory, that nobody needs here.
+      const isNote = message.text().startsWith('This document is not cross-origin isolated')
+      if (['error', 'warning'].includes(message.type()) && !isAnswer && !isNote) wrong.push(message.text())
     })
     await use(page)
     expect(wrong).toEqual([])
