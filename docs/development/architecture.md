@@ -149,8 +149,8 @@ Las reglas que no se ven en el formato, y que cada una tiene su prueba:
   por debajo. Sin esto, cualquiera con un certificado personal podría fabricar el sello de una universidad.
 - **Cada servicio, para lo suyo.** Un prestador de certificados de la lista no vale como servicio de sellos de tiempo, ni al revés; y quien
   responde por una autoridad si un certificado está revocado tiene que tener permiso para eso.
-- **El emisor se compara con el certificado**, por su identificador y, si no lo hay, por su nombre. Un nombre distinto no basta para decir que
-  es otra organización, porque puede ser una traducción: entonces no se sabe.
+- **El emisor se compara con el certificado**, por su identificador y por su nombre. Si el identificador es otro, es otra organización. Un
+  nombre distinto no basta para decirlo, porque puede ser una traducción, ni tampoco para darlo por bueno: entonces no se sabe.
 - **No se visita la dirección que da un desconocido.** Un certificado dice dónde preguntar por él. Sólo se pregunta cuando ya se confía en su
   autoridad; si no, quien envía una credencial elegiría qué visita esta máquina.
 - **Lo que no se entiende se rechaza**: un algoritmo desconocido, varias firmas o algo que quien firmó marcó como crítico. SHA-1 no cuenta

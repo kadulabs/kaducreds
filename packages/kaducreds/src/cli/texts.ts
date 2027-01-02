@@ -281,7 +281,10 @@ function* aboutSeal({
 }
 
 const ISSUER: Texts<'issuer'> = {
-  same: ({ issuer }) => `La emite «${issuer}», que es quien la ha sellado.`,
+  // The name of the certificate. The other one is only what the credential says.
+  same: ({ seal }) => `La emite «${seal}», que es quien la ha sellado.`,
+  'other-name': ({ issuer, seal }) =>
+    `Dice que la emite «${issuer}», con el número de identificación de «${seal}», que es quien la ha sellado. Los nombres no se parecen: antes de darla por buena, averigua si son la misma organización.`,
   different: ({ issuer, seal }) => `Dice que la emite «${issuer}», pero la ha sellado «${seal}».`,
   'not-comparable': ({ issuer, seal }) =>
     `Dice que la emite «${issuer}» y la ha sellado «${seal}». Con lo que dicen la credencial y el certificado no se puede saber si son la misma organización.`,

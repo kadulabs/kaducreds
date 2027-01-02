@@ -75,7 +75,7 @@ export interface Checks {
   seal: Check<SealCode, Partial<SealDetails>>
   /** Who seals it is who the credential says that issues it. `not-proven` without a seal in which we trust. */
   issuer: Check<
-    'same' | 'different' | 'not-comparable' | 'not-proven',
+    'same' | 'other-name' | 'different' | 'not-comparable' | 'not-proven',
     { issuer: string | undefined; seal: string | undefined }
   >
   /** Its dates. */
@@ -301,8 +301,13 @@ function checkIssuer({ issuer }: Credential, certificate: Certificate | undefine
   if (!certificate) return { state: 'info', code: 'not-proven', details: { issuer: name, seal: undefined } }
   const { organization, name: sealName } = subjectOf(certificate)
   const code = compareIssuer(issuer, certificate)
-  const state = ({ same: 'ok', different: 'failed', 'not-comparable': 'unknown' } as const)[code]
-  return { state, code, details: { issuer: name, seal: organization ?? sealName } }
+  const states = {
+    same: 'ok',
+    'other-name': 'unknown',
+    different: 'failed',
+    'not-comparable': 'unknown',
+  } as const
+  return { state: states[code], code, details: { issuer: name, seal: organization ?? sealName } }
 }
 
 function dateOf(text: string | undefined): Date | undefined {

@@ -25,7 +25,8 @@ export function textOf(text: unknown): string | undefined {
   return listOf(es ?? Object.values(others)[0])[0]
 }
 
-export type IssuerComparison = 'same' | 'different' | 'not-comparable'
+/** `other-name`: the number is the same one, but it has the name of somebody else. */
+export type IssuerComparison = 'same' | 'other-name' | 'different' | 'not-comparable'
 
 /** `VATES-Q0000000J`, `ESQ0000000J` and `Q0000000J` are the same number of the same organisation. */
 function identifierForms(identifier: string): string[] {
@@ -41,6 +42,12 @@ const normalizeName = (name: string): string =>
     .replaceAll(/[^\p{Letter}\p{Number}]+/gu, '')
     .toUpperCase()
 
+/** One of them can have something else, such as its initials. But not so much that it is about another thing. */
+function areAlike(one: string, other: string): boolean {
+  const [short, long] = [normalizeName(one), normalizeName(other)].toSorted((a, b) => a.length - b.length)
+  return long!.includes(short!) && short!.length * 2 >= long!.length
+}
+
 /**
  * If the organisation that a credential says that issues it is the one of the certificate that seals it. Without this,
  * any organisation with a seal could issue credentials in the name of another one, and the seal would be right.
@@ -48,6 +55,7 @@ const normalizeName = (name: string): string =>
 export function compareIssuer(issuer: unknown, certificate: Certificate): IssuerComparison {
   const declared = (issuer ?? {}) as Issuer
   const { organization, organizationId } = subjectOf(certificate)
+  const names = Object.values(declared.legalName ?? {}).flatMap((name) => listOf(name))
   const identifiers = [
     declared.registration,
     declared.eIDASIdentifier,
@@ -59,9 +67,12 @@ export function compareIssuer(issuer: unknown, certificate: Certificate): Issuer
   if (identifiers.length > 0 && organizationId) {
     const sealed = identifierForms(organizationId)
     const matches = identifiers.some((one) => identifierForms(one).some((form) => sealed.includes(form)))
-    return matches ? 'same' : 'different'
+    if (!matches) return 'different'
+    // The number is of who has sealed it. Next to it, they could have written the name of another one.
+    return names.length === 0 || !organization || names.some((name) => areAlike(name, organization))
+      ? 'same'
+      : 'other-name'
   }
-  const names = Object.values(declared.legalName ?? {}).flatMap((name) => listOf(name))
   if (names.length === 0 || !organization) return 'not-comparable'
   // The same name is enough. Another one is not: it can be a translation, or a short form.
   return names.some((name) => normalizeName(name) === normalizeName(organization)) ? 'same' : 'not-comparable'

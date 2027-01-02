@@ -117,6 +117,46 @@ describe('who can seal in the name of a university', () => {
   })
 })
 
+describe('the name of who issues it', () => {
+  const issuerOf = async (legalName: Record<string, string>, organization = 'Academia Inventada') => {
+    // It is right: it says the number of the one that seals it.
+    const sealer = await issueCertificate(pki.root, {
+      subject: `C=ES, O=${organization}, 2.5.4.97=VATES-Q0000000J, CN=Sello`,
+      extensions: revocationExtensions,
+    })
+    // It is in some places, and it has to be the same one in all of them.
+    const text = JSON.stringify(example(), (name, value: unknown) =>
+      name === 'legalName' ? legalName : value,
+    )
+    const sealed = await seal(JSON.parse(text), { key: await keyOf(sealer), level: 'B' })
+    const { result, checks } = await verify(sealed)
+    return { result, ...checks.issuer }
+  }
+
+  test('cannot be the one of another organisation, with the number of who seals it', async () => {
+    expect(await issuerOf({ es: 'Universidad de Ejemplo', en: 'Example University' })).toEqual({
+      result: 'undetermined',
+      state: 'unknown',
+      code: 'other-name',
+      details: { issuer: 'Universidad de Ejemplo', seal: 'Academia Inventada' },
+    })
+  })
+
+  test.each([
+    [{ es: 'Universidad de Ejemplo', en: 'Example University' }, 'UNIVERSIDAD DE EJEMPLO'],
+    [{ es: 'Universitat de València. Estudi General' }, 'Universitat de Valencia'],
+    [{ es: 'Universidad de Ejemplo' }, 'Universidad de Ejemplo (UEJ)'],
+  ])('can be a little different: %j and %s', async (legalName, organization) => {
+    expect(await issuerOf(legalName, organization)).toMatchObject({ result: 'verified', code: 'same' })
+  })
+
+  test('is not the same one because it is inside the other', async () => {
+    expect(await issuerOf({ es: 'Universidad de Ejemplo, con ACME' }, 'ACME')).toMatchObject({
+      code: 'other-name',
+    })
+  })
+})
+
 describe('revoked and expired certificates', () => {
   const days = (count: number): Date => new Date(Date.now() + count * 24 * 60 * 60 * 1000)
   const whenRevoked = async (since: Date, check: () => Promise<void>): Promise<void> => {
