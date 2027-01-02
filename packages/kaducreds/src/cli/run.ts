@@ -13,7 +13,14 @@ import { importProgramme } from './import.ts'
 import { check, issue } from './programme.ts'
 import { revoke } from './revoke.ts'
 import { prepare, sign } from './sign.ts'
-import { describeTestSeal, describeValidation, describeVerification, help, messages } from './texts.ts'
+import {
+  describeTestSeal,
+  describeValidation,
+  describeVerification,
+  help,
+  messages,
+  toJson,
+} from './texts.ts'
 import { trustOf } from './trust.ts'
 
 /** `undetermined` is not a no: a service has not answered, for example, and later it can be different. */
@@ -181,8 +188,6 @@ function onlyOne(files: readonly string[]): string {
   if (other !== undefined) throw new CommandError(messages.tooMany(other))
   return file
 }
-
-const toJson = (value: unknown): string => JSON.stringify(value, null, 2)
 
 async function version(): Promise<string> {
   const content = await readFile(new URL('../../package.json', import.meta.url), 'utf8')

@@ -1,0 +1,5 @@
+# Asistentes inventados. Una fila por persona: con el modelo attendance.jsonld, de cada una sale una credencial.
+id;nombre;apellidos;correo;fecha;horas;póster
+0201;Marcos;Ejemplo Ejemplo;marcos@example.org;2026-11-20;8;Las abejas de la ciudad
+0202;Inés;Muestra Ejemplo;ines@example.org;2026-11-20;8;
+0203;Noa;Prueba Muestra;;2026-11-20;4;

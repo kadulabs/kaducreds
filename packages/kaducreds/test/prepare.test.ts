@@ -87,6 +87,16 @@ describe('what it has is not touched', () => {
     })
   })
 
+  test('a word of a vocabulary is not written in two ways', async () => {
+    const { primaryLanguage } = displayOf(example())
+    const spanish = { ...(primaryLanguage as unknown as object), prefLabel: { es: 'ESPAÑOL' } }
+    const given = own((credential) => (credential.credentialSubject.hasClaim['language'] = spanish))
+    given.displayParameter = { type: 'DisplayParameter', language: [spanish] } as object
+    const { credential } = await prepareCredential(given)
+    expect((await validateCredential(credential)).problems).toEqual([])
+    expect(JSON.stringify(credential)).not.toContain('"español"')
+  })
+
   test('one that is sealed', async () => {
     const { sign } = await startAuthority()
     await expectError(prepareCredential(await sign()), 'already-sealed')

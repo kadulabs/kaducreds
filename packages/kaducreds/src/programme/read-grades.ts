@@ -1,8 +1,9 @@
-import { codePattern } from '../data/fields.ts'
+import type { Row } from '../data/csv.ts'
+import { codePattern, isDay } from '../data/fields.ts'
 import { type Mistake, closest, mistake } from '../data/mistakes.ts'
+import { readTable } from '../data/table.ts'
 import { KaducredsError } from '../errors.ts'
 import { type Column, requiredColumns, reservedColumns } from './columns.ts'
-import { type Row, readCsv } from './csv.ts'
 import { type Mark, type StudentRecord, recordsOf } from './results.ts'
 import { type Programme, type Unit, unitsOf } from './schema.ts'
 
@@ -34,42 +35,27 @@ export function readGrades(
   programme: Programme,
   { now = new Date() }: { now?: Date } = {},
 ): StudentRecord[] {
-  const text = typeof content === 'string' ? content : decode(content)
-  if (text === undefined) return fail([mistake('not-utf8', {})])
-  const file = readCsv(text.replace(/^\uFEFF/, ''))
-  if ('mistake' in file) return fail([file.mistake])
-  const [header, ...rows] = file.rows
-  if (!header || rows.length === 0) return fail([mistake('grades-empty', {})])
-
-  const names = header.cells.findLastIndex((name) => name !== '') + 1
-  const columns = header.cells.slice(0, names)
-  const units = unitsOf(programme)
-  const inHeader = reviewHeader({ line: header.line, cells: columns }, rows, units)
+  const table = readTable(content)
+  if ('mistake' in table) return fail([table.mistake])
+  const { header, rows } = table
+  const inHeader = reviewHeader(header, rows, unitsOf(programme))
   if (inHeader.length > 0) return fail(inHeader)
 
-  const mistakes: Mistake[] = []
+  const mistakes = [...table.mistakes]
   const grades: Grades[] = []
   const today = lastDayIn(now)
   const earlier: Earlier = { students: new Map(), rows: new Map() }
   for (const row of rows) {
-    const read = readRow(row, columns, { programme, earlier, today })
+    const read = readRow(row, header.cells, { programme, earlier, today })
     mistakes.push(...read.mistakes)
     if (read.grades) grades.push(read.grades)
   }
-  if (mistakes.length > 0) return fail(mistakes)
+  if (mistakes.length > 0) return fail(mistakes.toSorted((a, b) => a.line! - b.line!))
   return recordsOf(programme, grades)
 }
 
 function fail(mistakes: Mistake[]): never {
   throw new KaducredsError('grades-wrong', { mistakes })
-}
-
-function decode(content: Uint8Array): string | undefined {
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(content)
-  } catch {
-    return undefined
-  }
 }
 
 const codesOf = ({ assessment: { parts, requirements = [] } }: Unit): string[] =>
@@ -116,11 +102,6 @@ function readRow(
   { programme, earlier, today }: { programme: Programme; earlier: Earlier; today: string },
 ): { mistakes: Mistake[]; grades?: Grades } {
   const units = unitsOf(programme)
-  // A spreadsheet can add empty cells at the end.
-  const written = Math.max(columns.length, cells.findLastIndex((cell) => cell !== '') + 1)
-  if (written !== columns.length || cells.length < columns.length)
-    return { mistakes: [mistake('cells-count', { line }, { cells: cells.length, columns: columns.length })] }
-
   const cell = (name: Column | (string & {})): string => cells[columns.indexOf(name)] ?? ''
   const mistakes: Mistake[] = []
   const check = (correct: boolean, wrong: () => Mistake): void => {
@@ -236,8 +217,3 @@ function toHundredths(value: string): number | undefined {
 
 /** Today, where the day starts first: 14 hours before than in UTC. */
 const lastDayIn = (now: Date): string => new Date(now.getTime() + 14 * 3_600_000).toISOString().slice(0, 10)
-
-function isDay(value: string): boolean {
-  const date = new Date(`${value}T00:00:00Z`)
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) && value.length === 10
-}

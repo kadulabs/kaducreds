@@ -2,6 +2,9 @@ import type { Mistake } from './data/mistakes.ts'
 import type { Problem } from './elm/validate.ts'
 import type { Pkcs11Problem } from './keys/pkcs11.ts'
 import { mistakeMessages } from './mistake-messages.ts'
+import { describeProblem } from './problem-messages.ts'
+
+export { describeProblem }
 
 // All that people read, except the texts of the commands, that are in `cli/texts.ts`. In Spanish, as in all the project.
 
@@ -15,45 +18,6 @@ export const formatDate = (date: Date): string =>
 
 const listOf = (items: readonly string[]): string => items.map((item) => `\n  - ${item}`).join('')
 const MOST_PROBLEMS = 15
-
-/** What has to be written, for each type of data that is often wrong. */
-const WANTED: Record<string, string> = {
-  dateTime: 'una fecha con su hora, como «2026-11-20T00:00:00+01:00»',
-  duration: 'una duración, como «PT8H», que son ocho horas',
-  langString: 'un texto con su idioma, como { "es": "…" }',
-}
-/** The reasons that a person can understand. The others are said as they come. */
-const REASONS: Record<string, (wanted: string, value: string) => string> = {
-  MinCount: () => 'falta',
-  MaxCount: () => 'hay más de los que puede haber',
-  UniqueLang: () => 'hay más de un texto en el mismo idioma',
-  Datatype: (wanted) => `tiene que ser ${WANTED[wanted] ?? wanted}`,
-  Class: (wanted) => `no es lo que pide el modelo europeo${wanted && `: tiene que ser ${wanted}`}`,
-  Node: (wanted) => `no es lo que pide el modelo europeo (${wanted})`,
-  Or: () => 'no es ninguna de las cosas que admite el modelo europeo',
-  'invalid property': () => 'no es una propiedad del modelo europeo',
-  'relative @type reference': (_, value) => `«${value}» no es un tipo del modelo europeo`,
-  'relative object reference': (_, value) =>
-    `«${value}» está donde tiene que ir un objeto, o la dirección que lo identifica`,
-  'unknown context': (_, value) => `«${value}» no es ninguno de los europeos`,
-}
-
-/** In which part of the credential. Inside the file, some have a name that is only of this time. */
-function placeOf({ node, type, title }: Problem): string {
-  const name = title ? `«${title}»` : /^(_:)?[bn]\d/.test(node ?? '') ? '' : node
-  const place = [type, name].filter(Boolean).join(' ')
-  return place && `(en ${place})`
-}
-
-export function describeProblem(problem: Problem): string {
-  const { property, message, rule = '', value = '' } = problem
-  const wanted = /<.*[/#](.+)>/.exec(message)?.[1] ?? ''
-  const text =
-    message === '∅'
-      ? 'no tiene ninguna propiedad del modelo europeo'
-      : (REASONS[rule]?.(wanted, value) ?? message)
-  return [property && `${property}:`, text, placeOf(problem)].filter(Boolean).join(' ')
-}
 
 export function describeProblems(problems: readonly Problem[]): string {
   const more = problems.length - MOST_PROBLEMS
@@ -119,12 +83,18 @@ export const errorMessages = {
     `La credencial dice que la emite «${issuer}», y el sello es de «${seal}»${sealId ? ` (${sealId})` : ''}. No se ha sellado.`,
   'already-sealed': () => 'La credencial ya está sellada.',
   'not-sealed': () => 'La credencial no está sellada.',
+  'credential-with-holes': () =>
+    'Es un modelo, con huecos como {{nombre}}. Genera antes las credenciales, con su tabla: kaducreds issue modelo.jsonld tabla.csv',
 
   // The data of a programme, and the grades
   'programme-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
     `Los datos del título no están bien:${describeMistakes(mistakes)}`,
   'grades-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
     `Las notas no están bien:${describeMistakes(mistakes)}`,
+  'template-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
+    `El modelo no está bien:${describeMistakes(mistakes)}`,
+  'table-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
+    `La tabla no está bien:${describeMistakes(mistakes)}`,
   'issued-not-valid': ({ code, problems }: { code: string; problems: Problem[] }) =>
     `La credencial de ${code} no cumple el modelo europeo. Es un fallo de Kadu Creds, y no de tus datos:${describeProblems(problems)}`,
 

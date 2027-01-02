@@ -19,7 +19,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | Terminada |
 | 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | Terminada |
 | 4 | Verlas y comprobarlas en una página web de la universidad | Terminada |
-| 5 | Emitir cualquier credencial del modelo europeo, escrita a mano o con otro programa | En marcha |
+| 5 | Emitir cualquier credencial del modelo europeo, escrita a mano o con otro programa | Terminada |
 
 ## Etapa 1: validar, sellar y verificar
 
@@ -71,7 +71,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-LIB-02 | Dibujar el diploma de cualquier credencial del modelo europeo, también con datos que no son del modelo |
 | RF-LIB-03 | Verla antes de sellarla, tal como va a quedar |
 | RF-LIB-04 | Poder anularla como las que se generan aquí |
-| RF-LIB-05 | Emitir muchas iguales con un modelo y una tabla, sin escribir una por persona |
+| RF-LIB-05 | Emitir muchas iguales con un modelo y una tabla, sin escribir una por persona. Ninguna puede llevar los datos de otra |
 
 ## Lo que se exige siempre
 

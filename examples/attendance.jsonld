@@ -1,0 +1,95 @@
+{
+  "type": [
+    "VerifiableCredential",
+    "EuropeanDigitalCredential"
+  ],
+  "issuer": {
+    "id": "https://example.org/#organisation",
+    "type": "Organisation",
+    "legalName": {
+      "es": "Universidad de Ejemplo"
+    },
+    "eIDASIdentifier": {
+      "type": "LegalIdentifier",
+      "notation": "VATES-Q0000000J",
+      "spatial": {
+        "id": "http://publications.europa.eu/resource/authority/country/ESP",
+        "type": "Concept",
+        "prefLabel": {
+          "es": "España"
+        },
+        "inScheme": {
+          "id": "http://publications.europa.eu/resource/authority/country",
+          "type": "ConceptScheme"
+        }
+      }
+    },
+    "location": {
+      "type": "Location",
+      "address": {
+        "type": "Address",
+        "countryCode": "http://publications.europa.eu/resource/authority/country/ESP"
+      }
+    }
+  },
+  "credentialSubject": {
+    "type": "Person",
+    "givenName": {
+      "es": "{{nombre}}"
+    },
+    "familyName": {
+      "es": "{{apellidos}}"
+    },
+    "fullName": {
+      "es": "{{nombre}} {{apellidos}}"
+    },
+    "contactPoint": {
+      "type": "ContactPoint",
+      "emailAddress": {
+        "id": "mailto:{{correo?}}",
+        "type": "Mailbox"
+      }
+    },
+    "hasClaim": {
+      "type": "LearningActivity",
+      "title": {
+        "es": "Taller de divulgación científica"
+      },
+      "description": {
+        "es": "Cómo preparar y presentar un póster para público no especialista."
+      },
+      "awardedBy": {
+        "type": "AwardingProcess",
+        "awardingBody": "https://example.org/#organisation",
+        "awardingDate": "{{fecha}}"
+      },
+      "workload": "PT{{horas}}H",
+      "additionalNote": [
+        {
+          "type": "Note",
+          "subject": {
+            "type": "Concept",
+            "prefLabel": {
+              "es": "Organiza"
+            }
+          },
+          "noteLiteral": {
+            "es": "Unidad de Cultura Científica"
+          }
+        },
+        {
+          "type": "Note",
+          "subject": {
+            "type": "Concept",
+            "prefLabel": {
+              "es": "Presentó"
+            }
+          },
+          "noteLiteral": {
+            "es": "{{póster?}}"
+          }
+        }
+      ]
+    }
+  }
+}
