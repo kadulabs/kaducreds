@@ -69,6 +69,8 @@ export const errorMessages = {
   'file-not-json': () => 'El fichero no es JSON. Una credencial es un fichero .jsonld o .json.',
   'not-a-credential': () =>
     'El fichero no es una credencial digital europea: no es del tipo EuropeanDigitalCredential ni VerifiableCredential.',
+  'credential-too-deep': ({ most }: { most: number }) =>
+    `El fichero tiene más de ${most} niveles, unos dentro de otros, y no se ha leído. Ninguna credencial de verdad los tiene.`,
   'credential-not-valid': ({ problems }: { problems: Problem[] }) =>
     `La credencial no cumple el modelo europeo, y no se ha sellado:${describeProblems(problems)}`,
   'issuer-not-of-the-seal': ({
