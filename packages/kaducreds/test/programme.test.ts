@@ -3,9 +3,17 @@ import { placesOf } from '../src/data/json-lines.ts'
 import { describeMistakes } from '../src/messages.ts'
 import { readProgramme } from '../src/programme/read-programme.ts'
 import { languagesOf } from '../src/programme/review-programme.ts'
-import { ProgrammeSchema } from '../src/programme/schema.ts'
+import { type Programme, ProgrammeSchema, isDegree } from '../src/programme/schema.ts'
 import { type Vocabulary, hasConcept } from '../src/vocabularies.ts'
-import { lineOf, mistakesOf, programmeText, programmeWith, replaced, summary } from './programme-support.ts'
+import {
+  lineOf,
+  mistakesOf,
+  programmeText,
+  programmeWith,
+  replaced,
+  standaloneText,
+  summary,
+} from './programme-support.ts'
 
 const mistakesIn = (text: string) => mistakesOf(() => readProgramme(text))
 
@@ -68,6 +76,32 @@ test('With decimals the credits also add up', () => {
     for (const [index, unit] of programme.microcredentials.entries()) unit.ects = ects[index]!
   })
   expect(mistakesIn(text)).toEqual([])
+})
+
+describe('Microcredentials that are not part of any degree', () => {
+  const missingIn = (text: string) =>
+    mistakesOf(() => readProgramme(text)).map(({ code, details }) => `${code} ${String(details['name'])}`)
+
+  test('There is nothing of the degree', () => {
+    const programme = readProgramme(standaloneText)
+    expect(isDegree(programme)).toBe(false)
+    expect(isDegree(readProgramme(programmeText))).toBe(true)
+  })
+
+  test('With something of the degree, all that it needs is missing, once', () => {
+    const withSomething = (something: Partial<Programme>) =>
+      missingIn(JSON.stringify({ ...JSON.parse(standaloneText), ...something }))
+    const { finalProject } = JSON.parse(programmeText) as Required<Programme>
+    expect(withSomething({ ects: 2 })).toEqual([
+      'field-missing code',
+      'field-missing kind',
+      'field-missing title',
+    ])
+    const all = ['code', 'kind', 'title', 'ects'].map((name) => `field-missing ${name}`)
+    expect(withSomething({ description: 'De qué trata' })).toEqual(all)
+    expect(withSomething({ entryMustBeProven: true })).toEqual(all)
+    expect(withSomething({ finalProject, graduateProfile: 'Para qué prepara' })).toEqual(all)
+  })
 })
 
 test('If something is translated, everything has to be', () => {

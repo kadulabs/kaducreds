@@ -1,5 +1,5 @@
 import type { Sent } from '../../api.ts'
-import type { Checks, SealCode, SealDetails } from 'kaducreds'
+import type { Checks, SealCode, SealDetails, WhyNotChecked } from 'kaducreds'
 import type { PartKind } from '../../reading/document.ts'
 import { provenName } from '../names.ts'
 import { formatsOf } from './format.ts'
@@ -91,6 +91,15 @@ const seal: Record<SealCode, (details: Details<'seal'>) => Reason & { check: str
   }),
 }
 
+/** Why it is not known if it is revoked. What is wrong in the list, its university will know. */
+const notChecked: Record<WhyNotChecked, string> = {
+  'seal-not-trusted': 'Sin un sello que valga, no se mira.',
+  'type-unknown': 'Lo dice de una forma que este visor no conoce. Pregunta a quien la emitió.',
+  offline: 'Este visor no tiene conexión.',
+  'list-unavailable': 'La lista de quien la emitió no contesta. Vuelve a intentarlo más tarde.',
+  'list-wrong': 'Donde dice que hay que mirarlo no está la lista de quien la emitió. Pregúntale.',
+}
+
 const kinds: Record<PartKind, string> = {
   person: 'De quien es',
   achievement: 'Lo que ha conseguido',
@@ -131,7 +140,10 @@ export const es = {
         title: 'Quién la emitió de verdad',
         text: 'El sello lleva el nombre de quien lo puso, y una autoridad responde de que es suyo.',
       },
-      { title: 'Si sigue vigente', text: 'Que ya vale y que no ha caducado.' },
+      {
+        title: 'Si sigue vigente',
+        text: 'Que ya vale, que no ha caducado y, si dice dónde mirarlo, que no la han anulado.',
+      },
     ],
     onlyPaper: '¿Solo tienes un PDF o un papel?',
     askForIt: 'Así no se puede comprobar. Pide a quien te lo dio el fichero de la credencial.',
@@ -200,6 +212,8 @@ export const es = {
     rejected: 'No la aceptes. Si la necesitas, pide otra a la persona o pregunta a quien dice emitirla.',
     expired: 'La emitió quien dice, pero ya no vale. Pregúntale si hay otra más reciente.',
     'not-yet': 'La emitió quien dice, pero todavía no vale. Vuelve a comprobarla cuando llegue el día.',
+    revoked: 'La emitió quien dice, pero después la anuló. Pregúntale si hay otra que la sustituya.',
+    suspended: 'La emitió quien dice, pero la ha suspendido. Pregúntale hasta cuándo.',
     'not-valid': 'La selló quien dice emitirla, pero está mal hecha. Pídele que la vuelva a emitir.',
   },
   meanwhile: 'Mientras tanto, no la des por buena, ni tampoco por falsa.',
@@ -233,10 +247,13 @@ export const es = {
       }),
     },
     validity: {
-      'in-force': (from: string | undefined, until: string | undefined): Reason => ({
-        title: 'Sigue vigente',
-        text: `${from ? `desde el ${day(from)}` : ''}${until ? ` hasta el ${day(until)}.` : `${from ? '. ' : ''}No caduca.`}`.trim(),
-      }),
+      /** If it expires and if it has been revoked are the same question for who asks it. */
+      'in-force': (from: string | undefined, until: string | undefined, isNotRevoked: boolean): Reason => {
+        const dates = [from && `desde el ${day(from)}`, until && `hasta el ${day(until)}`].filter(Boolean)
+        const rest = [!until && 'No caduca', isNotRevoked && 'No la han anulado'].filter(Boolean)
+        const sentences = [...(dates.length > 0 ? [dates.join(' ')] : []), ...rest]
+        return { title: 'Sigue vigente', text: `${sentences.join('. ')}.` }
+      },
       expired: (_: string | undefined, until: string | undefined): Reason => ({
         title: 'Ha caducado',
         text: `Valía hasta el ${day(until!)}.`,
@@ -247,11 +264,18 @@ export const es = {
       }),
     },
     status: {
-      'without-status': { title: '', text: '' },
-      'not-checked': {
+      'without-status': (): Reason => ({ title: '', text: '' }),
+      // It is said with the dates.
+      'not-revoked': (): Reason => ({ title: '', text: '' }),
+      revoked: (): Reason => ({ title: 'La han anulado', text: 'Quien la emitió dice que ya no vale.' }),
+      suspended: (): Reason => ({
+        title: 'La han suspendido',
+        text: 'Quien la emitió dice que, de momento, no vale.',
+      }),
+      'not-checked': ({ why }: Details<'status'>): Reason => ({
         title: 'No sabemos si la han anulado',
-        text: 'Dice dónde mirarlo, pero este visor todavía no sabe hacerlo. Pregunta a quien la emite.',
-      },
+        text: notChecked[why!],
+      }),
     },
     format: {
       valid: { title: '', text: '' },
@@ -378,10 +402,13 @@ export const es = {
       'not-yet': (from: string | undefined) => `Empieza a valer el ${day(from!)}.`,
     },
     status: {
-      'without-status':
+      'without-status': () =>
         'La credencial no dice dónde mirar si la han anulado. Si tienes dudas, pregunta a quien la emite.',
-      'not-checked':
-        'La credencial dice dónde mirar si la han anulado, pero este visor todavía no sabe hacerlo.',
+      'not-revoked': () => 'No está en la lista de las que ha anulado quien la emitió.',
+      revoked: () => 'Está en la lista de las que ha anulado quien la emitió: ya no vale.',
+      suspended: () => 'Está en la lista de las que ha suspendido quien la emitió: de momento, no vale.',
+      'not-checked': ({ why }: Details<'status'>) =>
+        `La credencial dice dónde mirar si la han anulado. ${notChecked[why!]}`,
     },
     format: {
       valid: 'Cumple el formato europeo de credenciales digitales.',

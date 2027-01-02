@@ -184,7 +184,9 @@ function layBody(section: Section, styles: Styles, palette: Palette): Body {
         [[each.text, text]],
         each.skills.map((skill) => [skill, small]),
       ])
-      return layTable([{ most: 190 }, {}, { header: section.skillsLabel, most: 400 }], rows, styles, palette)
+      const hasSkills = section.outcomes.some(({ skills }) => skills.length > 0)
+      const skills: Column = { ...(hasSkills && { header: section.skillsLabel }), most: 400 }
+      return layTable([{ most: 190 }, {}, skills], rows, styles, palette)
     }
     case 'assessment': {
       const { part, weight, grade } = section.columns

@@ -23,7 +23,7 @@ export const TextSchema = Type.Unsafe<Text>(
 export function object<Fields extends Record<string, TSchema>>(
   group: keyof typeof help,
   fields: Fields,
-  options: { description?: string } = {},
+  options: { description?: string; dependentRequired?: Record<string, string[]> } = {},
 ) {
   const descriptions: Readonly<Record<string, string>> = help[group]
   const described = Object.entries(fields).map(([name, schema]) => [

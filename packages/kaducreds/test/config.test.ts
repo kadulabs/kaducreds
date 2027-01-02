@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, expect, test } from 'vitest'
 import { readConfig } from '../src/config.ts'
 import type { Mistake } from '../src/data/mistakes.ts'
@@ -36,4 +36,27 @@ test.each([
     'config-wrong',
   )
   expect(summary((error.details as { mistakes: Mistake[] }).mistakes)).toEqual(['4 value-wrong'])
+})
+
+test('Where the list of the ones that are revoked is, and its register next to the configuration', async () => {
+  const list = 'https://example.org/credenciales/estado.jsonld'
+  const file = await configWith({ status: { list } })
+  expect(await readConfig(file)).toEqual({
+    status: { list, register: join(dirname(file), 'status-register.jsonl') },
+  })
+  const other = await configWith({ status: { list, register: '../registro.jsonl' } })
+  expect((await readConfig(other)).status?.register).toBe(join(dirname(other), '../registro.jsonl'))
+})
+
+test.each([
+  // Who keeps the network would say which ones are revoked.
+  'http://example.org/estado.jsonld',
+  // It is the address of a file.
+  'https://example.org',
+  'https://example.org/',
+  'https://example.org/estado.jsonld#3',
+  'https://ana:secreto@example.org/estado.jsonld',
+])('It is not an address for the list: %s', async (list) => {
+  const error = await expectError(readConfig(await configWith({ status: { list } })), 'config-wrong')
+  expect(summary((error.details as { mistakes: Mistake[] }).mistakes)).toEqual(['3 value-wrong'])
 })

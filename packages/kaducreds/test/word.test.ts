@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { filledDocument, templateDocument } from '../../../scripts/write_word_template.ts'
 import { readProgramme } from '../src/programme/read-programme.ts'
-import { type Unit } from '../src/programme/schema.ts'
+import { type Unit, isDegree } from '../src/programme/schema.ts'
 import { readProgrammeFromWord } from '../src/word/read-word.ts'
 import { readTables } from '../src/word/tables.ts'
 import { mistakesOf, programmeText } from './programme-support.ts'
@@ -32,11 +32,29 @@ describe('the data of a programme, from Word', () => {
     const missing = mistakesOf(() => readProgrammeFromWord(wordTemplate))
     expect(new Set(missing.map(({ code }) => code))).toEqual(new Set(['field-missing']))
     const names = missing.map(({ details }) => details['name'])
-    expect(names).toContain('Nombre')
+    expect(names).toContain('Nivel europeo (EQF)')
     expect(names).toContain('Resultado de aprendizaje')
     expect(names).toContain(UNIT)
     // It may not have it, and its table is still there, empty.
     expect(names).not.toContain('Proyecto final')
+  })
+
+  it('can be only of microcredentials, when what is of the degree is empty', () => {
+    const own = ['Código', 'Tipo de título', 'Nombre', 'De qué trata', 'Para qué prepara', 'Créditos ECTS']
+    const empty = draft()
+    for (const label of [...own, 'Hay que acreditar los requisitos'])
+      empty.set('Título', label, '').set('Título', label, '', { column: 2 })
+    for (const cells of empty.table('Proyecto final').slice(1)) cells.fill('', 1)
+    for (const name of ['Prueba', 'Requisito', 'Asignatura de'])
+      for (const cells of empty.table(name)) if (cells.includes('PROYECTO')) cells.fill('')
+    const { programme } = empty.read()
+    expect(isDegree(programme)).toBe(false)
+    expect(programme.microcredentials).toEqual(example.microcredentials)
+
+    // And with half of it, the rest is missing.
+    empty.set('Título', 'Nombre', 'Comunicación de la ciencia')
+    const missing = mistakesOf(() => empty.read()).map(({ cell: place, details }) => [place, details['name']])
+    expect(missing).toEqual(['Código', 'Tipo de título', 'Créditos ECTS'].map((name) => ['Título', name]))
   })
 
   it('are in the documents that the repository has, that are the ones of the script', () => {

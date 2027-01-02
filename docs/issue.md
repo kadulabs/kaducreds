@@ -9,7 +9,7 @@ Hacen falta tres ficheros:
 | Fichero | Quién lo prepara | Cada cuánto |
 |---|---|---|
 | [`kaducreds.json`](#la-universidad): qué universidad es | Quien instala el programa | Una vez |
-| [El título](#el-título), en Word o en JSON | Quien lo dirige o lo gestiona | Una vez, y al cambiar algo |
+| [El título](#el-título), o [la microcredencial suelta](#una-microcredencial-suelta), en Word o en JSON | Quien lo dirige o lo gestiona | Una vez, y al cambiar algo |
 | [Las notas](#las-notas), en CSV | La secretaría, con lo que diga el acta | Con cada acta |
 
 Los tres están en [`examples`](../examples), con una universidad, un título y unas personas inventados. Para probarlo con ellos, desde una copia
@@ -114,6 +114,25 @@ Cada parte dice qué resultados de aprendizaje consigue y cómo se evalúa (`ass
 
 Con las dos puede haber además `requirements`: lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases.
 
+### Una microcredencial suelta
+
+Si no es parte de ningún título, no pongas nada que sea sólo de él: `code`, `kind`, `title`, `ects`, `description`, `graduateProfile`, `entryMustBeProven` y
+`finalProject`. En Word, deja en blanco esas casillas de la tabla «Título» y la tabla del proyecto final. Lo demás se escribe igual.
+
+Hay [un ejemplo](../examples/microcredential.json), con [sus notas](../examples/microcredential-grades.csv):
+
+```bash
+pnpm kaducreds check examples/microcredential.json examples/microcredential-grades.csv
+```
+
+```text
+✔ Una microcredencial suelta, que no es de ningún título. Las credenciales salen en español e inglés.
+  DATOS  2 ECTS  Publicar datos de investigación
+```
+
+La credencial dice que es independiente. En el mismo fichero puede haber varias, si comparten quién las organiza, el nivel, la modalidad y los requisitos de
+acceso. Su código tiene que ser único en la universidad: con él se sabe que dos credenciales son de la misma microcredencial.
+
 ### ESCO
 
 [ESCO](https://esco.ec.europa.eu/es) es el catálogo europeo de capacidades y ocupaciones, y lo que entienden los servicios de empleo de toda la Unión.
@@ -212,7 +231,8 @@ De cada credencial salen dos ficheros, con el identificador del estudiante y el 
 Si alguno ya existe, no se escribe ninguno.
 
 > [!IMPORTANT]
-> Una credencial sellada no se puede retirar todavía. Mira un par de diplomas antes de sellar toda una promoción.
+> Mira un par de diplomas antes de sellar toda una promoción. Una credencial sellada no se corrige: sólo se puede [anular](revoke.md), y para eso hay
+> que decir dónde **antes de generarla**.
 
 Una persona puede tener la credencial de una microcredencial en diciembre y la del título en julio: las dos dicen que es el mismo logro.
 
@@ -221,7 +241,6 @@ Una persona puede tener la credencial de una microcredencial en diciembre y la d
 
 ## Lo que no hace
 
-- Una microcredencial suelta, que no es parte de ningún título.
 - Otras escalas, como la de A a F, ni mención o matrícula de honor.
 - Otros idiomas que no sean castellano e inglés.
 - El diploma tiene letras latinas. Un nombre en cirílico o en griego sale con las fuentes del ordenador, si las tiene: hay que mirarlo antes de

@@ -30,6 +30,11 @@ export const help = {
     sources:
       'las webs de las que el visor puede traer una credencial, con https:// y acabadas en «/», como ["https://example.org/credenciales/"]',
   },
+  status: {
+    list: 'la dirección donde publicas la lista de las credenciales anuladas, con https://, como "https://example.org/credenciales/estado.jsonld"',
+    register:
+      'el fichero donde se apunta qué sitio de la lista tiene cada credencial, y cuáles están anuladas. Si no se dice, "status-register.jsonl"',
+  },
   word: {
     labels:
       'cómo se llaman en tu documento los rótulos de la plantilla de Word, como { "Créditos ECTS": "Crèdits ECTS" }',
@@ -38,7 +43,8 @@ export const help = {
     language: 'el idioma principal, en el que están los textos que no dicen ninguno ("es" o "en")',
     code,
     kind: 'qué tipo de título es, como "Título de experto"',
-    title: 'el nombre del título, como tiene que salir en el diploma',
+    title:
+      'el nombre del título, como tiene que salir en el diploma. Si las microcredenciales son sueltas, no se pone nada que sea sólo del título',
     description: 'de qué trata, en una o dos frases',
     graduateProfile: 'para qué prepara',
     organiser: 'qué departamento, centro o instituto lo organiza',
@@ -72,7 +78,8 @@ export const help = {
     hours: 'las horas de trabajo del estudiante, contando las clases',
     weeks: 'cuántas semanas dura, un número entero',
     start: 'el día en que empieza, como "2026-10-01". Si no se dice, el del título',
-    standalone: 'si se puede cursar suelta, sin el resto del título (true o false)',
+    standalone:
+      'si se puede cursar suelta, sin el resto del título (true o false). Sólo cuenta si es parte de uno',
     subjects: 'las asignaturas o los módulos que tiene',
     learningOutcomes:
       'los códigos de los resultados de aprendizaje que se consiguen, como ["CON 1", "HAB 2"]',

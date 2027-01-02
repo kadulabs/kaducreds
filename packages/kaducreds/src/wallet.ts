@@ -79,8 +79,10 @@ export async function checkDeposit(
   const { credential, sealed } = readCredential(content)
   if (!sealed) throw new KaducredsError('not-sealed')
   const recipient = recipientOf(credential, to)
-  const { format, seal, issuer, validity } = (await verifyCredential(content, trust)).checks
+  const { format, seal, issuer, validity, status } = (await verifyCredential(content, trust)).checks
   const states = [format.state, seal.state, issuer.state, validity.state]
+  // One that does not say where to ask for it can be delivered.
+  if (status.code !== 'without-status') states.push(status.state)
   if (states.some((state) => state !== 'ok'))
     throw new KaducredsError(states.includes('failed') ? 'deposit-not-valid' : 'deposit-not-verified')
   if ((wallet?.url ?? EUROPASS_WALLET) === EUROPASS_WALLET && seal.details.trust?.kind !== 'european-list')

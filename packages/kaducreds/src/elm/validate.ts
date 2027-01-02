@@ -24,12 +24,17 @@ export interface Validation {
 const resource = (name: string): Promise<string> =>
   readFile(new URL(`../../resources/${name}`, import.meta.url), 'utf8')
 
+const CONTEXT_VC = 'https://www.w3.org/2018/credentials/v1'
+const CONTEXT_EDC = 'http://data.europa.eu/snb/model/context/edc-ap'
+/** Only in the ones that say where to ask if they have been revoked: the European model does not have those words. */
+export const STATUS_CONTEXT = 'https://www.w3.org/ns/credentials/status/v1'
+export const contextUrls: readonly string[] = [CONTEXT_VC, CONTEXT_EDC]
 /** Without the network: the address of the Commission is sometimes out of service, and a validation cannot depend on it. */
 const CONTEXTS: Record<string, string> = {
-  'https://www.w3.org/2018/credentials/v1': 'vc-v1.jsonld',
-  'http://data.europa.eu/snb/model/context/edc-ap': 'edc-ap-context.jsonld',
+  [CONTEXT_VC]: 'vc-v1.jsonld',
+  [CONTEXT_EDC]: 'edc-ap-context.jsonld',
+  [STATUS_CONTEXT]: 'status-v1.jsonld',
 }
-export const contextUrls: readonly string[] = Object.keys(CONTEXTS)
 
 async function documentLoader(url: string): Promise<RemoteDocument> {
   const name = CONTEXTS[url]

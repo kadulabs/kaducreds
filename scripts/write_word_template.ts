@@ -494,6 +494,10 @@ function contentOf(programme?: Json): string {
       'Partes opcionales',
       'El proyecto final, las asignaturas, los requisitos y ESCO. Si tu título no tiene alguna, deja su tabla en blanco.',
     ),
+    definition(
+      'Microcredenciales sueltas',
+      'Si las tuyas no son de ningún título, deja en blanco lo que es sólo de él: su código, su tipo, su nombre, de qué trata, para qué prepara, sus créditos, si hay que acreditar los requisitos y el proyecto final. Lo demás de la tabla «Título» vale para todas.',
+    ),
     ...languages
       .slice(1)
       .map((language) =>

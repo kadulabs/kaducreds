@@ -16,7 +16,7 @@ salga de tu máquina. [Qué es cada cosa](../README.md#qué-es-cada-cosa).
 | **Sello** | Nadie la ha cambiado, el certificado es de un prestador de confianza, era bueno cuando se selló y no estaba revocado | Falla cualquiera de esas cosas |
 | **Emisor** | Quien dice que la emite es quien la ha sellado, por su número de identificación y por su nombre | Son organizaciones distintas |
 | **Vigencia** | Las fechas de la credencial | Ha caducado, o todavía no vale |
-| **Anulación** | Si dice dónde preguntar si la han anulado | Nunca: todavía no se pregunta. Si lo dice, no se sabe |
+| **Anulación** | Si dice dónde mirar si la han anulado, lo que dice [la lista](revoke.md) de quien la emitió | Está anulada o suspendida |
 | **Acreditación** | Las acreditaciones que dice tener quien la emite | Sólo informa: nadie las comprueba |
 
 Que el **emisor** coincida es tan importante como el sello. Sin mirarlo, cualquier organización con un sello auténtico podría emitir
@@ -24,6 +24,10 @@ títulos en nombre de otra.
 
 El nombre que se enseña es el del certificado, que es el que ha comprobado una autoridad. Si la credencial trae el número de quien la ha sellado
 junto a un nombre que no se parece al suyo, no se da por buena: se dicen los dos, para que lo mire una persona.
+
+Si no dice dónde mirar si está **anulada**, sólo informa: es lo que pasa hoy con casi todas. Si lo dice y la lista no contesta, no es de quien la emitió
+o está en un formato desconocido, no se sabe, y no se da por buena. Sólo se mira cuando el sello es de confianza: si no, la dirección es la de un
+desconocido, y no se visita.
 
 ## Las tres respuestas
 
@@ -67,7 +71,7 @@ Para confiar además en otra autoridad, o sólo en ella, en `kaducreds.json`:
 
 ## Sin conexión
 
-Con `--offline` no se pregunta nada a nadie: valen las listas que ya se hayan descargado y lo que el sello lleve dentro. Una credencial de
+Con `--offline` no se pregunta nada a nadie, tampoco si la credencial está anulada. Valen las listas que ya se hayan descargado y lo que el sello lleve dentro. Una credencial de
 nivel `LT` o `LTA` lleva todo lo que hace falta; con una de nivel `B` o `T` no se puede saber si el certificado estaba revocado, y así lo
 dice.
 

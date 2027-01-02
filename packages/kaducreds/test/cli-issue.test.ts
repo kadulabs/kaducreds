@@ -31,6 +31,24 @@ describe('check', () => {
     expect([code, out.includes('estudiantes')]).toEqual([0, false])
   })
 
+  test.concurrent('Of a microcredential that is not part of any degree', async () => {
+    const own = ['microcredential.json', 'microcredential-grades.csv']
+    const { code, out } = await kaducreds('check', ...own)
+    expect(code).toBe(0)
+    expect(out).toContain(
+      '✔ Una microcredencial suelta, que no es de ningún título. Las credenciales salen en español e inglés.\n  DATOS  2 ECTS  Publicar datos de investigación',
+    )
+    expect(out).toContain('✔ Notas de 2 estudiantes: una credencial.')
+    expect(out).toContain('0101: DATOS')
+    expect(out).toContain('DATOS, sin superar: la calificación es 4,4 / 10')
+    expect(out).not.toContain('Sin el título')
+
+    const json = JSON.parse((await kaducreds('check', ...own, '--json')).out)
+    expect(json).not.toHaveProperty('programme')
+    expect(json.students[0]).toMatchObject({ id: '0101', credentials: ['DATOS'] })
+    expect(json.students[0]).not.toHaveProperty('award')
+  })
+
   test.concurrent('With errors, all of them and where', async () => {
     const wrong = replaced(replaced(gradesText, 'COM-1;7,75', 'COM-1;'), '2026-07-01', '01/07/2026')
     await writeFile(at('wrong.csv'), wrong)

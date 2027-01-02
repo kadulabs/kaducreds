@@ -1,5 +1,5 @@
 import type { Sent } from '../../api.ts'
-import type { Checks, SealCode, SealDetails } from 'kaducreds'
+import type { Checks, SealCode, SealDetails, WhyNotChecked } from 'kaducreds'
 import type { PartKind } from '../../reading/document.ts'
 import type { Words } from './es.ts'
 import { provenName } from '../names.ts'
@@ -91,6 +91,14 @@ const seal: Record<SealCode, (details: Details<'seal'>) => Reason & { check: str
   }),
 }
 
+const notChecked: Record<WhyNotChecked, string> = {
+  'seal-not-trusted': 'Without a seal that is good, we do not look.',
+  'type-unknown': 'It says it in a way that this viewer does not know. Ask the issuer.',
+  offline: 'This viewer has no connection.',
+  'list-unavailable': 'The list of the issuer does not answer. Try again later.',
+  'list-wrong': 'Where it says to look, there is no list of the issuer. Ask them.',
+}
+
 const kinds: Record<PartKind, string> = {
   person: 'Whose it is',
   achievement: 'What was achieved',
@@ -131,7 +139,10 @@ export const en: Words = {
         title: 'Who really issued it',
         text: 'The seal carries the name of who made it, and an authority confirms that it is theirs.',
       },
-      { title: 'Whether it is still valid', text: 'That it is already valid, and has not expired.' },
+      {
+        title: 'Whether it is still valid',
+        text: 'That it is already valid, that it has not expired and, if it says where to look, that it has not been withdrawn.',
+      },
     ],
     onlyPaper: 'Do you only have a PDF or a printed copy?',
     askForIt: 'It cannot be checked like that. Ask whoever gave it to you for the file of the credential.',
@@ -200,6 +211,9 @@ export const en: Words = {
       'Do not accept it. If you need it, ask the person for another one, or ask whoever it says issued it.',
     expired: 'Its issuer is who it says, but it is no longer valid. Ask them whether there is a newer one.',
     'not-yet': 'Its issuer is who it says, but it is not valid yet. Check it again when the day comes.',
+    revoked:
+      'Its issuer is who it says, but they withdrew it later. Ask them whether another one replaces it.',
+    suspended: 'Its issuer is who it says, but they have suspended it. Ask them until when.',
     'not-valid': 'Who it says issues it has sealed it, but it is badly made. Ask them to issue it again.',
   },
   meanwhile: 'In the meantime, do not take it as authentic, nor as false.',
@@ -230,10 +244,12 @@ export const en: Words = {
       'not-proven': () => ({ title: 'It is not known who issued it', text: 'The seal does not prove it.' }),
     },
     validity: {
-      'in-force': (from, until) => ({
-        title: 'It is still valid',
-        text: `${from ? `since ${day(from)}` : ''}${until ? ` until ${day(until)}.` : `${from ? '. ' : ''}It does not expire.`}`.trim(),
-      }),
+      'in-force': (from, until, isNotRevoked) => {
+        const dates = [from && `since ${day(from)}`, until && `until ${day(until)}`].filter(Boolean)
+        const rest = [!until && 'It does not expire', isNotRevoked && 'It has not been withdrawn']
+        const sentences = [...(dates.length > 0 ? [dates.join(' ')] : []), ...rest.filter(Boolean)]
+        return { title: 'It is still valid', text: `${sentences.join('. ')}.` }
+      },
       expired: (_, until) => ({ title: 'It has expired', text: `It was valid until ${day(until!)}.` }),
       'not-yet': (from) => ({
         title: 'It is not valid yet',
@@ -241,11 +257,20 @@ export const en: Words = {
       }),
     },
     status: {
-      'without-status': { title: '', text: '' },
-      'not-checked': {
+      'without-status': () => ({ title: '', text: '' }),
+      'not-revoked': () => ({ title: '', text: '' }),
+      revoked: () => ({
+        title: 'It has been withdrawn',
+        text: 'Its issuer says that it is no longer valid.',
+      }),
+      suspended: () => ({
+        title: 'It has been suspended',
+        text: 'Its issuer says that, for now, it is not valid.',
+      }),
+      'not-checked': ({ why }) => ({
         title: 'We do not know whether it has been withdrawn',
-        text: 'It says where to look, but this viewer cannot do it yet. Ask the issuer.',
-      },
+        text: notChecked[why!],
+      }),
     },
     format: {
       valid: { title: '', text: '' },
@@ -372,10 +397,14 @@ export const en: Words = {
       'not-yet': (from) => `It will be valid from ${day(from!)}.`,
     },
     status: {
-      'without-status':
+      'without-status': () =>
         'The credential does not say where to look whether it has been withdrawn. If in doubt, ask the issuer.',
-      'not-checked':
-        'The credential says where to look whether it has been withdrawn, but this viewer cannot do it yet.',
+      'not-revoked': () => 'It is not in the list of the ones that its issuer has withdrawn.',
+      revoked: () => 'It is in the list of the ones that its issuer has withdrawn: it is no longer valid.',
+      suspended: () =>
+        'It is in the list of the ones that its issuer has suspended: for now, it is not valid.',
+      'not-checked': ({ why }) =>
+        `The credential says where to look whether it has been withdrawn. ${notChecked[why!]}`,
     },
     format: {
       valid: 'It follows the European format for digital credentials.',

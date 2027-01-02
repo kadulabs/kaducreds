@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, test } from 'vitest'
 import { type DepositOptions, depositCredential } from '../src/wallet.ts'
 import { expectError, example, startAuthority } from './support.ts'
+import { listOf, startWeb, withStatus } from './status-support.ts'
 import { MAINTENANCE, startFakeWallet } from './wallet-support.ts'
 
 const authority = await startAuthority()
 const { url, received, reply } = await startFakeWallet()
+const web = await startWeb()
 const trust = { roots: [authority.pki.root.certificate], lists: false } as const
 
 /** The one that the example has. */
@@ -75,6 +77,14 @@ describe('What is not sent', () => {
       'deposit-not-verified',
       deposit({ trust: { ...trust, offline: true } }, withoutProofs),
     )
+  })
+
+  test('One that is revoked, nor one whose list is not there yet', async () => {
+    const list = web.address()
+    const credential = JSON.stringify(await authority.sign({}, withStatus(list)))
+    await expectNothingSent('deposit-not-verified', deposit({}, credential))
+    web.publish(list, await authority.sign({ skipChecks: true }, listOf(list, { revoked: [7] })))
+    await expectNothingSent('deposit-not-valid', deposit({}, credential))
   })
 
   test('One with a seal that is not European, to the wallet of Europass', async () => {

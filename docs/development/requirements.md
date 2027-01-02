@@ -4,11 +4,12 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 
 ## El recorrido
 
-1. Una persona técnica prepara los datos de un título: sus microcredenciales, qué se aprende en ellas y cómo se evalúan.
+1. Una persona técnica prepara los datos de un título, o de una microcredencial suelta: sus microcredenciales, qué se aprende en ellas y cómo se evalúan.
 2. Con las notas de una promoción, `kaducreds` genera una credencial por cada microcredencial superada, y otra por el título completo.
 3. Las sella con el sello de la universidad.
 4. Cada estudiante recibe las suyas, en su cartera Europass o por otra vía.
 5. Quien recibe una la comprueba, y ve qué dice y quién la emitió.
+6. Si una se emitió por error, la universidad la anula, y quien la comprueba lo sabe.
 
 ## Las etapas
 
@@ -35,7 +36,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-VER-04 | Comprobar que quien la emite es quien la sella |
 | RF-VER-05 | Distinguir lo que está mal de lo que no se ha podido comprobar |
 | RF-VER-06 | Verificar sin conexión lo que lleve dentro todo lo necesario |
-| RF-VER-07 | Preguntar a quien la emitió si la ha anulado. **Pendiente** |
+| RF-VER-07 | Preguntar a quien la emitió si la ha anulado, y no creer a nadie más |
 | RF-USO-01 | Usarlo como comando y como librería, con los mismos resultados, y con respuestas que otro programa pueda leer |
 
 ## Etapa 2: del título y las notas a la credencial
@@ -47,7 +48,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-03 | Generar una credencial por cada microcredencial superada y otra por el título, enlazadas entre sí |
 | RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
 | RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
-| RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título. **Pendiente** |
+| RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título |
 | RF-GEN-07 | Comprobar que lo que un título dice de ESCO es lo que dice ESCO. Se puede desactivar, y después de la primera vez funciona sin conexión |
 
 ## Etapas 3 y 4
@@ -56,6 +57,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 |---|---|
 | RF-IMP-01 | Leer los datos de un título de un documento de Word con una plantilla conocida, y decir qué falta |
 | RF-ENT-01 | Dejar una credencial en la cartera Europass de un estudiante |
+| RF-ANU-01 | Anular una credencial que ya está entregada, sin decir en público de quién es. Lo elige cada universidad antes de emitirla |
 | RF-VIS-01 | Una página web, con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica |
 | RF-VIS-02 | Una credencial que no es válida no puede parecerlo, tampoco en una captura de un trozo de la página ni impresa |
 | RF-VIS-03 | Abrir en el visor una credencial desde una dirección, sin tener el fichero. Sólo de las webs que elija la universidad |

@@ -43,6 +43,8 @@ for await (const { student, code, credential, pdf } of issueCredentials({
 }
 ```
 
+- **`isDegree(programme)`** dice si los datos son de un título, o de [microcredenciales sueltas](issue.md#una-microcredencial-suelta). Sin título, cada estudiante no
+  tiene `award`.
 - **`readProgrammeFromWord(contenido)`** lee el título de [un documento de Word](issue.md#en-word). Da `programme`, y en `ignored` las tablas que no ha leído.
 - **`readProgramme`** y **`readGrades`** también admiten texto. Si algo está mal, el error lleva en `details.mistakes` todos los fallos, cada uno
   con su línea o, en un Word, con su tabla y su fila (`cell`), y `describeMistake` lo cuenta en castellano.
@@ -74,6 +76,24 @@ const { status, viewerUrl } = await depositCredential(await readFile('diploma.se
 - **`wallet-rejected`** es un no a esa credencial. **`wallet-unavailable`** es que el servicio no funciona, después de reintentarlo: no insistas
   con las demás.
 - **Guarda tú a quién se ha entregado ya.** Los justificantes los escribe el comando, y no la librería. Lo demás está en [la guía](deliver.md).
+
+## Anular
+
+```ts
+import { openStatusRegister, sealStatusList } from 'kaducreds'
+
+const register = await openStatusRegister('status-register.jsonl', 'https://example.org/credenciales/estado.jsonld')
+issueCredentials({ institution, programme, records, status: register }) // cada una, con su sitio en la lista
+
+const ids = ['urn:credential:5d0c2f1e-…']
+const list = await sealStatusList(register.listWith(ids), { institution, key }) // lo que se publica
+await register.revoke(ids)
+```
+
+- **Sella la lista antes de apuntarlo en el registro**: si el sello falla, no ha cambiado nada.
+- **Una credencial de otro programa** también puede estar en la lista: `register.assign(id)` da el `credentialStatus` que tiene que llevar, junto al contexto
+  `https://www.w3.org/ns/credentials/status/v1`.
+- Lo demás está en [la guía](revoke.md).
 
 ## Los errores
 
