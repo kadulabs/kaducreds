@@ -110,8 +110,6 @@ se envía la huella de cada credencial, y no la credencial.
 | `pinEnv` | La variable con el PIN, si lo pide |
 | `authorize` | `false` si el prestador no pide autorizar cada firma |
 
-Está probado con un prestador simulado, y con ninguno real.
-
 ## El nivel
 
 | `level` | Demuestra | Cuándo |

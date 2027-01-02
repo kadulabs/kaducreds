@@ -4,7 +4,7 @@ Credenciales digitales europeas para universidades: títulos y microcredenciales
 comprobar sin llamar a quien los emitió. Es una librería de TypeScript, un comando, `kaducreds`, y una página web para verlas, con licencia libre.
 
 > [!NOTE]
-> El proyecto está empezando. Hace todo el recorrido, pero [todavía no se ha usado con un sello real](#lo-que-todavía-no-hace).
+> El proyecto está empezando: todavía no hay ninguna versión publicada.
 
 ## Qué es una credencial digital europea
 
@@ -136,9 +136,6 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
 
 ## Lo que todavía no hace
 
-- **No se ha probado con el sello real de una universidad.** Se ha probado con sellos de prueba, con la
-  [librería oficial de firma](https://github.com/esig/dss) de la Comisión Europea, que acepta los nuestros y nosotros los suyos, y
-  verificando una credencial real. Falta abrir una de las nuestras en el visor de Europass y dejarla en una cartera, que sólo admite sellos reales.
 - **Las credenciales anuladas no las ve todo el mundo.** El visor de Europass todavía no mira si lo están.
 - **Las listas de confianza se descargan por HTTPS, pero no se comprueba su propia firma.**
   [Por qué](docs/development/architecture.md#las-listas-de-confianza).
