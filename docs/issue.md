@@ -31,6 +31,7 @@ pnpm kaducreds issue examples/programme.json examples/grades.csv --config exampl
     "address": "Plaza Mayor, 1, 28000 Madrid",
     "website": "https://example.org",
     "color": "#7b1e3a",
+    "secondaryColor": "#b07d2b",
     "logo": "logo.svg"
   }
 }
@@ -42,13 +43,15 @@ pnpm kaducreds issue examples/programme.json examples/grades.csv --config exampl
 | `taxId` | El NIF. **Tiene que ser el del certificado del sello**: si no, `sign` no sella |
 | `country`, `address`, `website` | El país, con dos letras, la dirección postal y la página web |
 | `color` | Su color, con `#` y seis cifras o letras de la A a la F. Si no se dice, un azul |
+| `secondaryColor` | Otro color, para los detalles. Si no se dice, el mismo |
 | `logo` | Un fichero SVG o PNG, de hasta 500 kB, junto a la configuración. Si es apaisado (al menos dos veces y media más ancho que alto), se entiende que lleva el nombre dentro; si no, el nombre se escribe al lado |
 | `logoForDark` | `true` si el logotipo está hecho para un fondo oscuro |
-| `diploma` | Un diseño propio para el diploma, [con HTML y CSS](diploma.md). Si no se dice, se hace con el nombre, el color y el logotipo |
+| `cover` | [Una portada propia](cover.md), hecha con HTML y CSS. Hay varias de ejemplo. Si no se dice, se pone la de serie |
 | `quality` | El sistema interno de garantía de calidad: `name`, y su página en `website` |
 | `timeZone` | La zona horaria. Si no se dice, `Europe/Madrid` |
 
-El nombre, el color y el logotipo se llaman igual que en Kadu Forms, y sirven los mismos.
+El nombre, el color y el logotipo se llaman igual que en Kadu Forms, y sirven los mismos. Con ellos se hace el diploma entero: la portada y las páginas de detalle que van
+detrás.
 
 Para ver el diploma de un título antes de tener a quién dárselo:
 
@@ -251,7 +254,7 @@ Una persona puede tener la credencial de una microcredencial en diciembre y la d
 - Otras escalas, como la de A a F, ni mención o matrícula de honor.
 - Otros idiomas que no sean castellano e inglés.
 - El diploma tiene letras latinas. Un nombre en cirílico o en griego sale con las fuentes del ordenador, si las tiene: hay que mirarlo antes de
-  sellar. Con [un diseño propio](diploma.md) no sale si no hay una letra para él.
+  sellar. Con [una portada propia](cover.md) no sale si no hay una letra para él.
 
 Si hace falta algo de esto, o un certificado que no es de un título ni de una microcredencial, [escribe tú la credencial](own-credentials.md): el diploma, el
 sello y lo demás son los mismos.

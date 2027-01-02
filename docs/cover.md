@@ -1,23 +1,48 @@
-# El diploma de tu universidad
+# La portada de la credencial
 
-Para quien se ocupa de la imagen de una universidad. Con su nombre, su color y su logotipo, [la configuración](issue.md#la-universidad) ya da un diploma que es
-suyo. Si tiene que ser otro, como el que entrega en papel, se pone su diseño: una página web de una sola hoja, con HTML y CSS, sin programar nada.
+Para quien se ocupa de la imagen de una universidad. El diploma de una credencial tiene dos partes:
+
+- **La portada** es la primera página, la que se ve en una cartera digital. La puede diseñar cada universidad, entera.
+- **Las demás páginas** las hace Kadu Creds con lo que diga cada credencial: qué se aprende, cómo se evalúa, quién la emite. De ellas se eligen los dos colores, el
+  nombre y el logotipo, que están en [la configuración](issue.md#la-universidad).
+
+![La segunda página de un diploma: el logotipo arriba, los títulos en granate con una línea dorada, y en dos columnas qué es, de qué se compone, qué se aprende y quién lo emite](images/other-pages.png)
+
+Sin tocar nada hay una portada de serie, que también usa esos colores, ese nombre y ese logotipo. Si quieres otra, parte de una de las de ejemplo o haz la tuya. Es una página web de
+una sola hoja, con HTML y CSS, sin programar nada.
 
 Vale para todo lo que sale de aquí: [los títulos y las microcredenciales](issue.md), y [las credenciales propias](own-credentials.md).
 
-El diseño es el de la primera página, que es la que se ve en una cartera digital. Detrás, Kadu Creds sigue poniendo las de siempre, con los
-resultados de aprendizaje, la evaluación y los datos de quien emite.
+## Las de ejemplo
 
-## Empezar
+Están en [`examples/covers`](../examples/covers). Son para copiarlas y cambiarlas, y todas se adaptan a tus colores y a tu logotipo.
 
-1. **Copia [el ejemplo](../examples/own-design/diploma.html)** en una carpeta junto a `kaducreds.json`, que aquí se llama `diseno`.
+| ![Portada sobria: una línea vertical separa los rótulos de los datos](images/covers/sober.png) | ![Portada clásica: un marco doble, con el logotipo arriba y todo centrado](images/covers/classic.png) |
+|---|---|
+| **[Sobria](../examples/covers/sober)**: la tipografía y una línea, sin nada más | **[Clásica](../examples/covers/classic)**: un marco doble y letra con remates, todo centrado |
+| ![Portada moderna: el nombre arriba, muy grande, y debajo una franja granate con el curso](images/covers/modern.png) | ![Portada viva: figuras geométricas de colores a la derecha y el texto a la izquierda](images/covers/vivid.png) |
+| **[Moderna](../examples/covers/modern)**: una franja de tu color, y el nombre a todo lo ancho | **[Viva](../examples/covers/vivid)**: figuras con tus dos colores |
+| ![Portada de gala: fondo granate oscuro con un haz de luz y el nombre en dorado](images/covers/elegant.png) | ![Portada vertical: una hoja vertical con el nombre arriba y una columna granate abajo a la derecha](images/covers/vertical.png) |
+| **[De gala](../examples/covers/elegant)**: fondo oscuro, y el nombre en el color secundario | **[Vertical](../examples/covers/vertical)**: para el que se cuelga en la pared |
+
+Pruébalas con tu título sin cambiar la configuración:
+
+```bash
+kaducreds preview titulo.json --cover portada/cover.html
+```
+
+## Poner la tuya
+
+1. **Copia la carpeta de una de ejemplo** junto a `kaducreds.json`. Aquí se llama `portada`.
 2. **Di dónde está**, en `kaducreds.json`:
 
    ```json
    {
      "institution": {
        "name": "Universidad de Ejemplo",
-       "diploma": "diseno/diploma.html"
+       "color": "#7b1e3a",
+       "secondaryColor": "#b07d2b",
+       "cover": "portada/cover.html"
      }
    }
    ```
@@ -28,24 +53,20 @@ resultados de aprendizaje, la evaluación y los datos de quien emite.
    kaducreds preview titulo.json
    ```
 
-Deja un PDF, `diploma-preview.pdf`, con cada diploma del título en cada idioma, y dos veces: a nombre de una persona cualquiera, y de otra con un nombre
-larguísimo. Si algo no queda bien, lo dice:
+Deja un PDF, `diploma-preview.pdf`. Primero van todas las portadas, en cada idioma y dos veces: a nombre de una persona cualquiera, y de otra con un nombre larguísimo. Detrás van
+las demás páginas. Si algo no queda bien, lo dice:
 
 ```text
-✘ diseno/diploma.html: hay 2 errores
+✘ portada/cover.html: hay 2 errores
   - Línea 31: «{{grade}}» está vacío. Si alguien puede no tenerlo, pon ese trozo entre «{{#grade}}» y «{{/grade}}».
   - Página 2, página 4: {{student}} no cabe en su sitio. Dale más espacio, o haz que se encoja: «white-space: nowrap; text-fit: shrink».
 ```
 
-Pruébalo con todo lo que emitas, y no sólo con un título: también sirve con [una credencial propia](own-credentials.md) y con
-[un modelo con huecos](own-credentials.md#muchas-iguales). Un taller no tiene créditos ni nota, y el diseño es el mismo.
-
-Así queda el del ejemplo, sin cambiar nada:
-
-![Diploma con el diseño del ejemplo: arriba, en blanco, la universidad y el nombre de Inés Muestra Ejemplo; abajo, en granate, el título de Comunicación de la ciencia](images/own-design.png)
+Pruébala con todo lo que emitas, y no sólo con un título: también sirve con [una credencial propia](own-credentials.md) y con
+[un modelo con huecos](own-credentials.md#muchas-iguales). Un taller no tiene créditos ni nota, y la portada es la misma.
 
 > [!TIP]
-> Un asistente de inteligencia artificial lo hace bien si le das esta página, el ejemplo y una imagen de vuestro diploma en papel. Pásale lo que diga `preview`, y
+> Un asistente de inteligencia artificial lo hace bien si le das esta página, una de las de ejemplo y una imagen de vuestro diploma en papel. Pásale lo que diga `preview`, y
 > mira tú el resultado.
 
 ## Los datos
@@ -64,7 +85,8 @@ Cada dato se pide por su nombre, entre llaves dobles: `{{student}}`.
 | `level` | El nivel europeo | Sí |
 | `date`, `until` | La fecha, y hasta cuándo vale | Sí |
 | `notice` | El aviso de que lo que vale es el fichero sellado, y no la imagen | |
-| `color`, `logo` | Los de la configuración: `background: {{color}}` y `<img src="{{logo}}">` | `logo` |
+| `color`, `secondaryColor` | Los de la configuración: `background: {{color}}`. Si sólo hay uno, los dos son ese | |
+| `logo` | El de la configuración: `<img src="{{logo}}">`. Si es para fondo oscuro, está también `{{#logoForDark}}` | Sí |
 | `language` | El idioma: `es` o `en` | |
 
 **Lo que puede faltar se pone dentro de una parte**, que se quita entera si no hay dato, con lo que lo rodea:
@@ -100,12 +122,13 @@ Expediente {{credential.credentialSubject.identifier}}
 - **Es un A4 horizontal.** Vertical, con `@page { size: A4 portrait }`. Las medidas en milímetros son las del papel.
 - **El CSS va en `<style>`.** Se admite casi todo lo que sirve para colocar cosas en una página: flexbox, grid, posiciones, degradados, giros, SVG. Lo que no tiene
   efecto, `preview` lo avisa.
-- **Las imágenes y las letras van en la carpeta del diseño**, o en otra dentro de ella. No se descarga nada de internet, así que el diploma sale igual dentro de diez
+- **Las imágenes y las letras van en la carpeta de la portada**, o en otra dentro de ella. No se descarga nada de internet, así que el diploma sale igual dentro de diez
   años.
 - **No se ejecuta ningún programa**: nada de `<script>`.
 - **La hoja no tiene márgenes**, y `<body>` la ocupa entera.
+- **Para que valga cualquier color**, se puede fijar su claridad, de 0 (negro) a 1 (blanco), y dejar lo demás: `oklch(from {{color}} 0.3 c h)`. Así lo hacen las de ejemplo.
 
-Las letras que ya están son Public Sans (normal y seminegrita) e Ibarra Real Nova (cursiva, seminegrita y negrita). Otra se añade con su fichero, si su licencia lo permite:
+Las letras que ya están son Public Sans (normal y seminegrita) e Ibarra Real Nova (cursiva, seminegrita y negrita). Otra se añade con su fichero, TTF o WOFF2, si su licencia lo permite:
 
 ```css
 @font-face {
@@ -122,7 +145,8 @@ Es lo que más falla. Hay dos maneras, y las dos necesitan una caja con su anchu
 
 - **Que se encoja**: `white-space: nowrap; text-fit: shrink`. Todos los nombres ocupan una línea, y los largos tienen la letra más pequeña.
   No le pongas `letter-spacing`, porque ese espacio no se encoge.
-- **Que ocupe varias líneas**: deja sitio debajo, o coloca lo demás con flexbox para que baje.
+- **Que ocupe varias líneas**: deja sitio debajo, o coloca lo demás con flexbox para que baje. Con `text-fit: shrink`, sin `nowrap`, sólo encoge si un apellido no cabe entero
+  en una línea.
 
 Con el nombre de un curso pasa lo mismo.
 
@@ -137,7 +161,7 @@ Antes de generar la primera credencial se miran **todos** los diplomas, porque u
 Se dice de quién es por su identificador, y nunca por su nombre:
 
 ```text
-El diploma no queda bien con el diseño diseno/diploma.html:
+No todas las credenciales quedan bien con la portada portada/cover.html:
 - 0017-COM-1, 0017-COM-2: {{student}} no cabe en su sitio. Dale más espacio, o haz que se encoja: «white-space: nowrap; text-fit: shrink».
 ```
 
@@ -148,4 +172,4 @@ Lo que no se comprueba es si se lee bien. Un texto gris claro sobre blanco no da
 Se pueden poner como imágenes, pero **no valen nada**. Cualquiera puede copiar una firma dibujada, y quien la ve puede creer que es lo que demuestra que el
 diploma es auténtico. Lo que lo demuestra es [el sello electrónico](seal.md) del fichero, que se comprueba en [un visor](verify.md).
 
-Por eso conviene que el diseño lleve siempre `{{notice}}`, y que no tenga una firma ni un código QR que parezcan una garantía.
+Por eso conviene que la portada lleve siempre `{{notice}}`, y que no tenga una firma ni un código QR que parezcan una garantía.
