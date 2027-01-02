@@ -158,20 +158,28 @@ function layIssuer(
 function paginate(sections: LaidSection[], sheet: Sheet, gap: number): Page[] {
   const pages = fill(sections, sheet, gap, { from: 1, bottom: sheet.bottom })
   if (sheet.columns.length === 1) return pages
-  for (let bottom = sheet.top + 100; bottom < sheet.bottom; bottom += 8) {
+  // With less, a short section would be divided.
+  const least = Math.max(100, ...sections.filter((each) => isShort(each, sheet)).map(wholeOf))
+  for (let bottom = sheet.top + least; bottom < sheet.bottom; bottom += 8) {
     const even = fill(sections, sheet, gap, { from: pages.length, bottom })
     if (even.length === pages.length) return even
   }
   return pages
 }
 
+const wholeOf = ({ opening, rows }: LaidSection): number => heightOf([opening, ...rows])
+
+const isShort = (section: LaidSection, { top, bottom }: Sheet): boolean =>
+  wholeOf(section) < (bottom - top) / 2
+
 /** Column after column. From the page `last.from` on, they can end before. */
 function fill(
   sections: LaidSection[],
-  { columns, top, bottom }: Sheet,
+  sheet: Sheet,
   gap: number,
   last: { from: number; bottom: number },
 ): Page[] {
+  const { columns, top, bottom } = sheet
   const pages: Page[] = []
   let column = columns.length
   let y = Infinity
@@ -189,10 +197,10 @@ function fill(
     pages.at(-1)?.push({ piece, x: columns[column]!, y, hasLine })
     y += piece.height
   }
-  for (const { opening, rows } of sections) {
+  for (const section of sections) {
+    const { opening, rows } = section
     // A short section is not divided, and a long one starts with three rows at least.
-    const whole = heightOf([opening, ...rows])
-    const start = whole < (bottom - top) / 2 ? whole : heightOf([opening, ...rows.slice(0, 3)])
+    const start = isShort(section, sheet) ? wholeOf(section) : heightOf([opening, ...rows.slice(0, 3)])
     y += gap
     if (y + start > limit) turn()
     put(opening)
