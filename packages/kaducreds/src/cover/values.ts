@@ -8,6 +8,8 @@ export const LOGO = 'kaducreds:logo'
 const FACTS: readonly FactName[] = ['credits', 'work', 'grade', 'level', 'date', 'until']
 /** What the credential says in any other place: `credential.credentialSubject.identifier`. */
 const ANY = /^credential(?:\.[\w@-]+)+$/
+/** What the university adds, by its label in any language: `note.Aprobado por`. */
+const NOTE = 'note.'
 
 export const names: Names = {
   texts: [
@@ -25,13 +27,18 @@ export const names: Names = {
     'logo',
   ],
   sections: ['programme', 'unit', 'logoForDark'],
-  inside: { facts: ['label', 'value'] },
-  isOther: (name) => ANY.test(name) || hasConcept('language', name),
+  inside: { facts: ['label', 'value'], notes: ['label', 'value'] },
+  isOther: (name) =>
+    ANY.test(name) || (name.startsWith(NOTE) && name !== NOTE) || hasConcept('language', name),
 }
 
 /** What a cover can ask for, of the diploma of a person in one language. */
 export function valueOf(content: DiplomaContent, name: string): Value | undefined {
-  const { institution, facts, scope, language } = content
+  const { institution, facts, notes, scope, language } = content
+  if (name.startsWith(NOTE)) {
+    const own = notes.filter(({ names: labels }) => labels.includes(name.slice(NOTE.length)))
+    return own.map(({ value }) => value).join(', ')
+  }
   if (ANY.test(name)) return content.find(name.slice('credential.'.length))
   if ((FACTS as readonly string[]).includes(name)) return facts.find((fact) => fact.name === name)?.value
   switch (name) {
@@ -54,6 +61,8 @@ export function valueOf(content: DiplomaContent, name: string): Value | undefine
       return institution.logo?.forDark
     case 'facts':
       return facts.map(({ label, value }) => ({ label, value }))
+    case 'notes':
+      return notes.map(({ label, value }) => ({ label, value }))
     case 'programme':
     case 'unit':
       return scope === name

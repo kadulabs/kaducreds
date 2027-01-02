@@ -134,9 +134,11 @@ export interface ListTable {
   /** The list to which the things go: of the programme or, if they have an owner, of it. */
   list: string
   /** The column that says to which parts of the programme, or to which learning outcomes, each row belongs. */
-  owner?: { label: string; is: 'unit' | 'outcome' }
+  owner?: { label: string; is: 'unit' | 'outcome' | 'any' }
   /** The field with the text that is in the columns of the languages. */
   text: string
+  /** The field with what goes in the same cell after the text and a colon. */
+  after?: Row
   /** The other columns. */
   columns: readonly Row[]
 }
@@ -195,6 +197,22 @@ export const listTables: readonly ListTable[] = [
     owner: { label: 'Asignatura de', is: 'unit' },
     text: 'title',
     columns: [{ label: 'Créditos ECTS', field: 'ects', kind: 'number', optional: true }],
+  },
+  {
+    name: 'Otro dato de',
+    list: 'otherData',
+    owner: { label: 'Otro dato de', is: 'any' },
+    text: 'label',
+    after: { label: 'Rótulo: texto', field: 'text', kind: 'text', optional: true },
+    columns: [
+      {
+        label: 'Columna en las notas',
+        field: 'column',
+        kind: 'plain',
+        optional: true,
+        help: 'si cambia con cada estudiante, el nombre de su columna en las notas, como «REGISTRO»',
+      },
+    ],
   },
   {
     name: 'Capacidad de ESCO',

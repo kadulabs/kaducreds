@@ -47,6 +47,7 @@ describe('the data of a programme, from Word', () => {
     for (const cells of empty.table('Proyecto final').slice(1)) cells.fill('', 1)
     for (const name of ['Prueba', 'Requisito', 'Asignatura de'])
       for (const cells of empty.table(name)) if (cells.includes('PROYECTO')) cells.fill('')
+    for (const cells of empty.table('Otro dato de')) if (cells[0] === 'COM') cells.fill('')
     const { programme } = empty.read()
     expect(isDegree(programme)).toBe(false)
     expect(programme.microcredentials).toEqual(example.microcredentials)

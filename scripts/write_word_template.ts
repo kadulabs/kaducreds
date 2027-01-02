@@ -54,6 +54,7 @@ const columnWidths: Record<string, number> = {
   kind: 1644,
   weight: 964,
   ects: 1134,
+  column: 1474,
 }
 
 /** How many empty rows the template has in each list. */
@@ -64,6 +65,7 @@ const emptyRows: Record<string, number> = {
   'assessment/requirements': 2,
   esco: 6,
   occupations: 3,
+  otherData: 4,
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -343,10 +345,19 @@ function formTable(form: FormName, data?: Json): string {
 
 const widthOf = (column: Row): number => columnWidths[column.field] ?? CODE_WIDTH
 
+/** `Aprobado por: el Consejo de Gobierno`, in each language. */
+const together = (before: unknown, after: unknown): Json =>
+  Object.fromEntries(
+    languages.map((language) => [
+      language,
+      [translated(before, language), translated(after, language)].filter(Boolean).join(': '),
+    ]),
+  )
+
 /** A table with a row for each thing of a list. */
 function listTable(name: string, programme?: Json): string {
   written.add(name)
-  const { name: heading, owner, text, columns } = list(name)
+  const { name: heading, owner, text, after, columns } = list(name)
   const first = columns.find((column) => column.label === heading)
   const others = columns.filter((column) => column !== first)
   const ownerRow: Row | undefined = owner && { label: owner.label, field: 'owner', kind: 'codes' }
@@ -369,7 +380,7 @@ function listTable(name: string, programme?: Json): string {
       answerCell(column, valueOf(thing, column.field), { width: widthOf(column), keepNext })
     const cells = [
       ...before.map(answer),
-      ...textCells(thing[text], textColumn, { keepNext }),
+      ...textCells(after ? together(thing[text], thing[after.field]) : thing[text], textColumn, { keepNext }),
       ...others.map(answer),
     ]
     return tableRow(cells, rowHeight.ofList)
@@ -383,12 +394,13 @@ function listTable(name: string, programme?: Json): string {
 
 /** The things that go in a list, each one with the code of the one it belongs to. */
 function thingsOf(programme: Json, { list: name, owner }: ListTable): Json[] {
-  const owners =
-    owner?.is === 'unit'
-      ? [...(programme.microcredentials as Json[]), programme.finalProject as Json | undefined]
-      : owner?.is === 'outcome'
-        ? (programme.learningOutcomes as Json[])
-        : [programme]
+  const units = [...(programme.microcredentials as Json[]), programme.finalProject as Json | undefined]
+  const owners = {
+    unit: units,
+    outcome: programme.learningOutcomes as Json[],
+    any: [programme, ...units],
+    none: [programme],
+  }[owner?.is ?? 'none']
   return owners.flatMap((each) =>
     ((valueOf(each, name) ?? []) as Json[]).map((thing) => ({ ...thing, owner: owner && each?.code })),
   )
@@ -492,7 +504,7 @@ function contentOf(programme?: Json): string {
     ),
     definition(
       'Partes opcionales',
-      'El proyecto final, las asignaturas, los requisitos y ESCO. Si tu título no tiene alguna, deja su tabla en blanco.',
+      'El proyecto final, las asignaturas, los requisitos, los otros datos y ESCO. Si tu título no tiene alguna, deja su tabla en blanco.',
     ),
     definition(
       'Microcredenciales sueltas',
@@ -587,6 +599,18 @@ function contentOf(programme?: Json): string {
       text: 'Qué hay que cumplir.',
     }),
     listTable('assessment/requirements', programme),
+
+    paragraph('Heading1', 'Otros datos'),
+    optional(
+      'Lo que tu universidad quiere que diga la credencial y no tiene sitio en las demás tablas, como quién aprobó el título o el número de registro del diploma. Una fila por cada dato.',
+    ),
+    columnHelp('otherData', {
+      owner:
+        'El código del título, de la microcredencial o del proyecto final. Si son varios, separados por comas.',
+      text: 'Qué dato es, dos puntos, y qué dice: «Aprobado por: Consejo de Gobierno». Si cambia con cada estudiante, sólo qué dato es.',
+      column: 'Sólo si cambia con cada estudiante: cómo se llama su columna en las notas, como *REGISTRO*.',
+    }),
+    listTable('otherData', programme),
 
     paragraph('Heading1', 'ESCO', { pageBreakBefore: true }),
     paragraph(

@@ -29,7 +29,9 @@ export interface DiplomaContent {
   pageOf: (page: number, pages: number) => string
   /** After the first page, in this order. Each one can be longer than a page. */
   sections: Section[]
-  /** What the credential says in any other place, for who draws their own. */
+  /** What the university wants to say and the model has no place for. It is also in the sections. */
+  notes: readonly LabelledNote[]
+  /** What the credential says in any other place, for who makes their own cover. */
   find: (path: string) => string | undefined
 }
 
@@ -40,6 +42,13 @@ export interface Fact {
   name?: FactName
   label: string
   value: string
+}
+
+export interface LabelledNote {
+  label: string
+  value: string
+  /** The label in each language: a cover is the same for all of them. */
+  names: readonly string[]
 }
 
 export interface Paragraph {

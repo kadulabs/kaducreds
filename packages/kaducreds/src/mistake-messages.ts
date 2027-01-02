@@ -56,7 +56,7 @@ export const mistakeMessages = {
   'cover-page-wrong': ({ value }: { value: string }) =>
     `el tamaño «${value}» no se admite. La portada es «A4 landscape» (horizontal) o «A4 portrait» (vertical).`,
   'cover-value-empty': ({ name }: { name: string }) =>
-    `«{{${name}}}» está vacío. Si alguien puede no tenerlo, pon ese trozo entre «{{#${name}}}» y «{{/${name}}}».`,
+    `«{{${name}}}» está vacío. Si alguien puede no tenerlo, pon ese trozo entre «{{#${name}}}» y «{{/${name}}}».${name.startsWith('note.') ? ' Si lo tienen todos, mira que el rótulo esté igual que en los datos.' : ''}`,
   'cover-file-wrong': ({ file, why }: { file: string; why: keyof typeof FILE_PROBLEMS }) =>
     `«${file}» ${FILE_PROBLEMS[why]}`,
   'cover-letters-missing': ({ letters }: { letters: string }) =>
@@ -85,6 +85,10 @@ export const mistakeMessages = {
   'text-wrong': ({ value }: { value: unknown }) =>
     `${shorten(value)} no vale. Tiene que ser un texto, o uno por idioma: { "es": "…", "en": "…" }.`,
   'code-repeated': ({ value }: { value: string }) => `el código «${value}» ya está en otro sitio.`,
+  'other-data-empty': ({ label, text, column }: { label: string; text: string; column: string }) =>
+    `«${label}» no dice nada. Si es lo mismo para todos, falta su texto («${text}»); si cambia con cada estudiante, su columna en las notas («${column}»).`,
+  'other-data-twice': ({ text, column }: { text: string; column: string }) =>
+    `tiene «${text}» y «${column}», y sólo puede tener uno: o es lo mismo para todos, o lo dicen las notas.`,
   'column-reserved': ({ value }: { value: string }) =>
     `«${value}» es el nombre de otra columna de las notas. Elige otro código.`,
   'outcome-unknown': ({ value, codes }: { value: string; codes: readonly string[] }) =>
@@ -194,5 +198,7 @@ export const mistakeMessages = {
   'pass-or-fail': ({ name, value }: { name: string; value: string }) =>
     `«${name}» tiene que ser APTO o NO APTO, y es «${value}».`,
   'cell-not-used': ({ name, unit }: { name: string; unit: string }) =>
-    `«${name}» no se evalúa en ${unit}. Deja la celda vacía.`,
+    `«${name}» no es de ${unit}. Deja la celda vacía.`,
+  'own-data-missing': ({ name }: { name: string }) =>
+    `falta «${name}». Si este estudiante no lo tiene, escribe un guion: «-».`,
 } as const

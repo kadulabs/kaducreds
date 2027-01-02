@@ -4,7 +4,7 @@ import type { Esco } from '../esco.ts'
 import { type Language, type Text, languages } from '../languages.ts'
 import { hasConcept } from '../vocabularies.ts'
 import { reservedColumns } from './columns.ts'
-import { type Programme, type Unit, isDegree, unitsOf } from './schema.ts'
+import { type OtherData, type Programme, type Unit, isDegree, ownColumnsOf, unitsOf } from './schema.ts'
 
 /** What a schema cannot say: that some parts agree with others, and that the codes exist. With `esco`, also the ones of ESCO. */
 export function reviewProgramme(programme: Programme, source: Source, esco?: Esco): Mistake[] {
@@ -24,7 +24,10 @@ export function reviewProgramme(programme: Programme, source: Source, esco?: Esc
     ...units.flatMap(({ unit, pointer }) => [
       ...unknownOutcomes(unit, outcomes, `${pointer}/learningOutcomes`, at),
       ...reviewAssessment(unit, `${pointer}/assessment`, source),
+      ...reviewOtherData(unit.otherData, pointer, codesOf(unit), source),
     ]),
+    // A row of the grades says things of a part of the degree and also of the degree.
+    ...reviewOtherData(programme.otherData, '', unitsOf(programme).flatMap(columnsOf), source),
     ...(isDegree(programme) && programme.ects !== sum
       ? [mistake('credits-sum', at('/ects'), { total: programme.ects, sum })]
       : []),
@@ -114,6 +117,34 @@ function reviewAssessment({ assessment }: Unit, pointer: string, { at, nameOf }:
   if (unweighed.length === 0 && sum !== 100)
     unweighed.push(mistake('weights-sum', at(`${pointer}/parts`), { sum }))
   return [...mistakes, ...unweighed]
+}
+
+const codesOf = ({ assessment: { parts, requirements = [] } }: Unit): string[] =>
+  [...parts, ...requirements].map(({ code }) => code)
+const columnsOf = (unit: Unit): string[] => [...codesOf(unit), ...ownColumnsOf(unit)]
+
+function reviewOtherData(
+  data: readonly OtherData[] = [],
+  owner: string,
+  taken: readonly string[],
+  { at, nameOf }: Source,
+): Mistake[] {
+  const used = new Set(taken)
+  return data.flatMap(({ label, text, column }, index) => {
+    const pointer = `${owner}/otherData/${index}`
+    const names = { text: nameOf(`${pointer}/text`), column: nameOf(`${pointer}/column`) }
+    if (column === undefined) {
+      if (text !== undefined) return []
+      const [first = ''] = typeof label === 'string' ? [label] : Object.values(label)
+      return [mistake('other-data-empty', at(pointer), { label: first, ...names })]
+    }
+    if (text !== undefined) return [mistake('other-data-twice', at(pointer), names)]
+    const place = at(`${pointer}/column`)
+    if (reservedColumns.includes(column)) return [mistake('column-reserved', place, { value: column })]
+    if (used.has(column)) return [mistake('code-repeated', place, { value: column })]
+    used.add(column)
+    return []
+  })
 }
 
 // ---- ESCO -----------------------------------------------------------------------------------------------------------

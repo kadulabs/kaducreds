@@ -5,10 +5,12 @@ import { readTable } from '../data/table.ts'
 import { KaducredsError } from '../errors.ts'
 import { type Column, requiredColumns, reservedColumns } from './columns.ts'
 import { type Mark, type StudentRecord, recordsOf } from './results.ts'
-import { type Programme, type Unit, unitsOf } from './schema.ts'
+import { type Programme, type Unit, ownColumnsOf, unitsOf } from './schema.ts'
 
 /** What a row says of a student in a part of the programme, already checked. */
 export interface Grades {
+  /** Of the file. */
+  line: number
   student: Student
   unit: Unit
   /** The day of the minutes. */
@@ -16,6 +18,8 @@ export interface Grades {
   marks: ReadonlyMap<string, Mark>
   requirementsNotMet: string[]
   entryProven: boolean
+  /** What is only of this student, by the name of its column. Empty, if the row says that they do not have it. */
+  ownData: ReadonlyMap<string, string>
 }
 
 export interface Student {
@@ -38,20 +42,22 @@ export function readGrades(
   const table = readTable(content)
   if ('mistake' in table) return fail([table.mistake])
   const { header, rows } = table
-  const inHeader = reviewHeader(header, rows, unitsOf(programme))
+  const inHeader = reviewHeader(header, rows, programme)
   if (inHeader.length > 0) return fail(inHeader)
 
   const mistakes = [...table.mistakes]
   const grades: Grades[] = []
   const today = lastDayIn(now)
-  const earlier: Earlier = { students: new Map(), rows: new Map() }
+  const earlier: Earlier = { students: new Map(), rows: new Map(), ownData: new Map() }
   for (const row of rows) {
     const read = readRow(row, header.cells, { programme, earlier, today })
     mistakes.push(...read.mistakes)
     if (read.grades) grades.push(read.grades)
   }
+  const records = recordsOf(programme, grades)
+  mistakes.push(...missingData(programme, records, grades, header))
   if (mistakes.length > 0) return fail(mistakes.toSorted((a, b) => a.line! - b.line!))
-  return recordsOf(programme, grades)
+  return records
 }
 
 function fail(mistakes: Mistake[]): never {
@@ -61,8 +67,10 @@ function fail(mistakes: Mistake[]): never {
 const codesOf = ({ assessment: { parts, requirements = [] } }: Unit): string[] =>
   [...parts, ...requirements].map(({ code }) => code)
 
-function reviewHeader({ line, cells }: Row, rows: readonly Row[], units: readonly Unit[]): Mistake[] {
-  const known = [...reservedColumns, ...new Set(units.flatMap(codesOf))]
+function reviewHeader({ line, cells }: Row, rows: readonly Row[], programme: Programme): Mistake[] {
+  const units = unitsOf(programme)
+  const own = [programme, ...units].flatMap(ownColumnsOf)
+  const known = [...reservedColumns, ...new Set([...units.flatMap(codesOf), ...own])]
   const missing = requiredColumns
     .filter((name) => !cells.includes(name))
     .map((name) => mistake('column-missing', { line }, { name, units: undefined }))
@@ -90,10 +98,46 @@ function reviewHeader({ line, cells }: Row, rows: readonly Row[], units: readonl
   return [...needed, ...strange]
 }
 
+/** What a credential that is going to be issued would say of a student, and the grades do not. */
+function missingData(
+  programme: Programme,
+  records: readonly StudentRecord[],
+  grades: readonly Grades[],
+  header: Row,
+): Mistake[] {
+  const rows = Map.groupBy(grades, ({ student }) => student.id)
+  const missing = records.flatMap(({ student, results, award }) => {
+    const own = rows.get(student.id)!
+    const passed = results.filter((result) => result.passed).map(({ unit }) => unit)
+    return [
+      ...passed.flatMap((unit) =>
+        columnsWithout(
+          unit,
+          own.filter((row) => row.unit === unit),
+        ),
+      ),
+      ...(award?.awarded ? columnsWithout(programme, own) : []),
+    ]
+  })
+  return [...Map.groupBy(missing, ({ name }) => name)].flatMap(([name, all]) => {
+    if (header.cells.includes(name))
+      return all.map(({ line }) => mistake('own-data-missing', { line }, { name }))
+    const units = [...new Set(all.map(({ code }) => code))]
+    return [mistake('column-missing', { line: header.line }, { name, units })]
+  })
+}
+
+const columnsWithout = (owner: Programme | Unit, rows: readonly Grades[]) =>
+  ownColumnsOf(owner)
+    .filter((name) => !rows.some(({ ownData }) => ownData.has(name)))
+    .map((name) => ({ name, code: owner.code!, line: rows.at(-1)!.line }))
+
 /** What the previous rows say, to find what does not agree. */
 interface Earlier {
   students: Map<string, { student: Student; line: number }>
   rows: Map<string, number>
+  /** Of the degree, that any row of the student can say. */
+  ownData: Map<string, { text: string; line: number }>
 }
 
 function readRow(
@@ -102,6 +146,7 @@ function readRow(
   { programme, earlier, today }: { programme: Programme; earlier: Earlier; today: string },
 ): { mistakes: Mistake[]; grades?: Grades } {
   const units = unitsOf(programme)
+  const ofDegree = ownColumnsOf(programme)
   const cell = (name: Column | (string & {})): string => cells[columns.indexOf(name)] ?? ''
   const mistakes: Mistake[] = []
   const check = (correct: boolean, wrong: () => Mistake): void => {
@@ -144,13 +189,39 @@ function readRow(
   if (same) mistakes.push(mistake('row-repeated', at, { unit: code, line: same }))
   else earlier.rows.set(`${id} ${code}`, line)
 
-  const read = readMarks(unit, cell, columns, line)
+  const read = readMarks(
+    unit,
+    cell,
+    columns.filter((name) => !ofDegree.includes(name)),
+    line,
+  )
   mistakes.push(...read.mistakes)
+  const ownData = new Map(
+    [...ofDegree, ...ownColumnsOf(unit)].flatMap((name) => {
+      const text = cell(name)
+      return text === '' ? [] : [[name, /^[-–—]$/.test(text) ? '' : text] as const]
+    }),
+  )
+  for (const name of ofDegree.filter((one) => ownData.has(one))) {
+    const [key, text] = [`${id} ${name}`, ownData.get(name)!]
+    const first = earlier.ownData.get(key)
+    if (!first) earlier.ownData.set(key, { text, line })
+    else if (first.text !== text) mistakes.push(mistake('student-differs', at, { name, line: first.line }))
+  }
   if (mistakes.length > 0) return { mistakes }
   const { marks, requirementsNotMet } = read
   return {
     mistakes,
-    grades: { student, unit, date, marks, requirementsNotMet, entryProven: yesOrNo(entryProven) ?? false },
+    grades: {
+      line,
+      student,
+      unit,
+      date,
+      marks,
+      requirementsNotMet,
+      entryProven: yesOrNo(entryProven) ?? false,
+      ownData,
+    },
   }
 }
 
@@ -172,11 +243,12 @@ function reviewStudent(student: Student, line: number, { students }: Earlier): M
 }
 
 function readMarks(
-  { code: unit, assessment: { parts, requirements = [], scale } }: Unit,
+  unit: Unit,
   cell: (name: string) => string,
   columns: readonly string[],
   line: number,
 ): { mistakes: Mistake[]; marks: Map<string, Mark>; requirementsNotMet: string[] } {
+  const { parts, requirements = [], scale } = unit.assessment
   const mistakes: Mistake[] = []
   const marks = new Map<string, Mark>()
   for (const { code: name } of parts) {
@@ -194,9 +266,9 @@ function readMarks(
     else if (met === undefined) mistakes.push(mistake('yes-or-no', { line }, { name, value }))
     if (met === false) requirementsNotMet.push(name)
   }
-  const own = [...reservedColumns, ...parts.map(({ code }) => code), ...requirements.map(({ code }) => code)]
+  const own = [...reservedColumns, ...codesOf(unit), ...ownColumnsOf(unit)]
   const others = columns.filter((name) => !own.includes(name) && cell(name) !== '')
-  mistakes.push(...others.map((name) => mistake('cell-not-used', { line }, { name, unit })))
+  mistakes.push(...others.map((name) => mistake('cell-not-used', { line }, { name, unit: unit.code })))
   return { mistakes, marks, requirementsNotMet }
 }
 

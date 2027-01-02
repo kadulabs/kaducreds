@@ -35,6 +35,15 @@ const AssessmentSchema = object('assessment', {
   requirements: Type.Optional(Type.Array(object('part', { code: PlainText, title: TextSchema }))),
 })
 
+/** What a university wants to say, and the model has no place for it. */
+const OtherDataSchema = Type.Array(
+  object('otherData', {
+    label: TextSchema,
+    text: Type.Optional(TextSchema),
+    column: Type.Optional(PlainText),
+  }),
+)
+
 const UnitSchema = object('unit', {
   code: Code,
   title: TextSchema,
@@ -47,6 +56,7 @@ const UnitSchema = object('unit', {
   subjects: Type.Optional(Type.Array(object('subject', { title: TextSchema, ects: Type.Optional(Amount) }))),
   learningOutcomes: Type.Array(PlainText, { minItems: 1 }),
   assessment: AssessmentSchema,
+  otherData: Type.Optional(OtherDataSchema),
 })
 
 const programmeFields = {
@@ -72,11 +82,19 @@ const programmeFields = {
   learningOutcomes: Type.Array(LearningOutcomeSchema, { minItems: 1 }),
   microcredentials: Type.Array(UnitSchema, { minItems: 1 }),
   finalProject: Type.Optional(UnitSchema),
+  otherData: Type.Optional(OtherDataSchema),
 }
 /** What a degree has to have. Without any of it, the microcredentials are not part of anything. */
 const needed = ['code', 'kind', 'title', 'ects'] as const
 /** What only makes sense in a degree: with any of it, the rest cannot be missing. */
-const ofDegree = [...needed, 'description', 'graduateProfile', 'entryMustBeProven', 'finalProject'] as const
+const ofDegree = [
+  ...needed,
+  'description',
+  'graduateProfile',
+  'entryMustBeProven',
+  'finalProject',
+  'otherData',
+] as const
 export const ProgrammeSchema = object('programme', programmeFields, {
   description: 'los datos de un título, entre llaves',
   dependentRequired: Object.fromEntries(
@@ -92,9 +110,15 @@ export const isDegree = (programme: Programme): programme is Degree => programme
 export type Unit = Static<typeof UnitSchema>
 export type LearningOutcome = Static<typeof LearningOutcomeSchema>
 export type Assessment = Static<typeof AssessmentSchema>
+/** With its `text`, it is the same for everybody. With a `column`, it is what the grades say there of each student. */
+export type OtherData = Static<typeof OtherDataSchema>[number]
 
 /** All that has to be passed to get the programme. */
 export const unitsOf = ({ microcredentials, finalProject }: Programme): Unit[] =>
   finalProject ? [...microcredentials, finalProject] : microcredentials
+
+/** The columns of the grades with what is different for each student, of a degree or of a part of it. */
+export const ownColumnsOf = ({ otherData = [] }: Pick<Unit, 'otherData'>): string[] =>
+  otherData.flatMap(({ column }) => column ?? [])
 
 export const DEFAULT_MINIMUM = 5

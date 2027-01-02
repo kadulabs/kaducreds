@@ -63,6 +63,7 @@ export const help = {
     learningOutcomes: 'todos los resultados de aprendizaje del título, con su texto',
     microcredentials: 'las microcredenciales que forman el título',
     finalProject: 'el proyecto final, si lo hay. Cuenta para el título, y no tiene credencial propia',
+    otherData: 'otros datos del título que tienen que salir en su credencial, como quién lo aprobó',
   },
   learningOutcome: {
     code: 'un código único, como "CON 1"',
@@ -84,6 +85,12 @@ export const help = {
     learningOutcomes:
       'los códigos de los resultados de aprendizaje que se consiguen, como ["CON 1", "HAB 2"]',
     assessment: 'cómo se evalúa',
+    otherData: 'otros datos que tienen que salir en su credencial, como quién la aprobó',
+  },
+  otherData: {
+    label: 'qué dato es, como "Aprobado por"',
+    text: 'qué dice, si es lo mismo para todos',
+    column: 'si es distinto para cada estudiante, el nombre de su columna en las notas, como "REGISTRO"',
   },
   subject: {
     title: 'el nombre de la asignatura o del módulo',

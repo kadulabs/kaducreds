@@ -124,6 +124,32 @@ Cada parte dice qué resultados de aprendizaje consigue y cómo se evalúa (`ass
 
 Con las dos puede haber además `requirements`: lo que hay que cumplir y no puntúa, como asistir a un mínimo de clases.
 
+### Otros datos
+
+Lo que tu universidad quiere que diga la credencial y no tiene sitio en lo demás: quién aprobó el título, quién colabora, el número de registro del diploma.
+Cada uno es un rótulo y un texto, y puedes poner los que hagan falta, en el título (`otherData`) y en cada una de sus partes:
+
+```json
+"otherData": [
+  {
+    "label": { "es": "Aprobado por", "en": "Approved by" },
+    "text": { "es": "Consejo de Gobierno, el 12 de junio de 2025", "en": "Governing Council, on 12 June 2025" }
+  },
+  {
+    "label": { "es": "Número de registro", "en": "Registration number" },
+    "column": "REGISTRO"
+  }
+]
+```
+
+- **Si es lo mismo para todos**, pon su `text`.
+- **Si cambia con cada estudiante**, pon en `column` cómo se llama su columna en [las notas](#las-notas).
+
+En Word van en la tabla «Otro dato de», con el rótulo y el texto en la misma casilla, separados por dos puntos: «Aprobado por: Consejo de Gobierno».
+
+Salen en la credencial, en las páginas del diploma que van detrás de la portada, en [el visor](viewer.md) y en el de Europass. Los del título van en la
+credencial del título, y los de una microcredencial, en la suya.
+
 ### Una microcredencial suelta
 
 Si no es parte de ningún título, no pongas nada que sea sólo de él: `code`, `kind`, `title`, `ects`, `description`, `graduateProfile`, `entryMustBeProven` y
@@ -189,10 +215,10 @@ Si un texto está traducido, tienen que estarlo todos. La credencial y el diplom
 
 Un fichero con una fila por estudiante y parte del título. Se puede preparar en una hoja de cálculo y guardarlo como **CSV UTF-8**:
 
-| id | givenName | familyName | email | unit | SE 1 | SE 2 | ASISTENCIA | date | entryProven |
-|---|---|---|---|---|---|---|---|---|---|
-| 0001 | Marcos | Ejemplo Ejemplo | `marcos@example.org` | COM-1 | 7,75 | 9 | SÍ | 2025-12-04 | |
-| 0002 | Inés | Muestra Ejemplo | `ines@example.org` | COM-3 | APTO | | | 2026-04-09 | SÍ |
+| id | givenName | familyName | email | unit | SE 1 | SE 2 | ASISTENCIA | date | entryProven | REGISTRO |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0001 | Marcos | Ejemplo Ejemplo | `marcos@example.org` | COM-1 | 7,75 | 9 | SÍ | 2025-12-04 | | |
+| 0002 | Inés | Muestra Ejemplo | `ines@example.org` | PROYECTO | 8,5 | 9 | | 2026-07-01 | SÍ | 2026-0412 |
 
 - **`id`** identifica al estudiante en la universidad, como el número de expediente. Va dentro de la credencial y en el nombre de los ficheros,
   así que mejor que no sea el DNI.
@@ -202,6 +228,9 @@ Un fichero con una fila por estudiante y parte del título. Se puede preparar en
 - **`date`** es la fecha del acta, y desde ella vale la credencial. No puede ser posterior a hoy.
 - **`entryProven`** sólo cuenta si el título dice `entryMustBeProven`: es `SÍ` cuando consta que cumple los requisitos de acceso. Basta con una
   fila.
+
+- **Los [otros datos](#otros-datos) de cada estudiante** van en la columna que diga el título. Los del título, en cualquiera de sus filas. Sólo hacen falta para
+  quien va a tener esa credencial, y si no lo tiene, se escribe un guion: `-`. Salen como se escriben, sin traducir.
 
 Quien no se presentó no lleva fila. Las líneas que empiezan por `#` no cuentan.
 
@@ -251,7 +280,7 @@ Una persona puede tener la credencial de una microcredencial en diciembre y la d
 
 ## Lo que no hace
 
-- Otras escalas, como la de A a F, ni mención o matrícula de honor.
+- Otras escalas, como la de A a F. Una mención o una matrícula de honor se puede decir como [otro dato](#otros-datos), y no cambia la nota.
 - Otros idiomas que no sean castellano e inglés.
 - El diploma tiene letras latinas. Un nombre en cirílico o en griego sale con las fuentes del ordenador, si las tiene: hay que mirarlo antes de
   sellar. Con [una portada propia](cover.md) no sale si no hay una letra para él.

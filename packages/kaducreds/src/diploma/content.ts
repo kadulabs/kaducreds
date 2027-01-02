@@ -5,11 +5,13 @@ import { words } from '../issue/words.ts'
 import type { Language } from '../languages.ts'
 import type { Concept } from '../vocabularies.ts'
 import type { DiplomaContent, Fact, Section } from './diploma.ts'
-import { findIn } from './find.ts'
+import { findIn, notesIn } from './find.ts'
 import { diplomaWords } from './words.ts'
 
 /** The one of Kadu Forms, for a university that does not say its own. */
 export const USUAL_COLOUR = '#2b50ec'
+/** What fits well in a column of facts. */
+export const SHORT = 70
 
 /**
  * What the diploma of a credential says, in one of its languages. Everything comes from the credential, so the picture cannot
@@ -46,6 +48,7 @@ export function contentOf(
       ...(isUnit ? assessmentSections(achievement, language, read) : []),
       issuerSection(credential, language, read),
     ],
+    notes: notesIn(credential, language),
     find: (path) => findIn(credential, path, language),
   }
 }
@@ -79,7 +82,8 @@ function mainFacts(achievement: Achievement, language: Language, read: Read): Fa
   ]
 }
 
-function aboutSections({ credentialSubject }: PlainCredential, language: Language, read: Read): Section[] {
+function aboutSections(credential: PlainCredential, language: Language, read: Read): Section[] {
+  const { credentialSubject } = credential
   const { sections, facts, headings, period } = diplomaWords[language]
   const achievement: Achievement = credentialSubject.hasClaim
   const { specifiedBy } = achievement
@@ -89,7 +93,8 @@ function aboutSections({ credentialSubject }: PlainCredential, language: Languag
   const activity = 'influencedBy' in achievement ? achievement.influencedBy : undefined
   const summary = 'learningOutcomeSummary' in specifiedBy ? specifiedBy.learningOutcomeSummary : undefined
   const subjects = activity?.specifiedBy.description
-  const notes = specifiedBy.additionalNote ?? []
+  const notes = (specifiedBy.additionalNote ?? []).filter(({ subject }) => !subject)
+  const labelled = notesIn(credential, language)
   const details: Section = {
     type: 'facts',
     title: sections.details,
@@ -107,6 +112,7 @@ function aboutSections({ credentialSubject }: PlainCredential, language: Languag
           ]
         : []),
       { label: facts.student, value: credentialSubject.identifier.notation },
+      ...labelled.filter(({ value }) => value.length <= SHORT).map(({ label, value }) => ({ label, value })),
     ],
   }
   const about: Section = {
@@ -120,6 +126,9 @@ function aboutSections({ credentialSubject }: PlainCredential, language: Languag
       ...(summary && !activity ? [{ heading: headings.profile, text: read(summary.noteLiteral) }] : []),
       ...(subjects ? [{ heading: headings.subjects, text: read(subjects) }] : []),
       { heading: headings.entry, text: read(specifiedBy.entryRequirement.noteLiteral) },
+      ...labelled
+        .filter(({ value }) => value.length > SHORT)
+        .map(({ label, value }) => ({ heading: label, text: value })),
       ...(notes.length > 0
         ? [{ heading: headings.notes, text: notes.map((note) => read(note.noteLiteral)).join(' ') }]
         : []),
