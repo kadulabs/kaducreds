@@ -5,6 +5,7 @@ import { type Problem, validateCredential } from './elm/validate.ts'
 import { reasonOf } from './errors.ts'
 import { type Level, type SealContent, type SealedDocument, openSeal } from './seal/jades.ts'
 import { type RevocationProof, askRevocation, checkCrl, checkOcsp } from './seal/revocation.ts'
+import { type StatusCode, type StatusDetails, checkStatus } from './status/check.ts'
 import { type EuropeanLists, europeanLists } from './trust/european-lists.ts'
 import {
   type Qualification,
@@ -81,7 +82,7 @@ export interface Checks {
   /** Its dates. */
   validity: Check<'in-force' | 'expired' | 'not-yet', { from: Date | undefined; until: Date | undefined }>
   /** If who issued it has taken it back. */
-  status: Check<'without-status' | 'not-checked', { type: string | undefined }>
+  status: Check<StatusCode, StatusDetails>
   /** The accreditations that it says that the issuer has. Nobody checks them. */
   accreditation: Check<'declared' | 'without-accreditation', { titles: string[] }>
 }
@@ -119,12 +120,24 @@ export async function verifyCredential(
     checkFormat(credential),
     sealed ? checkSeal(sealed, { ...options, now }) : notSealed(draft),
   ])
+  const { trust } = seal.check.details
+  const status = await checkStatus(credential, {
+    sealedBy:
+      seal.check.state === 'ok' && seal.trusted && trust ? { certificate: seal.trusted, trust } : undefined,
+    sealerOf: async (list) => {
+      const { check, trusted } = await checkSeal(list, { ...options, now })
+      if (check.state === 'ok' && trusted) return { certificate: trusted }
+      return { state: check.state === 'unknown' ? 'unknown' : 'failed', code: check.code }
+    },
+    offline: options.offline ?? false,
+    now,
+  })
   const checks: Checks = {
     format,
     seal: seal.check,
     issuer: checkIssuer(credential, seal.trusted),
     validity: checkValidity(credential, now),
-    status: checkStatus(credential),
+    status,
     accreditation: checkAccreditation(credential),
   }
   const states = Object.values(checks).map(({ state }) => state)
@@ -320,12 +333,6 @@ function checkValidity({ validFrom, validUntil, expirationDate }: Credential, no
   if (details.until && details.until < now) return { state: 'failed', code: 'expired', details }
   if (details.from && details.from > now) return { state: 'failed', code: 'not-yet', details }
   return { state: 'ok', code: 'in-force', details }
-}
-
-function checkStatus({ credentialStatus }: Credential): Checks['status'] {
-  const [status] = listOf(credentialStatus as { type?: string | string[] } | undefined)
-  if (!status) return { state: 'info', code: 'without-status', details: { type: undefined } }
-  return { state: 'unknown', code: 'not-checked', details: { type: listOf(status.type).join(', ') } }
 }
 
 function checkAccreditation(credential: Credential): Checks['accreditation'] {

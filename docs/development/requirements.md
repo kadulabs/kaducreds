@@ -9,6 +9,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 3. Las sella con el sello de la universidad.
 4. Cada estudiante recibe las suyas, en su cartera Europass o por otra vía.
 5. Quien recibe una la comprueba, y ve qué dice y quién la emitió.
+6. Si una se emitió por error, la universidad la anula, y quien la comprueba lo sabe.
 
 ## Las etapas
 
@@ -35,7 +36,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-VER-04 | Comprobar que quien la emite es quien la sella |
 | RF-VER-05 | Distinguir lo que está mal de lo que no se ha podido comprobar |
 | RF-VER-06 | Verificar sin conexión lo que lleve dentro todo lo necesario |
-| RF-VER-07 | Preguntar a quien la emitió si la ha anulado. **Pendiente** |
+| RF-VER-07 | Preguntar a quien la emitió si la ha anulado, y no creer a nadie más |
 | RF-USO-01 | Usarlo como comando y como librería, con los mismos resultados, y con respuestas que otro programa pueda leer |
 
 ## Etapa 2: del título y las notas a la credencial
@@ -56,6 +57,7 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 |---|---|
 | RF-IMP-01 | Leer los datos de un título de un documento de Word con una plantilla conocida, y decir qué falta |
 | RF-ENT-01 | Dejar una credencial en la cartera Europass de un estudiante |
+| RF-ANU-01 | Anular una credencial que ya está entregada, sin decir en público de quién es. Lo elige cada universidad antes de emitirla |
 | RF-VIS-01 | Una página web, con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica |
 | RF-VIS-02 | Una credencial que no es válida no puede parecerlo, tampoco en una captura de un trozo de la página ni impresa |
 | RF-VIS-03 | Abrir en el visor una credencial desde una dirección, sin tener el fichero. Sólo de las webs que elija la universidad |

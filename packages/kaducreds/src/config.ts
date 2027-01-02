@@ -8,6 +8,7 @@ import { type EscoConfig, EscoSchema } from './esco.ts'
 import { type InstitutionConfig, InstitutionSchema, reviewInstitution } from './institution.ts'
 import { type KeyConfig, keyTypes } from './keys/index.ts'
 import { type Level, levels } from './seal/jades.ts'
+import { type StatusConfig, StatusSchema } from './status/list.ts'
 import { type WalletConfig, WalletSchema } from './wallet.ts'
 import { type WordConfig, WordSchema, reviewWord } from './word/config.ts'
 
@@ -37,6 +38,8 @@ export interface Config {
     /** `false` to trust only in `roots`. */
     europeanLists?: boolean
   }
+  /** So that the credentials say where to ask if they are revoked. */
+  status?: StatusConfig
   wallet?: WalletConfig
   esco?: EscoConfig
   viewer?: Static<typeof ViewerSchema>
@@ -47,13 +50,14 @@ export interface Config {
 const ConfigSchema = Type.Object({
   esco: Type.Optional(EscoSchema),
   institution: Type.Optional(InstitutionSchema),
+  status: Type.Optional(StatusSchema),
   viewer: Type.Optional(ViewerSchema),
   wallet: Type.Optional(WalletSchema),
   word: Type.Optional(WordSchema),
 })
 
 const KNOWN: Record<string, readonly string[]> = {
-  '': ['esco', 'institution', 'seal', 'trust', 'viewer', 'wallet', 'word'],
+  '': ['esco', 'institution', 'seal', 'status', 'trust', 'viewer', 'wallet', 'word'],
   seal: ['key', 'level', 'timestampUrl'],
   trust: ['roots', 'europeanLists'],
 }
@@ -84,7 +88,7 @@ export async function readConfig(file: string): Promise<Config> {
     ...reviewWord(value, source),
   ])
   if (mistakes.length > 0) throw new KaducredsError('config-wrong', { file, mistakes })
-  const { esco, institution, seal, trust, viewer, wallet, word } = config
+  const { esco, institution, seal, status, trust, viewer, wallet, word } = config
   if (seal) {
     if (!keyTypes.includes(seal.key?.type))
       throw new KaducredsError('key-type-unknown', { type: seal.key?.type, types: keyTypes })
@@ -100,6 +104,9 @@ export async function readConfig(file: string): Promise<Config> {
       institution: { ...institution, ...(institution.logo && { logo: absolute(institution.logo) }) },
     }),
     ...(seal && { seal: { ...seal, key: key as unknown as KeyConfig } }),
+    ...(status && {
+      status: { ...status, register: absolute(status.register ?? 'status-register.jsonl') },
+    }),
     ...(trust && { trust: { ...trust, roots: (trust.roots ?? []).map(absolute) } }),
     ...(viewer && { viewer }),
     ...(wallet && { wallet }),

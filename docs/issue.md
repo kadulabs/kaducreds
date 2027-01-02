@@ -212,7 +212,8 @@ De cada credencial salen dos ficheros, con el identificador del estudiante y el 
 Si alguno ya existe, no se escribe ninguno.
 
 > [!IMPORTANT]
-> Una credencial sellada no se puede retirar todavía. Mira un par de diplomas antes de sellar toda una promoción.
+> Mira un par de diplomas antes de sellar toda una promoción. Una credencial sellada no se corrige: sólo se puede [anular](revoke.md), y para eso hay
+> que decir dónde **antes de generarla**.
 
 Una persona puede tener la credencial de una microcredencial en diciembre y la del título en julio: las dos dicen que es el mismo logro.
 

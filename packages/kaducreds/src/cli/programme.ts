@@ -12,6 +12,7 @@ import type { StudentRecord } from '../programme/results.ts'
 import type { Programme } from '../programme/schema.ts'
 import { readWithEsco } from './esco.ts'
 import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
+import { registerOf } from './revoke.ts'
 import type { Outcome, Output } from './run.ts'
 import { describeIssuing, describeMistakesOf, describeProgramme, describeRecords, messages } from './texts.ts'
 
@@ -137,6 +138,7 @@ export async function issue(
     institution,
     programme,
     records,
+    status: config.status && (await registerOf(config.status)),
   })) {
     const file = fileOf(student.id, code, 'jsonld')
     await writeFile(file, `${toJson(credential)}\n`, { flag: 'wx' })
@@ -145,7 +147,7 @@ export async function issue(
   }
   return {
     state: data.notChecked ? 'undetermined' : 'ok',
-    text: describeIssuing.summary(wanted.length, records.length, output),
+    text: describeIssuing.summary(wanted.length, records.length, output, config.status?.list),
   }
 }
 

@@ -1,4 +1,4 @@
-import type { Checks } from 'kaducreds'
+import type { Checks, WhyNotChecked } from 'kaducreds'
 import { describe, expect, test } from 'vitest'
 import type { CheckedCredential } from '../src/api.ts'
 import { type Value } from '../src/reading/reader.ts'
@@ -24,7 +24,7 @@ function checkedWith(codes: Codes = {}, result: CheckedCredential['result'] = 'v
     seal: { state: 'ok', code: 'sealed', details: SEAL },
     issuer: { state: 'ok', code: 'same', details: UNIVERSITY },
     validity: { state: 'ok', code: 'in-force', details: {} },
-    status: { state: 'info', code: 'without-status', details: {} },
+    status: { state: 'info', code: 'without-status', details: { why: 'list-unavailable' } },
     accreditation: { state: 'info', code: 'without-accreditation', details: { titles: [] } },
   }
   const checks = Object.fromEntries(
@@ -46,6 +46,20 @@ describe('why it is the answer that it is', () => {
       { state: 'ok', title: 'La emitió Universidad de Ejemplo', text: 'El sello está a su nombre.' },
       { state: 'ok', title: 'Sigue vigente', text: 'desde el 4 de diciembre de 2026. No caduca.' },
     ])
+  })
+
+  test('with the dates, if it has not been revoked', () => {
+    const notRevoked = { state: 'ok', code: 'not-revoked' }
+    const said = (credential: object) => {
+      const reasons = reasonsOf(checkedWith({ status: notRevoked }, 'verified', credential), es)
+      expect(reasons).toHaveLength(3)
+      return reasons[2]!.text
+    }
+    expect(said({})).toBe('desde el 4 de diciembre de 2026. No caduca. No la han anulado.')
+    expect(said({ validUntil: '2030-12-04T00:00:00+01:00' })).toBe(
+      'desde el 4 de diciembre de 2026 hasta el 4 de diciembre de 2030. No la han anulado.',
+    )
+    expect(said({ validFrom: undefined })).toBe('No caduca. No la han anulado.')
   })
 
   test('of one that is not valid, only what is wrong', () => {
@@ -79,6 +93,12 @@ test.each([
   [{ validity: { state: 'failed', code: 'expired' } }, 'expired'],
   [{ validity: { state: 'failed', code: 'not-yet' } }, 'not-yet'],
   [{ format: { state: 'failed', code: 'not-valid' } }, 'not-valid'],
+  // Who issued it has taken it back. If it has also expired, that is less.
+  [{ status: { state: 'failed', code: 'revoked' } }, 'revoked'],
+  [
+    { status: { state: 'failed', code: 'suspended' }, validity: { state: 'failed', code: 'expired' } },
+    'suspended',
+  ],
   // It has expired, and besides it is of a stranger: what matters is the stranger.
   [{ seal: { state: 'failed', code: 'broken' }, validity: { state: 'failed', code: 'expired' } }, 'rejected'],
 ] as const)('what to do with %j', (codes, advice) => {
@@ -130,7 +150,7 @@ describe('in all the languages', () => {
     },
     issuer: { same: 1, 'other-name': 1, different: 1, 'not-comparable': 1, 'not-proven': 1 },
     validity: { 'in-force': 1, expired: 1, 'not-yet': 1 },
-    status: { 'without-status': 1, 'not-checked': 1 },
+    status: { 'without-status': 1, 'not-revoked': 1, revoked: 1, suspended: 1, 'not-checked': 1 },
     format: { valid: 1, 'not-valid': 1 },
     accreditation: { declared: 1, 'without-accreditation': 1 },
   }
@@ -147,6 +167,24 @@ describe('in all the languages', () => {
     expect(said[0]).not.toEqual(said[1])
     expect(said[0]!.length).toBe(said[1]!.length)
   })
+})
+
+test('why it is not known if it is revoked is not always the same', () => {
+  const reasons: Record<WhyNotChecked, 1> = {
+    'seal-not-trusted': 1,
+    'type-unknown': 1,
+    offline: 1,
+    'list-unavailable': 1,
+    'list-wrong': 1,
+  }
+  const all = Object.keys(reasons)
+  for (const words of [es, en]) {
+    const said = all.map((why) =>
+      checkText(checkedWith({ status: { code: 'not-checked', details: { why } } }), 'status', words),
+    )
+    expect(new Set(said).size).toBe(all.length)
+    expect(said.join()).not.toMatch(/undefined/)
+  }
 })
 
 describe('the language of the page', () => {

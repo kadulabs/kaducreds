@@ -53,6 +53,13 @@ test.describe('an authentic one', () => {
       .toBeGreaterThanOrEqual(0)
   })
 
+  test('that says where to ask if it is revoked, is not', async ({ page }) => {
+    await openCredential(page, 'degree.jsonld')
+    await expect(verdict(page)).toHaveText('Es auténtica')
+    await expect(reasons(page)).toContainText('No la han anulado')
+    await expect(checkOf(page, 'Anulación')).toContainText('Bien')
+  })
+
   test('of some parts, shows one each time', async ({ page }) => {
     await openCredential(page, 'degree.jsonld')
     const parts = page.getByRole('navigation', { name: 'Partes de la credencial' })
@@ -102,6 +109,7 @@ const NOT_VALID = [
   ['changed.jsonld', 'Alguien la ha cambiado', 'Sello'],
   ['of-another.jsonld', 'La ha sellado otra organización', 'Emisor'],
   ['expired.jsonld', 'Ha caducado', 'Vigencia'],
+  ['revoked.jsonld', 'La han anulado', 'Anulación'],
   ['not-sealed.jsonld', 'No está sellada', 'Sello'],
 ] as const
 for (const [file, reason, check] of NOT_VALID)
@@ -114,7 +122,7 @@ for (const [file, reason, check] of NOT_VALID)
     const pieces = page.locator('.page > .block')
     await expect(pieces).toHaveCount(3)
     await expect(pieces.locator('.mark')).toHaveText(Array.from({ length: 3 }, () => 'No es válida'))
-    await expect(summary(page).locator('.diploma .stamp')).toBeVisible()
+    await expect(summary(page).locator('.diploma .stamp').first()).toBeVisible()
     await page.getByRole('button', { name: 'Ver en grande' }).click()
     const large = page.getByRole('dialog')
     await expect(large).toContainText(`No es válida. ${reason}`)
@@ -124,8 +132,8 @@ for (const [file, reason, check] of NOT_VALID)
     await expect(large).toHaveCount(0)
     await expectAccessible(page)
     await page.emulateMedia({ media: 'print' })
-    await expect(page.locator('.paper__state')).toContainText('NO ES VÁLIDA.')
-    await expect(page.locator('.paper .stamp')).toBeVisible()
+    await expect(page.locator('.paper__state').first()).toContainText('NO ES VÁLIDA.')
+    await expect(page.locator('.paper .stamp').first()).toBeVisible()
     await expect(page.locator('.verdict')).toBeVisible()
   })
 

@@ -84,6 +84,7 @@ Para saber si funciona, `/healthz` contesta `ok`.
 |---|---|
 | `ec.europa.eu`, y la web de cada país que publique su lista | Las listas de confianza europeas. Las guarda, y las renueva al menos cada doce horas |
 | Las webs de `viewer.sources` | Traer la credencial de un enlace |
+| La web de quien emitió la credencial, si ella lo dice y su sello es de confianza | Mirar si está [anulada](revoke.md). Guarda la lista cinco minutos |
 | Las autoridades que dan los certificados | Saber si el de una credencial está revocado, cuando ella no lo lleva dentro |
 
 La primera vez que llega una credencial de otro país, su lista puede tardar medio minuto. Después, no.
@@ -123,6 +124,5 @@ cosa de la universidad.
 
 ## Lo que todavía no hace
 
-- **No pregunta si la credencial está anulada.** Si dice dónde mirarlo, lo cuenta, y la da por no comprobada del todo.
 - **No abre una credencial desde la cartera Europass:** hay que descargar el fichero.
 - **Sólo está en español y en inglés.** La credencial se lee en cualquiera de los idiomas que tenga.

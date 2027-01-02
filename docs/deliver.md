@@ -23,10 +23,12 @@ Hacen falta tres cosas:
    [sus condiciones de privacidad](https://europass.europa.eu/en/about-europass/protection-your-personal-data). Pregunta a la persona delegada de
    protección de datos de tu universidad.
 
-La universidad no tiene que registrarse en ningún sitio.
+La universidad no tiene que registrarse en ningún sitio. Si las credenciales dicen dónde mirar si están [anuladas](revoke.md), publica antes esa lista: sin
+ella no se pueden comprobar del todo, y no se entregan.
 
 > [!IMPORTANT]
-> Una credencial que ya está en una cartera no se puede retirar desde aquí: sólo la puede borrar su dueño. Y el correo que le avisa ya ha salido.
+> Una credencial que ya está en una cartera no se puede retirar desde aquí: sólo la puede borrar su dueño. Se puede [anular](revoke.md), y seguirá allí.
+> Y el correo que le avisa ya ha salido.
 
 ### Antes, una prueba
 

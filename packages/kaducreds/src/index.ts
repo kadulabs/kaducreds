@@ -19,6 +19,14 @@ export type { Award, Mark, StudentRecord, UnitResult } from './programme/results
 export type { Assessment, LearningOutcome, Programme, Unit } from './programme/schema.ts'
 export { type ExtendOptions, type Level, type SealedDocument, extendSeal } from './seal/jades.ts'
 export { DEFAULT_LEVEL, DEFAULT_TIMESTAMP_URL, type SignOptions, signCredential } from './sign.ts'
+export type { StatusCode, StatusDetails, WhyNotChecked } from './status/check.ts'
+export { type StatusConfig, type StatusListOptions, sealStatusList } from './status/list.ts'
+export {
+  type PlainStatusList,
+  type StatusEntry,
+  type StatusRegister,
+  openStatusRegister,
+} from './status/register.ts'
 export { createTestSeal, type TestSealOptions } from './test-seal/index.ts'
 export { type EuropeanLists, type EuropeanListsOptions, europeanLists } from './trust/european-lists.ts'
 export {

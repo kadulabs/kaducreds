@@ -1,6 +1,6 @@
 import { contentOf } from '../diploma/content.ts'
 import { drawPages, drawPdf } from '../diploma/render.ts'
-import { validateCredential } from '../elm/validate.ts'
+import { STATUS_CONTEXT, validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
 import type { Institution } from '../institution.ts'
 import type { Language } from '../languages.ts'
@@ -8,6 +8,7 @@ import type { Student } from '../programme/read-grades.ts'
 import type { StudentRecord } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
 import type { Programme } from '../programme/schema.ts'
+import type { StatusEntry, StatusRegister } from '../status/register.ts'
 import { buildCredentials } from './build-credential.ts'
 import { withPictures } from './pictures.ts'
 
@@ -16,6 +17,8 @@ export interface IssueOptions {
   programme: Programme
   /** What `readGrades` gives. */
   records: readonly StudentRecord[]
+  /** So that they can be revoked: each one says where to ask for it, and which is its place in that list. */
+  status?: StatusRegister | undefined
   /** When they are issued. */
   now?: Date
 }
@@ -29,7 +32,7 @@ export interface IssuedCredential {
   /** The diploma, in all the languages of the programme. It is a copy: what counts is the credential, once it is sealed. */
   pdf: Uint8Array
 }
-type IssuedDocument = ReturnType<typeof withPictures>
+type IssuedDocument = ReturnType<typeof withPictures> & { credentialStatus?: StatusEntry }
 
 /** The codes of what a student gets. */
 export const codesFor = ({ results, award }: StudentRecord, { code, finalProject }: Programme): string[] => [
@@ -42,10 +45,17 @@ export const codesFor = ({ results, award }: StudentRecord, { code, finalProject
  * one has already been checked with the European rules.
  */
 export async function* issueCredentials(options: IssueOptions): AsyncGenerator<IssuedCredential> {
-  const { institution, programme, records, now = new Date() } = options
+  const { institution, programme, records, status, now = new Date() } = options
   const languages = languagesOf(programme)
   for (const record of records)
-    for (const { code, credential } of buildCredentials(record, { institution, programme, now })) {
+    for (const { code, credential: plain } of buildCredentials(record, { institution, programme, now })) {
+      const credential = status
+        ? {
+            ...plain,
+            '@context': [...plain['@context'], STATUS_CONTEXT],
+            credentialStatus: await status.assign(plain.id),
+          }
+        : plain
       const contents = languages.map((language) => contentOf(credential, language, institution))
       const pictures = new Map<Language, Uint8Array[]>()
       for (const [index, language] of languages.entries())

@@ -9,6 +9,7 @@ import type { Award, StudentRecord, UnitResult } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
 import { type Programme, unitsOf } from '../programme/schema.ts'
 import { levels } from '../seal/jades.ts'
+import type { StatusDetails, WhyNotChecked } from '../status/check.ts'
 import type { SealDetails, Verification } from '../verify.ts'
 
 // What the commands say. In Spanish, as in all the project.
@@ -28,6 +29,9 @@ export const help = `Uso: kaducreds <orden> [opciones]
                            cambiado, quién la ha sellado y si se puede confiar en él
   deposit <fichero…>       Deja credenciales selladas en la cartera Europass de cada
                            estudiante. No se pueden retirar
+  revoke [<cuál…>]         Anula credenciales, cada una con su fichero o su
+                           identificador, y sella la lista que hay que publicar. Sin
+                           ninguna, sólo prepara la lista
   test-seal [carpeta]      Crea un sello de prueba, sin ningún valor, para probar
                            las demás órdenes (en ./test-seal si no se dice otra)
 
@@ -36,10 +40,11 @@ Opciones:
   --json                   Da el resultado en JSON (check, validate y verify)
   --offline                No usa la red (verify)
   --output <dónde>         En qué fichero dejar los datos del título (import) o la
-                           credencial sellada (sign), o en qué carpeta las credenciales
-                           (issue). Si no se dice, titulo.json, diploma.sealed.jsonld
-                           y ./credentials
-  --level <nivel>          ${levels.join(', ')} (sign). Si no se dice, el de la configuración, o LTA
+                           credencial sellada (sign) o la lista de anuladas (revoke), o
+                           en qué carpeta las credenciales (issue). Si no se dice,
+                           titulo.json, diploma.sealed.jsonld, junto al registro y
+                           ./credentials
+  --level <nivel>          ${levels.join(', ')} (sign y revoke). Si no se dice, el de la configuración, o LTA
   --dry-run                Comprueba qué se entregaría, sin enviar nada (deposit)
   --to <correo>            En la cartera de quién (deposit). Si no se dice, en la del correo
                            que lleva la credencial. También vale la dirección de una cartera
@@ -83,6 +88,11 @@ export const messages = {
   configMissing: (file: string) =>
     `No existe ${file}, donde se dice con qué clave se sella. Para probar sin ninguna: kaducreds test-seal`,
   sealMissing: (file: string) => `En ${file} falta «seal», donde se dice con qué clave se sella.`,
+  statusMissing: (file: string, isThere: boolean) =>
+    `${isThere ? `En ${file} falta` : `No existe ${file}, donde se pone`} «status», que dice dónde se publica la lista de las credenciales anuladas. Cómo se prepara: https://github.com/kadulabs/kaducreds/blob/main/docs/revoke.md`,
+  notRevoked: (name: string, reason: string) => `✘ ${name}: ${reason}\nNo se ha anulado ninguna.`,
+  listNotWritten: (file: string, reason: string) =>
+    `Están anotadas en el registro, pero no se ha podido escribir la lista ${file}: ${reason}\nCuando se pueda, repite la misma orden.`,
   fileNotReadable: (file: string, reason: string) => `No se puede leer ${file}: ${reason}`,
   fileExists: (file: string) => `${file} ya existe y no se ha tocado. Bórralo, o elige otro con --output.`,
 }
@@ -174,12 +184,39 @@ Los datos están en ${output}. Lo siguiente, con las notas:
 
 export const describeIssuing = {
   issued: (file: string) => `✔ ${file}`,
-  summary: (count: number, students: number, directory: string) =>
+  summary: (count: number, students: number, directory: string, list: string | undefined) =>
     count === 0
       ? 'Nadie ha superado nada todavía: no hay ninguna credencial.'
       : `${count === 1 ? 'Una credencial' : `${count} credenciales`} de ${students === 1 ? 'un estudiante' : `${students} estudiantes`}, con su PDF. Aún no valen: hay que sellarlas.
 
-  kaducreds sign ${directory}/*.jsonld`,
+  kaducreds sign ${directory}/*.jsonld${
+    list
+      ? `
+
+Y antes de entregarlas, ${list} tiene que existir: es donde se mira si están anuladas. La prepara, sin anular ninguna:
+
+  kaducreds revoke`
+      : ''
+  }`,
+}
+
+export const describeRevoking = {
+  revoked: (name: string) => `✔ ${name}: anulada`,
+  before: (name: string, date: Date) => `· ${name}: ya se anuló el ${formatDate(date)}`,
+  summary: ({
+    output,
+    list,
+    revoked,
+    assigned,
+  }: {
+    output: string
+    list: string
+    revoked: number
+    assigned: number
+  }) => `
+La lista está en ${output}: ${revoked === 1 ? 'una anulada' : `${revoked} anuladas`} de ${assigned === 1 ? 'una credencial' : `${assigned} credenciales`}. Publícala en su dirección: hasta entonces no cuenta.
+
+  ${list}`,
 }
 
 export const describeSealing = {
@@ -298,10 +335,23 @@ const VALIDITY: Texts<'validity'> = {
   'not-yet': ({ from }) => `No vale hasta el ${dateOf(from)}.`,
 }
 
+const NOT_CHECKED: Record<WhyNotChecked, (details: Omit<StatusDetails, 'why'>) => string> = {
+  'seal-not-trusted': () =>
+    'Dice dónde preguntar si la han anulado. Sin un sello de confianza, no se pregunta.',
+  'type-unknown': ({ type }) =>
+    `Dice dónde preguntar si la han anulado, pero de una forma que kaducreds no conoce (${type || '?'}).`,
+  offline: () => 'Sin conexión no se puede saber si la han anulado.',
+  'list-unavailable': ({ reason }) => because('No se ha podido consultar la lista de las anuladas', reason),
+  'list-wrong': ({ list, reason }) =>
+    because(`En ${list ?? '?'} no está la lista de las anuladas de quien la emitió`, reason),
+}
+
 const STATUS: Texts<'status'> = {
   'without-status': () => 'No dice dónde preguntar si la han anulado.',
-  'not-checked': ({ type }) =>
-    `Dice dónde preguntar si la han anulado (${type}), pero kaducreds aún no sabe hacerlo.`,
+  'not-revoked': () => 'No está anulada, según la lista de quien la emitió.',
+  revoked: () => 'Está anulada: quien la emitió dice que ya no vale.',
+  suspended: () => 'Está suspendida: quien la emitió dice que, de momento, no vale.',
+  'not-checked': ({ why, type, list, reason }) => (why ? NOT_CHECKED[why]({ type, list, reason }) : ''),
 }
 
 const ACCREDITATION: Texts<'accreditation'> = {

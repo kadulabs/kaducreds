@@ -127,7 +127,9 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
 - **Entrega** cada credencial en la cartera Europass del estudiante, que recibe un aviso. Lo que ya está entregado no se envía dos veces.
-- **Verifica** el sello, su fecha, si el certificado está revocado y si es de un prestador de las listas de confianza europeas.
+- **Verifica** el sello, su fecha, si es de un prestador de las listas de confianza europeas y si la credencial está anulada.
+- **Anula** una que se emitió por error, aunque ya esté entregada, con [una lista](docs/revoke.md) que la universidad publica en su web. Hay que
+  decidirlo antes de emitir la primera.
 - **Las enseña** en [una página web](docs/viewer.md) con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica.
 - **Funciona sin servicios de por medio.** Los datos del estudiante no salen de la máquina donde se ejecuta, salvo que se entreguen en su cartera.
 
@@ -136,8 +138,7 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
 - **No se ha probado con el sello real de una universidad.** Se ha probado con sellos de prueba, con la
   [librería oficial de firma](https://github.com/esig/dss) de la Comisión Europea, que acepta los nuestros y nosotros los suyos, y
   verificando una credencial real. Falta abrir una de las nuestras en el visor de Europass y dejarla en una cartera, que sólo admite sellos reales.
-- **No anula credenciales.** Si se emite una por error, el formato permite decir dónde preguntar si sigue siendo válida, pero aquí falta
-  hacerlo.
+- **Las credenciales anuladas no las ve todo el mundo.** El visor de Europass todavía no mira si lo están.
 - **Las listas de confianza se descargan por HTTPS, pero no se comprueba su propia firma.**
   [Por qué](docs/development/architecture.md#las-listas-de-confianza).
 
@@ -159,6 +160,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 | [Generar credenciales](docs/issue.md) | Los datos del título, las notas, la imagen de la universidad y el diploma |
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
 | [Entregar](docs/deliver.md) | La cartera Europass de cada estudiante, qué recibe y qué tiene que decidir la universidad |
+| [Anular](docs/revoke.md) | Decir que una credencial ya no vale, qué hay que preparar antes y qué fichero hay que guardar |
 | [Comprobar](docs/verify.md) | Qué se comprueba, qué significa cada respuesta y cómo usarla desde otro programa |
 | [El visor](docs/viewer.md) | La página web donde cualquiera abre una credencial: qué se ve, cómo ponerla en un servidor y qué hace con los datos |
 | [La librería](docs/library.md) | Usarlo desde TypeScript o JavaScript |

@@ -75,6 +75,24 @@ const { status, viewerUrl } = await depositCredential(await readFile('diploma.se
   con las demás.
 - **Guarda tú a quién se ha entregado ya.** Los justificantes los escribe el comando, y no la librería. Lo demás está en [la guía](deliver.md).
 
+## Anular
+
+```ts
+import { openStatusRegister, sealStatusList } from 'kaducreds'
+
+const register = await openStatusRegister('status-register.jsonl', 'https://example.org/credenciales/estado.jsonld')
+issueCredentials({ institution, programme, records, status: register }) // cada una, con su sitio en la lista
+
+const ids = ['urn:credential:5d0c2f1e-…']
+const list = await sealStatusList(register.listWith(ids), { institution, key }) // lo que se publica
+await register.revoke(ids)
+```
+
+- **Sella la lista antes de apuntarlo en el registro**: si el sello falla, no ha cambiado nada.
+- **Una credencial de otro programa** también puede estar en la lista: `register.assign(id)` da el `credentialStatus` que tiene que llevar, junto al contexto
+  `https://www.w3.org/ns/credentials/status/v1`.
+- Lo demás está en [la guía](revoke.md).
+
 ## Los errores
 
 Lo que puede resolver quien la usa es un `KaducredsError`. Su `code` no cambia entre versiones, y su `message`, en castellano, está escrito

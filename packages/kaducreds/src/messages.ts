@@ -132,6 +132,28 @@ export const errorMessages = {
       ? 'La cartera no está disponible: contesta con una página web, seguramente porque está en mantenimiento. No consta que se haya entregado.'
       : `La cartera no está disponible (${reason}). No consta que se haya entregado.`,
 
+  // The list of the ones that are revoked
+  'status-register-failed': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede usar el registro de la lista de anuladas, ${file}: ${reason}`,
+  'status-register-wrong': ({ file, line }: { file: string; line: number }) =>
+    `El registro ${file} no se entiende a partir de la línea ${line}. Sin él no se sabe qué sitio de la lista tiene cada credencial: recupera una copia.`,
+  'status-register-of-another': ({ file, list, other }: { file: string; list: string; other: string }) =>
+    `El registro ${file} es de la lista ${other}, y no de ${list}. Cada lista tiene el suyo.`,
+  'status-not-in-register': ({ id }: { id: string }) =>
+    `${id} no está en el registro: o es de otra lista, o se generó sin decir dónde preguntar si está anulada. No se puede anular.`,
+  'status-list-full': ({ list, size }: { list: string; size: number }) =>
+    `La lista ${list} ya tiene ${size} credenciales, y no caben más. Pon en «status» otra dirección y otro registro, y guarda estos para anular las de antes.`,
+  'status-list-not-of-the-seal': ({
+    institution,
+    seal,
+    sealId,
+  }: {
+    institution: string
+    seal: string
+    sealId: string | undefined
+  }) =>
+    `La lista es de «${institution}», y el sello es de «${seal}»${sealId ? ` (${sealId})` : ''}. Nadie la creería, y no se ha sellado.`,
+
   // The key
   'secret-missing': ({ variable }: { variable: string }) =>
     `Falta la contraseña o el PIN. Ponlo en la variable de entorno ${variable}.`,

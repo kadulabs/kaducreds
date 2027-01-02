@@ -25,6 +25,8 @@ flowchart TB
     CLI --> VERIFY["verify: comprobarla"]
     CLI --> WALLET["wallet: dejarla en una cartera"]
     WALLET --> VERIFY
+    VERIFY --> STATUS["status: las anuladas"]
+    CLI --> STATUS
     SIGN --> ELM["elm: el modelo europeo"]
     VERIFY --> ELM
     SIGN --> KEYS["keys: la clave, donde esté"]
@@ -46,6 +48,7 @@ flowchart TB
 | `packages/kaducreds/src/seal` | El sello: `jades.ts` lo escribe y lo lee; `timestamp.ts` pide y comprueba sellos de tiempo, y `revocation.ts`, si un certificado está revocado |
 | `packages/kaducreds/src/keys` | Las claves. Todas son un `SealKey`, así que quien sella no sabe dónde está |
 | `packages/kaducreds/src/trust` | Las listas europeas y el camino de un certificado hasta alguien de confianza |
+| `packages/kaducreds/src/status` | Las anuladas: `register.ts` apunta qué sitio tiene cada credencial, `list.ts` sella la lista y `check.ts` la mira al verificar |
 | `packages/kaducreds/src/test-seal` | Una autoridad y sus servicios, para probar. También son el apoyo de las pruebas |
 | `packages/kaducreds/src/wallet.ts` | Dejar una credencial en la cartera Europass |
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
@@ -158,6 +161,8 @@ Las reglas que no se ven en el formato, y que cada una tiene su prueba:
   nombre distinto no basta para decirlo, porque puede ser una traducción, ni tampoco para darlo por bueno: entonces no se sabe.
 - **No se visita la dirección que da un desconocido.** Un certificado dice dónde preguntar por él. Sólo se pregunta cuando ya se confía en su
   autoridad; si no, quien envía una credencial elegiría qué visita esta máquina.
+- **De las anuladas, sólo se cree a quien selló la credencial.** La lista tiene que llevar un sello de confianza de la misma organización, aunque el
+  certificado sea otro, y decir que es la de esa dirección. Si no, quien controle la web podría poner la de otras credenciales.
 - **Lo que no se entiende se rechaza**: un algoritmo desconocido, varias firmas o algo que quien firmó marcó como crítico. SHA-1 no cuenta
   como firma.
 
@@ -169,6 +174,19 @@ oficiales y se guarda una copia; una copia vieja vale si no se puede descargar o
 **Un límite conocido:** las listas van firmadas (XAdES), y esa firma no se comprueba. Se confía en el HTTPS de quien las publica. Comprobarla
 pide firma de XML y seguir los certificados que la Comisión va publicando para cambiarlos. Por lo mismo, una lista que sólo se publica por
 HTTP no se usa.
+
+## Anular
+
+La lista es un bit por credencial, comprimida y dentro de una credencial sellada, como dice el
+[estándar del W3C](https://www.w3.org/TR/vc-bitstring-status-list/). Lo que no se ve en él:
+
+- **`credentialStatus` lleva dos tipos.** Las reglas europeas piden `CredentialStatus`, y el W3C, `BitstringStatusListEntry`. Sus palabras no están en los
+  contextos europeos, así que se añade el del W3C, que está en `resources`.
+- **Primero se sella la lista, después se apunta en el registro y al final se escribe.** Si falla el sello, no ha cambiado nada; si falla la escritura, la
+  misma orden hace la misma lista.
+- **Un sitio repetido en el registro es un error**, y no se sigue: dos credenciales se anularían juntas. Antes de dar uno se mira si otro proceso ha escrito.
+- **La dirección de la lista la escribe quien selló la credencial**, que está identificado, pero puede ser cualquier organización con un sello. Sólo se visita
+  por HTTPS, no se siguen redirecciones y lo que se descarga tiene un límite, también al descomprimirlo.
 
 ## Entregar
 

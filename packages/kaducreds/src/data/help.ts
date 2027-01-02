@@ -30,6 +30,11 @@ export const help = {
     sources:
       'las webs de las que el visor puede traer una credencial, con https:// y acabadas en «/», como ["https://example.org/credenciales/"]',
   },
+  status: {
+    list: 'la dirección donde publicas la lista de las credenciales anuladas, con https://, como "https://example.org/credenciales/estado.jsonld"',
+    register:
+      'el fichero donde se apunta qué sitio de la lista tiene cada credencial, y cuáles están anuladas. Si no se dice, "status-register.jsonl"',
+  },
   word: {
     labels:
       'cómo se llaman en tu documento los rótulos de la plantilla de Word, como { "Créditos ECTS": "Crèdits ECTS" }',

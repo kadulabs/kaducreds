@@ -5,7 +5,6 @@ import { readCredential } from '../elm/credential.ts'
 import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
 import { openKey } from '../keys/index.ts'
-import { type Level, levels } from '../seal/jades.ts'
 import { signCredential } from '../sign.ts'
 import { createTestSeal } from '../test-seal/index.ts'
 import { EXAMPLE_ORGANIZATION } from '../test-seal/pki.ts'
@@ -14,6 +13,7 @@ import { deposit } from './deposit.ts'
 import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
 import { importProgramme } from './import.ts'
 import { check, issue } from './programme.ts'
+import { levelOf, revoke } from './revoke.ts'
 import {
   describeSealing,
   describeTestSeal,
@@ -77,6 +77,7 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
       run: async (files, values, output) => ((await deposit(files, values, output)) ? EXIT.ok : EXIT.failed),
     },
   ],
+  ['revoke', { options: ['config', 'output', 'level'], run: ending(revoke) }],
   ['test-seal', { options: ['organization', 'organization-id'], run: testSeal }],
 ])
 
@@ -208,12 +209,6 @@ function onlyOne(files: readonly string[]): string {
   if (file === undefined) throw new CommandError(messages.fileMissing())
   if (other !== undefined) throw new CommandError(messages.tooMany(other))
   return file
-}
-
-function levelOf(level: string | undefined): Level | undefined {
-  if (level !== undefined && !levels.includes(level as Level))
-    throw new KaducredsError('level-unknown', { level, levels })
-  return level as Level | undefined
 }
 
 /** `diploma.jsonld` → `diploma.sealed.jsonld` */

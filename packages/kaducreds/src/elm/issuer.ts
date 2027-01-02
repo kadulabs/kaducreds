@@ -48,6 +48,18 @@ function areAlike(one: string, other: string): boolean {
   return long!.includes(short!) && short!.length * 2 >= long!.length
 }
 
+/** Two certificates of the same organisation, as when a seal is renewed. */
+export function isSameOrganization(one: Certificate, other: Certificate): boolean {
+  const [a, b] = [subjectOf(one), subjectOf(other)]
+  if (a.organizationId && b.organizationId) {
+    const forms = identifierForms(b.organizationId)
+    return identifierForms(a.organizationId).some((form) => forms.includes(form))
+  }
+  return Boolean(
+    a.organization && b.organization && normalizeName(a.organization) === normalizeName(b.organization),
+  )
+}
+
 /**
  * If the organisation that a credential says that issues it is the one of the certificate that seals it. Without this,
  * any organisation with a seal could issue credentials in the name of another one, and the seal would be right.

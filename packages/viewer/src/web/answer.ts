@@ -53,8 +53,8 @@ export function reasonsOf(checked: CheckedCredential, { reasons }: Words): Reaso
   const all: (Omit<Reason, 'state'> & { state: ShownState })[] = [
     { state: seal.state, ...reasons.seal(seal.code, seal.details) },
     { state: issuer.state, ...reasons.issuer[issuer.code](issuer.details) },
-    { state: validity.state, ...reasons.validity[validity.code](...dates) },
-    { state: status.state, ...reasons.status[status.code] },
+    { state: validity.state, ...reasons.validity[validity.code](...dates, status.code === 'not-revoked') },
+    { state: status.state, ...reasons.status[status.code](status.details) },
     { state: format.state, ...reasons.format[format.code] },
   ]
   // It is not known if we can trust in the seal, but it is known that nothing has been changed.
@@ -72,6 +72,7 @@ export const isOfItsIssuer = ({ checks }: CheckedCredential): boolean =>
 export function adviceOf(checked: CheckedCredential, { lead }: Words): string {
   const { checks } = checked
   if (!isOfItsIssuer(checked)) return lead.rejected
+  if (checks.status.code === 'revoked' || checks.status.code === 'suspended') return lead[checks.status.code]
   if (checks.validity.state === 'failed')
     return checks.validity.code === 'not-yet' ? lead['not-yet'] : lead.expired
   return lead['not-valid']
@@ -88,7 +89,7 @@ export function checkText(checked: CheckedCredential, name: CheckName, { checks:
     case 'validity':
       return words.validity[checks.validity.code](...datesOf(checked))
     case 'status':
-      return words.status[checks.status.code]
+      return words.status[checks.status.code](checks.status.details)
     case 'format':
       return words.format[checks.format.code]
     case 'accreditation': {
