@@ -6,14 +6,12 @@ import { briefly, formatsOf } from '../reading/formats.ts'
 import { type Thing, plainText } from '../reading/json.ts'
 import { capital, nameOfProperty, propertyNames } from '../reading/properties.ts'
 import type { Field, Value } from '../reading/reader.ts'
-import { USUAL_COLOUR } from './content.ts'
+import { SHORT, USUAL_COLOUR } from './content.ts'
 import type { DiplomaContent, Fact, FactName, Paragraph, Section } from './diploma.ts'
-import { findIn } from './find.ts'
+import { findIn, notesIn } from './find.ts'
 import { diplomaWords } from './words.ts'
 
 const LOCALES: Record<Language, string> = { es: 'es', en: 'en-GB' }
-/** What fits well in a column of facts. */
-const SHORT = 70
 /** What is not repeated after the first page, if it is the same. */
 const IN_THE_FIRST_PAGE = [
   'creditReceived',
@@ -87,6 +85,7 @@ export function contentOfAny(
     notice: words.notice(institution),
     pageOf: words.pageOf,
     sections: [...claims, ...read.parts.filter(isAboutWho)].flatMap((part) => sectionsOf(part)),
+    notes: notesIn(credential, language),
     find: (path) => findIn(credential, path, language),
   }
 

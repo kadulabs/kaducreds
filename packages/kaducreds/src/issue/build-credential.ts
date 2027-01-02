@@ -15,6 +15,8 @@ import {
 } from '../programme/schema.ts'
 import { concept } from '../vocabularies.ts'
 import {
+  type LangString,
+  type Note,
   type Writer,
   credits,
   duration,
@@ -203,7 +205,7 @@ function specifyUnit(unit: Unit, builder: Builder) {
     learningOutcome: specifyOutcomes(unit.learningOutcomes, builder),
     learningOutcomeSummary: note(unit.description),
     provenBy: specifyAssessment(unit, builder),
-    additionalNote: [note(standing), ...aboutProgramme(builder)],
+    additionalNote: [note(standing), ...aboutProgramme(builder), ...sameForAll(unit, builder)],
     ...(isDegree(programme) && { isPartOf: citeDegree(programme, builder) }),
   }
 }
@@ -215,10 +217,32 @@ const aboutProgramme = ({ programme: { organiser, occupations = [] }, note, read
     : []),
 ]
 
+// What the model has no place for goes in a note that says what it is about.
+const sameForAll = ({ otherData = [] }: Programme | Unit, { text, note }: Builder): Note[] =>
+  otherData.flatMap((one) => (one.text === undefined ? [] : [aboutIt(text(one.label), note(one.text))]))
+
+/** As their name, what the grades say of a student is not translated. */
+function onlyTheirs(
+  { otherData = [] }: Programme | Unit,
+  ownData: ReadonlyMap<string, string>,
+  { languages: [main], text }: Builder,
+) {
+  const notes = otherData.flatMap(({ label, column = '' }) => {
+    const said = ownData.get(column)
+    return said === undefined ? [] : [aboutIt(text(label), node('Note', { noteLiteral: { [main!]: said } }))]
+  })
+  return notes.length > 0 ? { additionalNote: notes } : {}
+}
+
+const aboutIt = (prefLabel: LangString, note: Note): Note => ({
+  ...note,
+  subject: node('Concept', { prefLabel }),
+})
+
 function specifyDegree(degree: Degree, builder: Builder) {
   const { text, note } = builder
   const units = unitsOf(degree)
-  const notes = aboutProgramme(builder)
+  const notes = [...aboutProgramme(builder), ...sameForAll(degree, builder)]
   return {
     ...citeDegree(degree, builder),
     identifier: node('Identifier', { notation: degree.code }),
@@ -239,7 +263,7 @@ function specifyDegree(degree: Degree, builder: Builder) {
 
 // ---- what a student has achieved ------------------------------------------------------------------------------------
 
-function achieveUnit({ unit, mark, marks, date }: UnitResult, student: Student, builder: Builder) {
+function achieveUnit({ unit, mark, marks, date, ownData }: UnitResult, student: Student, builder: Builder) {
   const { programme, organisation, text, note, start } = builder
   const { assessment } = unit
   const specification = specifyUnit(unit, builder)
@@ -254,6 +278,7 @@ function achieveUnit({ unit, mark, marks, date }: UnitResult, student: Student, 
       ),
       awardedBy,
       specifiedBy: specification,
+      ...onlyTheirs(unit, ownData, builder),
       creditReceived: credits(unit.ects),
       provenBy: node('LearningAssessment', {
         title: text((language) => words[language].finalMarkOf(titleIn(language, unit, builder))),
@@ -308,7 +333,12 @@ function specifyActivity(unit: Unit, builder: Builder) {
 const award = (day: string, { organisation, start }: Builder) =>
   node('AwardingProcess', { awardingBody: organisation, awardingDate: start(day) })
 
-function achieveDegree(degree: Degree, { results, student }: StudentRecord, date: string, builder: Builder) {
+function achieveDegree(
+  degree: Degree,
+  { results, student, ownData }: StudentRecord,
+  date: string,
+  builder: Builder,
+) {
   const { text } = builder
   return node(
     'LearningAchievement',
@@ -317,6 +347,7 @@ function achieveDegree(degree: Degree, { results, student }: StudentRecord, date
       description: text((language) => words[language].passedAll(results.length, degree.ects)),
       awardedBy: award(date, builder),
       specifiedBy: specifyDegree(degree, builder),
+      ...onlyTheirs(degree, ownData, builder),
       creditReceived: credits(degree.ects),
       hasPart: results.map((result) => achieveUnit(result, student, builder)),
     },

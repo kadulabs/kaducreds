@@ -60,10 +60,12 @@ describe('The European rules', () => {
   test('Also without anything that is optional', async () => {
     const text = programmeWith((programme) => {
       const optional = ['description', 'graduateProfile', 'organiser', 'website', 'occupations'] as const
-      for (const name of [...optional, 'finalProject', 'entryMustBeProven'] as const) delete programme[name]
+      for (const name of [...optional, 'finalProject', 'entryMustBeProven', 'otherData'] as const)
+        delete programme[name]
       for (const outcome of programme.learningOutcomes) delete outcome.esco
       for (const unit of programme.microcredentials) {
-        for (const name of ['weeks', 'start', 'standalone', 'subjects'] as const) delete unit[name]
+        for (const name of ['weeks', 'start', 'standalone', 'subjects', 'otherData'] as const)
+          delete unit[name]
         delete unit.assessment.description
         delete unit.assessment.requirements
       }

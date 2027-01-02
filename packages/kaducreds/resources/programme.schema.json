@@ -660,6 +660,72 @@
             },
             "additionalProperties": false,
             "description": "cómo se evalúa"
+          },
+          "otherData": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "label"
+              ],
+              "properties": {
+                "label": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "es": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ],
+                  "description": "qué dato es, como \"Aprobado por\""
+                },
+                "text": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "es": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "en": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        }
+                      },
+                      "additionalProperties": false,
+                      "minProperties": 1
+                    }
+                  ],
+                  "description": "qué dice, si es lo mismo para todos"
+                },
+                "column": {
+                  "type": "string",
+                  "pattern": "\\S",
+                  "description": "si es distinto para cada estudiante, el nombre de su columna en las notas, como \"REGISTRO\""
+                }
+              },
+              "additionalProperties": false
+            },
+            "description": "otros datos que tienen que salir en su credencial, como quién la aprobó"
           }
         },
         "additionalProperties": false
@@ -957,10 +1023,142 @@
           },
           "additionalProperties": false,
           "description": "cómo se evalúa"
+        },
+        "otherData": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "es": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "en": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                ],
+                "description": "qué dato es, como \"Aprobado por\""
+              },
+              "text": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "es": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "en": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1
+                  }
+                ],
+                "description": "qué dice, si es lo mismo para todos"
+              },
+              "column": {
+                "type": "string",
+                "pattern": "\\S",
+                "description": "si es distinto para cada estudiante, el nombre de su columna en las notas, como \"REGISTRO\""
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "otros datos que tienen que salir en su credencial, como quién la aprobó"
         }
       },
       "additionalProperties": false,
       "description": "el proyecto final, si lo hay. Cuenta para el título, y no tiene credencial propia"
+    },
+    "otherData": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "label"
+        ],
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "qué dato es, como \"Aprobado por\""
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "es": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "en": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+              }
+            ],
+            "description": "qué dice, si es lo mismo para todos"
+          },
+          "column": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "si es distinto para cada estudiante, el nombre de su columna en las notas, como \"REGISTRO\""
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "otros datos del título que tienen que salir en su credencial, como quién lo aprobó"
     }
   },
   "additionalProperties": false,
@@ -1005,6 +1203,12 @@
       "ects"
     ],
     "finalProject": [
+      "code",
+      "kind",
+      "title",
+      "ects"
+    ],
+    "otherData": [
       "code",
       "kind",
       "title",

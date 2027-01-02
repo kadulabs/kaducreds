@@ -239,7 +239,13 @@
             "title": { "es": "Vídeo de menos de dos minutos", "en": "Video of less than two minutes" }
           }
         ]
-      }
+      },
+      "otherData": [
+        {
+          "label": { "es": "Colabora", "en": "In cooperation with" },
+          "text": { "es": "Museo de la Ciencia de Ejemplo", "en": "Example Science Museum" }
+        }
+      ]
     }
   ],
   "finalProject": {
@@ -263,5 +269,15 @@
         { "code": "SE 2", "title": { "es": "Defensa", "en": "Defence" }, "weight": 50 }
       ]
     }
-  }
+  },
+  "otherData": [
+    {
+      "label": { "es": "Aprobado por", "en": "Approved by" },
+      "text": {
+        "es": "Consejo de Gobierno, el 12 de junio de 2025",
+        "en": "Governing Council, on 12 June 2025"
+      }
+    },
+    { "label": { "es": "Número de registro", "en": "Registration number" }, "column": "REGISTRO" }
+  ]
 }

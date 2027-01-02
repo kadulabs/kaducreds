@@ -1,10 +1,10 @@
 # Notas inventadas, de personas inventadas. Una fila por estudiante y parte del título.
-id;givenName;familyName;email;unit;SE 1;SE 2;ASISTENCIA;date;entryProven
-0001;Marcos;Ejemplo Ejemplo;marcos@example.org;COM-1;7,75;9;SÍ;2025-12-04;
-0001;Marcos;Ejemplo Ejemplo;marcos@example.org;COM-2;5;4;;2026-02-12;
-0002;Inés;Muestra Ejemplo;ines@example.org;COM-1;9;9,5;SÍ;2025-12-04;SÍ
-0002;Inés;Muestra Ejemplo;ines@example.org;COM-2;8;7,5;;2026-02-12;
-0002;Inés;Muestra Ejemplo;ines@example.org;COM-3;APTO;;;2026-04-09;
-0002;Inés;Muestra Ejemplo;ines@example.org;PROYECTO;8,5;9;;2026-07-01;
-0003;Noa;Prueba Muestra;;COM-1;6;5,5;NO;2025-12-04;SÍ
-0003;Noa;Prueba Muestra;;COM-3;APTO;;;2026-04-09;
+id;givenName;familyName;email;unit;SE 1;SE 2;ASISTENCIA;date;entryProven;REGISTRO
+0001;Marcos;Ejemplo Ejemplo;marcos@example.org;COM-1;7,75;9;SÍ;2025-12-04;;
+0001;Marcos;Ejemplo Ejemplo;marcos@example.org;COM-2;5;4;;2026-02-12;;
+0002;Inés;Muestra Ejemplo;ines@example.org;COM-1;9;9,5;SÍ;2025-12-04;SÍ;
+0002;Inés;Muestra Ejemplo;ines@example.org;COM-2;8;7,5;;2026-02-12;;
+0002;Inés;Muestra Ejemplo;ines@example.org;COM-3;APTO;;;2026-04-09;;
+0002;Inés;Muestra Ejemplo;ines@example.org;PROYECTO;8,5;9;;2026-07-01;;2026-0412
+0003;Noa;Prueba Muestra;;COM-1;6;5,5;NO;2025-12-04;SÍ;
+0003;Noa;Prueba Muestra;;COM-3;APTO;;;2026-04-09;;

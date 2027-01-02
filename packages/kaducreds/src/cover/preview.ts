@@ -10,7 +10,7 @@ import { contentsFor } from '../prepare.ts'
 import type { Student } from '../programme/read-grades.ts'
 import { type Mark, recordsOf } from '../programme/results.ts'
 import { languagesOf } from '../programme/review-programme.ts'
-import { type Programme, unitsOf } from '../programme/schema.ts'
+import { type Programme, ownColumnsOf, unitsOf } from '../programme/schema.ts'
 import { fill, hasHoles } from '../template/holes.ts'
 import { DATES, readTemplate } from '../template/template.ts'
 import { gatherMistakes } from './review.ts'
@@ -70,7 +70,8 @@ export async function previewDiplomas(
 function ofProgramme(programme: Programme, institution: Institution, now: Date): DiplomaContent[] {
   const date = now.toISOString().slice(0, 10)
   const grades = PEOPLE.flatMap((student) =>
-    unitsOf(programme).map((unit) => ({
+    unitsOf(programme).map((unit, index) => ({
+      line: index + 1,
       student,
       unit,
       date,
@@ -79,6 +80,8 @@ function ofProgramme(programme: Programme, institution: Institution, now: Date):
       ),
       requirementsNotMet: [],
       entryProven: true,
+      // As in a template: in each one, the name of its column.
+      ownData: new Map([programme, unit].flatMap(ownColumnsOf).map((name) => [name, name])),
     })),
   )
   const credentials = recordsOf(programme, grades).map((record) =>

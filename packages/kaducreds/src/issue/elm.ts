@@ -9,7 +9,14 @@ export type Node<Type extends string, Properties extends object = object> = {
   id: string
   type: Type
 } & Properties
-export type Note = Node<'Note', { noteLiteral: LangString }>
+export type Note = Node<
+  'Note',
+  {
+    noteLiteral: LangString
+    /** What it is about. */
+    subject?: Node<'Concept', { prefLabel: LangString }>
+  }
+>
 
 const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1)
 const urn = (type: string, id: string): string => `urn:epass:${lowerFirst(type)}:${id}`

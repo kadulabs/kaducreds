@@ -45,12 +45,14 @@ export const summary = (mistakes: readonly Mistake[]): string[] =>
 export const lineOf = (text: string, part: string): number =>
   text.slice(0, text.indexOf(part)).split('\n').length
 
-const HEADER = 'id;givenName;familyName;email;unit;SE 1;SE 2;ASISTENCIA;date;entryProven'
+const HEADER = 'REGISTRO;id;givenName;familyName;email;unit;SE 1;SE 2;ASISTENCIA;date;entryProven'
 /** The records of some rows of the example programme: `1;COM-1;7;8;SÍ;2025-12-04;` with the name already written. */
 export function recordsWith(
   rows: readonly string[],
   programme = readProgramme(programmeText),
 ): StudentRecord[] {
-  const lines = rows.map((row) => row.replace(/^(\d+);/, '$1;Inés;Muestra;;'))
+  const lines = rows.map((row) =>
+    row.replace(/^(?:(\d+);)?/, (_, id) => (id ? `-;${id};Inés;Muestra;;` : '-;')),
+  )
   return readGrades([HEADER, ...lines].join('\n'), programme)
 }

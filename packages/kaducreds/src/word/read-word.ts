@@ -87,7 +87,8 @@ interface Column {
 }
 
 /** Where the things that have lists are. */
-const OWNERS = { unit: ['/microcredentials', '/finalProject'], outcome: ['/learningOutcomes'] }
+const UNITS = ['/microcredentials', '/finalProject']
+const OWNERS = { unit: UNITS, outcome: ['/learningOutcomes'], any: ['', ...UNITS] }
 const fields = patternsOf()
 const schemaHelp = helpFrom(ProgrammeSchema)
 
@@ -180,7 +181,7 @@ class Reading {
   }
 
   /** A table with a thing in each row. */
-  readList({ name, list, owner, text, columns: own }: ListTable, table: Table): void {
+  readList({ name, list, owner, text, after, columns: own }: ListTable, table: Table): void {
     const title = this.wordOf(name)
     const rows = table.slice(1)
     const languageColumns = this.languageColumns(table, title, [
@@ -222,7 +223,8 @@ class Reading {
         } else put(thing, row.field, value)
       }
       const written = this.textOf(cells.slice(1), columns.slice(1))
-      if (written !== undefined) thing[text] = written
+      if (written !== undefined)
+        Object.assign(thing, after ? inTwo(written, text, after.field) : { [text]: written })
       for (const target of this.targetsOf(owner, cells, columns, place)) {
         const things = listIn(target.thing, list)
         const pointer = `${target.pointer}/${list}/${things.length}`
@@ -249,7 +251,7 @@ class Reading {
     const cell = `${place}, ${label}`
     const written = cells[columns.findIndex(({ isOwner }) => isOwner)] ?? []
     const codes = readValue('codes', written, this.wordOf) as string[]
-    const known = owner.is === 'unit' ? this.units : this.outcomes
+    const known = this.knownBy(owner.is)
     if (codes.length === 0) {
       this.say('field-missing', { cell: place }, { name: label, help: OWNER_HELP[owner.is] })
       return []
@@ -260,9 +262,16 @@ class Reading {
       const all = [...known.keys()]
       // Without any code, what is wrong is that, and it is said of each one.
       if (all.length > 0)
-        this.say(owner.is === 'unit' ? 'unit-unknown' : 'outcome-unknown', { cell }, { value, codes: all })
+        this.say(owner.is === 'outcome' ? 'outcome-unknown' : 'unit-unknown', { cell }, { value, codes: all })
       return []
     })
+  }
+
+  private knownBy(kind: keyof typeof OWNERS): ReadonlyMap<string, { thing: Thing; pointer: string }> {
+    if (kind === 'outcome') return this.outcomes
+    const code = this.programme['code']
+    if (kind === 'unit' || typeof code !== 'string') return this.units
+    return new Map([[code, { thing: this.programme, pointer: '' }], ...this.units])
   }
 
   /** What each column of a table is, except the first one. The languages, and the ones of `others`. */
@@ -376,10 +385,32 @@ class Reading {
 const OWNER_HELP = {
   unit: 'el código de la microcredencial o del proyecto, o varios separados por comas',
   outcome: 'el código del resultado de aprendizaje, o varios separados por comas',
+  any: 'el código del título, de la microcredencial o del proyecto, o varios separados por comas',
 }
 
 const or = new Intl.ListFormat('es', { type: 'disjunction' })
 const alternatives = (names: readonly string[]): string => or.format(names.map((name) => `«${name}»`))
+
+/** `Aprobado por: el Consejo de Gobierno`, in each language. */
+function inTwo(written: Text, first: string, second: string): Thing {
+  if (typeof written === 'string') {
+    const [before, after] = aroundColon(written)
+    return { [first]: before, ...(after && { [second]: after }) }
+  }
+  const parts = Object.entries(written).map(([language, text]) => ({ language, sides: aroundColon(text) }))
+  const side = (index: 0 | 1) =>
+    Object.fromEntries(
+      parts.flatMap(({ language, sides }) => (sides[index] ? [[language, sides[index]]] : [])),
+    )
+  const after = side(1)
+  return { [first]: side(0), ...(Object.keys(after).length > 0 && { [second]: after }) }
+}
+
+/** The one of an address has no space after it. */
+function aroundColon(text: string): [string, string?] {
+  const [, before = text, after] = /^(.*?)\s*:(?:\s+(.*))?$/s.exec(text) ?? []
+  return after ? [before, after] : [before]
+}
 
 /** `put(unit, 'assessment/scale', '0-10')` */
 function put(thing: Thing, field: string, value: unknown): void {
@@ -418,7 +449,7 @@ function patternsOf(): Map<string, Field> {
     for (const start of table.owner ? OWNERS[table.owner.is] : ['']) {
       const list = `${start}/${table.list}`
       found.set(list, { label: table.name, table })
-      addRows(list, table.columns)
+      addRows(list, [...table.columns, ...(table.after ? [table.after] : [])])
     }
   return found
 }
