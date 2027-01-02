@@ -4,7 +4,8 @@ Para quien quiere emitir algo que no es un título ni una microcredencial: un ce
 participación. O para quien ya tiene un programa que escribe credenciales, y sólo necesita sellarlas.
 
 `kaducreds issue` [genera las credenciales](issue.md) de un título a partir de sus datos y sus notas. Lo demás lo escribes tú, en el formato europeo, y Kadu
-Creds pone lo difícil: la imagen del diploma, los datos que son iguales en todas, el sello y la posibilidad de anularlas.
+Creds pone lo difícil: la imagen del diploma, los datos que son iguales en todas, el sello y la posibilidad de anularlas. Si son muchas iguales, basta con escribir
+[una y una tabla](#muchas-iguales).
 
 ## Lo mínimo
 
@@ -83,6 +84,60 @@ Si algo está mal no escribe nada, y lo dice:
 
 `kaducreds validate` dice lo mismo sin preparar nada.
 
+## Muchas iguales
+
+De un taller salen cuarenta certificados que sólo se diferencian en unos datos. Escribe uno, con **huecos** en lo que cambia, y pon lo demás en una tabla.
+
+El hueco es el nombre de la columna entre llaves dobles. Éste es un trozo de [`attendance.jsonld`](../examples/attendance.jsonld):
+
+```json
+"fullName": { "es": "{{nombre}} {{apellidos}}" },
+"contactPoint": {
+  "type": "ContactPoint",
+  "emailAddress": { "id": "mailto:{{correo?}}", "type": "Mailbox" }
+},
+"hasClaim": {
+  "type": "LearningActivity",
+  "title": { "es": "Taller de divulgación científica" },
+  "workload": "PT{{horas}}H"
+}
+```
+
+Y ésta, su tabla, [`attendance.csv`](../examples/attendance.csv). Se hace en una hoja de cálculo y se guarda como **CSV UTF-8**:
+
+| id | nombre | apellidos | correo | fecha | horas | póster |
+|---|---|---|---|---|---|---|
+| 0201 | Marcos | Ejemplo Ejemplo | `marcos@example.org` | 2026-11-20 | 8 | Las abejas de la ciudad |
+| 0202 | Inés | Muestra Ejemplo | `ines@example.org` | 2026-11-20 | 8 | |
+| 0203 | Noa | Prueba Muestra | | 2026-11-20 | 4 | |
+
+```bash
+kaducreds check attendance.jsonld                   # qué columnas hacen falta
+kaducreds check attendance.jsonld attendance.csv    # y si la tabla está bien
+kaducreds issue attendance.jsonld attendance.csv
+```
+
+De cada fila salen la credencial, `0201-attendance.jsonld`, y su diploma en PDF. Míralas, y después [séllalas](#sellarla).
+
+- **`id` es obligatoria**, y no puede estar repetida: da nombre a los ficheros. Puede ser el número de expediente. Mejor que no sea el DNI.
+- **`{{correo?}}`, con interrogación, puede estar vacío.** Entonces ese dato no sale en la credencial, ni lo que sólo estaba para decirlo: sin correo, no hay
+  `contactPoint`.
+- **Las fechas** se escriben con el año delante, como 2026-11-20.
+- **Las horas** van en `PT{{horas}}H`. Ocho horas y media son `PT8H30M`, así que para eso hace falta otra columna: `PT{{horas}}H{{minutos}}M`.
+- **Las columnas que el modelo no usa** se dicen, y no pasa nada.
+
+Si algo está mal, no se genera ninguna. Se dice todo, con su línea y sin el nombre de nadie:
+
+```text
+✘ asistencia.csv: hay 3 errores
+  - Línea 4: falta «apellidos». Si no todos lo tienen, escribe {{apellidos?}} en el modelo.
+  - Línea 4: «20/11/2026» no es una fecha. Se escribe con el año delante, como 2026-01-20.
+  - Línea 5: el «id» ya está en la línea 3, y da nombre a los ficheros.
+```
+
+**Puedes hacer el modelo con una credencial que ya hayas emitido**, abriéndola sin sellar y poniendo los huecos. Lo que era sólo suyo no pasa a las demás: ni su identificador,
+ni su fecha de emisión, ni su diploma, ni su sitio en la lista de anuladas. Y si te dejas el nombre o el DNI de esa persona, es un error.
+
 ## Sellarla
 
 ```bash
@@ -104,11 +159,12 @@ se anula con `kaducreds revoke`.
 
 > [!WARNING]
 > Ponle tú un identificador (`"id": "urn:credential:…"`, con un código único) si vas a preparar la misma credencial más de una vez. Si no lo tiene, recibe uno nuevo cada vez, y ocupa otro
-> sitio de la lista.
+> sitio de la lista. En un modelo, ese código puede ser `{{id}}`.
 
 ## Lo que no hace
 
-- **Escribir muchas a la vez.** De momento, tu programa tiene que escribir un fichero por persona. `prepare` y `sign` los admiten todos juntos: `asistencia/*.jsonld`.
+- **Modelos con condiciones, cálculos o partes que se repiten.** Si cada persona tiene una lista distinta de asignaturas, escribe las credenciales con tu programa.
+  `prepare` y `sign` admiten muchas a la vez: `asistencia/*.jsonld`.
 - **Rótulos en otros idiomas.** «Dedicación» o «Fecha» están en castellano o en inglés. El diploma de una credencial en catalán tiene sus textos en catalán y los
   rótulos en inglés. Para otra cosa, dibuja el diploma con tu programa y ponlo en `individualDisplay`.
 - **Otras letras.** Las del diploma son latinas: un nombre en griego o en cirílico sale con las del ordenador, si las tiene. Míralo antes de sellar.

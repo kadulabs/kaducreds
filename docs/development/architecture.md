@@ -17,6 +17,9 @@ flowchart TB
     CLI --> WORD["word: el título, de un Word"]
     CLI --> SIGN["sign: sellar una credencial"]
     CLI --> PREPARE["prepare: completar las de otro programa"]
+    CLI --> TEMPLATE["template: un modelo con huecos y su tabla"]
+    TEMPLATE --> PREPARE
+    TEMPLATE --> DATA
     PREPARE --> DIPLOMA
     PREPARE --> STATUS
     DIPLOMA --> READING["reading: lo que dice cualquier credencial"]
@@ -50,6 +53,7 @@ flowchart TB
 | `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
 | `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de una credencial generada aquí y `content-of-any.ts`, de cualquier otra; `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
 | `packages/kaducreds/src/prepare.ts` | Ponerle a una credencial de otro programa lo que le falta para sellarla |
+| `packages/kaducreds/src/template` | De una credencial con huecos y una tabla, a una credencial por fila |
 | `packages/kaducreds/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma. Lo usan el diploma y el visor |
 | `packages/kaducreds/src/elm` | Leer una credencial, validarla y saber quién dice que la emite |
 | `packages/kaducreds/src/seal` | El sello: `jades.ts` lo escribe y lo lee; `timestamp.ts` pide y comprueba sellos de tiempo, y `revocation.ts`, si un certificado está revocado |
@@ -62,7 +66,7 @@ flowchart TB
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
 | `packages/viewer/src/server` | El servidor del visor: sirve la página y comprueba las credenciales |
 | `packages/viewer/src/web` | La página, con React. Lo que dice está en `words` |
-| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, otra escrita a mano con lo mínimo, y la plantilla de Word |
+| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, otra escrita a mano con lo mínimo, la misma con huecos y su tabla, y la plantilla de Word |
 | `tests/interop` | Las pruebas con programas de otros, y la de la imagen Docker del visor |
 | `e2e` | Las pruebas del visor en un navegador |
 
@@ -124,6 +128,16 @@ Para añadir un idioma hacen falta sus textos en `issue/words.ts` y `diploma/wor
 
 `prepare.ts` completa una credencial que no ha salido de aquí. Lo que se pone es lo que exige el modelo y no depende de lo que acredita, y sólo si no está. Si no
 falta nada devuelve la misma, y por eso `sign` puede llamarlo siempre. El orden importa: el diploma se dibuja al final, porque dice las fechas.
+
+Una palabra de un vocabulario europeo se pone como la credencial ya la escribe. En el grafo son la misma cosa, y con dos nombres en un idioma, como «Español» y
+«español», no es válida.
+
+`template` pone los datos de una tabla en los huecos de un modelo:
+
+- **Se llenan cuando el JSON ya está leído**, así que lo que hay en una celda siempre es un texto.
+- **Lo que era de otra credencial se quita al leer el modelo**, y no al llenarlo: así no depende de que alguien se acuerde. Los identificadores `urn:` de lo que
+  cambia son nuevos en cada credencial, también donde se citan.
+- **Todas se validan antes de dibujar ninguna**, con una imagen vacía: dibujar es lo que más tarda, y no puede estar mal.
 
 `reading` convierte cualquier credencial en partes, campos y valores. No sabe si acabarán en un diploma o en una página, no usa nada de Node.js y tiene una regla:
 **todo lo que dice la credencial sale en algún sitio**. Lo que no conoce sale con el nombre que tiene en el modelo. Una prueba recorre el ejemplo y busca cada

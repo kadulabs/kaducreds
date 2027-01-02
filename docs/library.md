@@ -65,6 +65,27 @@ const { credential, added, drawPdf } = await prepareCredential(await readFile('a
 - **`drawPdf`** sólo está si el diploma se ha dibujado aquí. De `institution` se usan el color y el logotipo, y con `status` se puede [anular](#anular).
 - **No la valida.** Lo que no se puede poner solo, como quien la emite, lo dice después `validateCredential`. Lo demás está en [la guía](own-credentials.md).
 
+### Muchas, con un modelo y una tabla
+
+```ts
+import { issueFromTemplate, readRecords, readTemplate } from 'kaducreds'
+
+const template = readTemplate(await readFile('asistencia.jsonld'))
+console.log(template.columns) // [{ name: 'id', optional: false, … }, { name: 'nombre', … }]
+
+const { records, unused } = await readRecords(await readFile('asistencia.csv'), template)
+for await (const { id, credential, pdf } of issueFromTemplate({ records, institution, status })) {
+  await writeFile(`${id}.pdf`, pdf)
+  await writeFile(`${id}.jsonld`, JSON.stringify(await signCredential(credential, { key })))
+}
+```
+
+- **`readRecords`** comprueba toda la tabla, y da las credenciales válidas y sin el diploma. Si algo está mal, `template-wrong` o `table-wrong` llevan en
+  `details.mistakes` todos los fallos.
+- **`issueFromTemplate`** las da de una en una, con su diploma y sin sellar. Los huecos se explican en [la guía](own-credentials.md#muchas-iguales).
+
+### Leer cualquiera
+
 Lo que dice cualquier credencial, en partes, campos y valores listos para enseñarlos, se lee con `readDocument(credential, 'es')`, de `kaducreds/reading`. Es lo
 que usan el diploma y el visor, y funciona también en un navegador.
 
