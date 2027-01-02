@@ -1,11 +1,10 @@
 # Kadu Creds
 
 Credenciales digitales europeas para universidades: títulos y microcredenciales en el formato de Europass, que cualquiera puede
-comprobar sin llamar a quien los emitió. Es una librería de TypeScript y un comando, `kaducreds`, con licencia libre.
+comprobar sin llamar a quien los emitió. Es una librería de TypeScript, un comando, `kaducreds`, y una página web para verlas, con licencia libre.
 
 > [!NOTE]
-> El proyecto está empezando. Hoy **genera, sella, entrega y verifica** credenciales. Una página web para verlas es
-> [lo siguiente](docs/development/requirements.md).
+> El proyecto está empezando. Hace todo el recorrido, pero [todavía no se ha usado con un sello real](#lo-que-todavía-no-hace).
 
 ## Qué es una credencial digital europea
 
@@ -60,14 +59,14 @@ Hay varias herramientas para lo mismo, y es fácil confundirlas. Todas usan el m
 | [Visor de Europass](https://europa.eu/europass/digital-credentials/viewer/) | Comisión Europea | Una página web para abrir una credencial y comprobar si es auténtica. Es la comprobación oficial |
 | [Cartera Europass](https://europass.europa.eu/es/european-digital-credentials-learning) | Comisión Europea | El sitio donde cada estudiante guarda las suyas, y desde donde las comparte |
 | [CertiDigital](https://certidigital.es/) | Universidades españolas | Una plataforma común: parte del emisor de Europass y le añade usuarios, permisos y conexión con los programas de cada universidad |
-| **Kadu Creds** | Kadu Labs, con licencia libre | Una librería y un comando para hacerlo desde programas propios. No es una página web ni un servicio, y no depende de las anteriores |
+| **Kadu Creds** | Kadu Labs, con licencia libre | Una librería y un comando para hacerlo desde programas propios, y [un visor](docs/viewer.md) que cada universidad pone en su web. No es un servicio, y no depende de las anteriores |
 
 Cuál usar depende de lo que necesites:
 
 - **Ver cómo es una credencial, o emitirlas sin programar nada:** el emisor de Europass. Cualquiera puede preparar plantillas con él. Para
   emitir de verdad [pide un sello electrónico](https://europass.europa.eu/en/how-issue-european-digital-credentials-learning) y un programa
   que sólo funciona en Windows.
-- **Saber si es auténtica una que te han enviado:** el visor de Europass.
+- **Saber si es auténtica una que te han enviado:** el visor de Europass, o el de la universidad que tenga uno.
 - **Un servicio ya montado para una universidad española:** CertiDigital.
 - **Emitirlas o comprobarlas desde tus propios programas y en tus máquinas,** por ejemplo al cerrar las actas de un curso: Kadu Creds.
 
@@ -110,6 +109,14 @@ logotipo de cada universidad:
 
 ![Diploma de la Universidad de Ejemplo: certifica que Inés Muestra Ejemplo ha superado el título de experto en Comunicación de la ciencia, de 12 créditos](docs/images/diploma.png)
 
+Para verla como la verá quien la reciba, abre con [el visor](docs/viewer.md) la misma credencial:
+
+```bash
+pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
+```
+
+![El visor, con la credencial: es auténtica, nadie la ha cambiado, la emitió la Universidad de Ejemplo y sigue vigente](docs/images/viewer.png)
+
 ## Qué hace
 
 - **Lee** los datos de un título de [un documento de Word](docs/issue.md#en-word), escrito por quien lo dirige o lo gestiona, o de un fichero JSON.
@@ -121,6 +128,7 @@ logotipo de cada universidad:
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
 - **Entrega** cada credencial en la cartera Europass del estudiante, que recibe un aviso. Lo que ya está entregado no se envía dos veces.
 - **Verifica** el sello, su fecha, si el certificado está revocado y si es de un prestador de las listas de confianza europeas.
+- **Las enseña** en [una página web](docs/viewer.md) con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica.
 - **Funciona sin servicios de por medio.** Los datos del estudiante no salen de la máquina donde se ejecuta, salvo que se entreguen en su cartera.
 
 ## Lo que todavía no hace
@@ -140,7 +148,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 | Carpeta | Qué es |
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
-| `packages/viewer` | La página web para ver y comprobar credenciales, con la imagen de cada universidad. [Todavía no existe](docs/development/requirements.md) |
+| [`packages/viewer`](packages/viewer) | La página web para ver y comprobar credenciales, con la imagen de cada universidad |
 | [`examples`](examples) | Una universidad, un título y unas notas inventados, para probar, y la plantilla de Word |
 | [`docs`](docs) | La documentación |
 
@@ -152,6 +160,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
 | [Entregar](docs/deliver.md) | La cartera Europass de cada estudiante, qué recibe y qué tiene que decidir la universidad |
 | [Comprobar](docs/verify.md) | Qué se comprueba, qué significa cada respuesta y cómo usarla desde otro programa |
+| [El visor](docs/viewer.md) | La página web donde cualquiera abre una credencial: qué se ve, cómo ponerla en un servidor y qué hace con los datos |
 | [La librería](docs/library.md) | Usarlo desde TypeScript o JavaScript |
 
 ## Cómo se hace
@@ -167,4 +176,4 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 ## Licencia
 
 [Apache 2.0](LICENSE). Los ficheros de otros que hay en `packages/kaducreds/resources` (de la Comisión Europea y del W3C, y las letras del
-diploma) tienen [la suya](packages/kaducreds/resources/README.md).
+diploma) tienen [la suya](packages/kaducreds/resources/README.md), y la letra del visor, [también](packages/viewer/src/web/fonts/OFL.txt).

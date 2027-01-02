@@ -1,0 +1,102 @@
+# El visor
+
+Una página web donde cualquiera abre una credencial y ve si es auténtica y qué dice. La pone la universidad en su web, con su nombre, su color y su
+logotipo, y sirve para las credenciales de cualquier otra.
+
+Es para quien recibe una: una empresa, otra universidad o el propio estudiante. No hay que instalar nada, tener una cuenta ni saber qué es un sello.
+
+![El visor con una credencial auténtica: una franja verde dice que nadie la ha cambiado, que la emitió la Universidad de Ejemplo y que sigue vigente. Debajo, el título, la persona, los créditos y el diploma](images/viewer.png)
+
+Debajo está todo lo que dice la credencial, parte por parte, y cada cosa que se ha comprobado. [Qué significa cada una](verify.md).
+
+Si alguien la ha cambiado, no está sellada o el sello es de otro, se ve en toda la página, también en el diploma y en una copia impresa. Así nadie
+puede enseñar sólo el trozo que le interesa:
+
+![La misma credencial con una nota cambiada: una franja roja dice que no es válida, y «No válida» cruza los datos y el diploma](images/viewer-not-valid.png)
+
+Cuando no se ha podido comprobar todo, por ejemplo porque una autoridad no contesta, lo dice, y no la da por buena ni por falsa.
+
+## Probarlo
+
+Con las credenciales y el sello de prueba que se crean en [el README](../README.md#probarlo), desde una copia del repositorio:
+
+```bash
+pnpm viewer --config test-seal/kaducreds.json
+```
+
+Abre <http://127.0.0.1:8080> y elige `credentials/0002-COM.sealed.jsonld`.
+
+## Ponerlo en un servidor
+
+Con Docker, desde una copia del repositorio. Todavía no hay una imagen publicada:
+
+```bash
+docker build --file packages/viewer/Dockerfile --tag kaducreds-viewer .
+docker run --detach --name visor --restart unless-stopped --publish 127.0.0.1:8080:8080 \
+  --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --volume ./config:/config:ro --env KADUCREDS_CONFIG=/config/kaducreds.json \
+  --volume kaducreds-cache:/cache \
+  kaducreds-viewer
+```
+
+La carpeta `config` tiene el `kaducreds.json` de la universidad y su logotipo. Es [el mismo fichero](issue.md#la-universidad) que se usa para los
+diplomas, y del visor sólo cuentan estas opciones:
+
+| Opción | |
+|---|---|
+| `institution` | El nombre, el color, el logotipo y la web. Sin ella, el visor no lleva la imagen de nadie |
+| `trust.roots` | Otras autoridades en las que confiar, además de las europeas. Sólo hace falta para pruebas |
+| `trust.europeanLists` | `false` para no usar las listas europeas |
+
+**No pongas en esa carpeta la clave del sello ni nada más.** El visor no sella, y está abierto a cualquiera.
+
+Sin Docker, con Node.js 24 o posterior y pnpm:
+
+```bash
+pnpm install
+pnpm viewer --config config/kaducreds.json --port 8080
+```
+
+| Opción | Variable | Si no se dice |
+|---|---|---|
+| `--config` | `KADUCREDS_CONFIG` | Sin la imagen de nadie, y con las listas europeas |
+| `--host` | `HOST` | `127.0.0.1`. En Docker, todas |
+| `--port` | `PORT` | `8080` |
+
+### Delante, el servidor web de la universidad
+
+El visor habla HTTP. El HTTPS lo pone el servidor web que ya tengas, que le pasa las peticiones. Ese servidor tiene que hacer tres cosas:
+
+- **Aceptar ficheros de 20 MB.** Algunos, como nginx, traen un máximo de 1 MB.
+- **Esperar dos minutos.** Es lo más que puede tardar una comprobación.
+- **Limitar cuántas peticiones hace cada dirección.** Se comprueban dos credenciales a la vez, y hasta veinte esperan. Lo normal es menos de un segundo,
+  pero alguien puede hacer un fichero a propósito que ocupe los dos minutos, y repetirlo.
+
+Ponlo en el dominio de la universidad, y enlázalo desde su página de títulos. Cualquiera puede copiar esta página y hacer que diga siempre que sí: lo
+que permite fiarse es la dirección.
+
+Para saber si funciona, `/healthz` contesta `ok`.
+
+### A qué se conecta
+
+| A dónde | Para qué |
+|---|---|
+| `ec.europa.eu`, y la web de cada país que publique su lista | Las listas de confianza europeas. Las guarda, y las renueva al menos cada doce horas |
+| Las autoridades que dan los certificados | Saber si el de una credencial está revocado, cuando ella no lo lleva dentro |
+
+La primera vez que llega una credencial de otro país, su lista puede tardar medio minuto. Después, no.
+
+## Los datos de las personas
+
+Una credencial tiene el nombre de una persona y sus notas. El visor **no guarda ninguna**: llega al servidor, se comprueba en su memoria y se olvida.
+No hay base de datos, *cookies* ni estadísticas, y la página no pide nada a otras webs. En el registro del servidor no queda nada de lo que dice una
+credencial, tampoco cuando algo falla.
+
+La página lo cuenta antes de abrir el fichero. Lo que hagas con el registro del servidor web que va delante, que guarda la dirección de quien entra, es
+cosa de la universidad.
+
+## Lo que todavía no hace
+
+- **No pregunta si la credencial está anulada.** Si dice dónde mirarlo, lo cuenta, y la da por no comprobada del todo.
+- **No abre una credencial desde una dirección** ni desde la cartera Europass: hay que tener el fichero.
+- **Sólo está en español y en inglés.** La credencial se lee en cualquiera de los idiomas que tenga.

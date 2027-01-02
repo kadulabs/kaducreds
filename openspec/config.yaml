@@ -6,7 +6,8 @@ context: |
   cualquiera los comprueba. Los requisitos están en docs/development/requirements.md, que es su única fuente. El diseño está en
   docs/development/architecture.md, y lo ya decidido, en docs/development/decisions.md.
 
-  Piezas: un paquete de TypeScript para Node.js, con una librería y el comando `kaducreds`.
+  Piezas: `packages/kaducreds`, en TypeScript para Node.js, con una librería y el comando `kaducreds`; y `packages/viewer`, la página web
+  que abre y comprueba una credencial, con un servidor de Node.js y React.
 
   Límites:
   - Para cualquier universidad: ninguna referencia a una concreta. En los ejemplos, la Universidad de Ejemplo.

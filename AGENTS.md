@@ -10,7 +10,7 @@ cambio. El proceso está en [CONTRIBUTING.md](CONTRIBUTING.md), y cómo se repar
 
 - **En castellano, todo lo que se lee:** documentación, incidencias, *pull requests*, commits, especificaciones y lo que dice el
   comando. **En inglés, lo técnico:** código, comentarios, y nombres de ficheros, ramas, órdenes y opciones. Los textos van en
-  `messages.ts` y `cli/texts.ts`, nunca sueltos en el código.
+  `messages.ts`, `cli/texts.ts` y, los del visor, `web/words`, nunca sueltos en el código. El visor habla además inglés.
 - **Para cualquier universidad.** Ninguna referencia a una concreta, ni a sus personas, máquinas o títulos. En los ejemplos, la
   Universidad de Ejemplo, personas inventadas y `example.org`. Si falla la comprobación de contenido, quita el texto y no intentes
   adivinar el término. La excepción es el contexto del README: qué universidades usan ya el formato europeo, con el enlace a donde lo
@@ -43,6 +43,8 @@ cambio. El proceso está en [CONTRIBUTING.md](CONTRIBUTING.md), y cómo se repar
 export GH_TOKEN=$(scripts/github_app.sh token kadulabs/kaducreds)   # la sesión del agente en GitHub, cada hora
 pnpm check                # estilo, tipos, licencias y pruebas
 pnpm test:interop         # con la librería oficial de la Comisión y un HSM simulado, en Docker
+pnpm test:e2e             # el visor, en un navegador
+pnpm viewer               # el visor, en http://127.0.0.1:8080
 pnpm kaducreds --help     # el comando, sin compilar
 scripts/check.sh          # las comprobaciones que no necesitan código
 ```
