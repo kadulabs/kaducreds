@@ -105,7 +105,7 @@ La carpeta `credentials` tiene ahora seis credenciales, cada una con su diploma 
 ```
 
 Cambia una letra de `credentials/0002-COM.sealed.jsonld` y vuelve a comprobarla. Éste es su diploma, que lleva el nombre, el color y el
-logotipo de cada universidad:
+logotipo de cada universidad, y que puede ser [otro](docs/diploma.md):
 
 ![Diploma de la Universidad de Ejemplo: certifica que Inés Muestra Ejemplo ha superado el título de experto en Comunicación de la ciencia, de 12 créditos](docs/images/diploma.png)
 
@@ -125,6 +125,8 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
   [microcredencial suelta](docs/issue.md#una-microcredencial-suelta). Antes dice todo lo que está mal en esos datos, con su línea.
 - **Completa** las que escribes tú o [tu propio programa](docs/own-credentials.md), como un certificado de asistencia: les pone el diploma y todo lo que exige el
   formato y no depende de lo que acreditan. Si son muchas iguales, basta con [un modelo y una tabla](docs/own-credentials.md#muchas-iguales).
+- **Dibuja** el diploma con el nombre, el color y el logotipo de la universidad, o con [su propio diseño](docs/diploma.md), en HTML y CSS. Antes de generar nada
+  comprueba que todos los nombres caben.
 - **Valida** que una credencial cumple el modelo europeo (ELM v3), con las reglas que publica la Comisión Europea.
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
@@ -150,7 +152,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
 | [`packages/viewer`](packages/viewer) | La página web para ver y comprobar credenciales, con la imagen de cada universidad |
-| [`examples`](examples) | Una universidad, un título y una microcredencial inventados, con sus notas, para probar, la plantilla de Word y un certificado de asistencia escrito a mano, también con huecos y su tabla |
+| [`examples`](examples) | Una universidad, un título y una microcredencial inventados, con sus notas, para probar, la plantilla de Word y un certificado de asistencia escrito a mano, también con huecos y su tabla, y un diseño de diploma |
 | [`docs`](docs) | La documentación |
 
 ## Documentación
@@ -158,6 +160,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 | | |
 |---|---|
 | [Generar credenciales](docs/issue.md) | Los datos del título, las notas, la imagen de la universidad y el diploma |
+| [El diploma de tu universidad](docs/diploma.md) | Poner vuestro diseño, qué datos se le pueden pedir y cómo ver el resultado |
 | [Credenciales propias](docs/own-credentials.md) | Emitir algo que no es un título ni una microcredencial, desde lo mínimo que hay que escribir |
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
 | [Entregar](docs/deliver.md) | La cartera Europass de cada estudiante, qué recibe y qué tiene que decidir la universidad |

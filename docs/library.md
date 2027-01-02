@@ -51,6 +51,10 @@ for await (const { student, code, credential, pdf } of issueCredentials({
 - **`openEsco({ cacheDirectory })`** abre [ESCO](issue.md#esco), y la primera vez lo descarga. Para comparar con él lo que dice un título, se pasa al leerlo:
   `readProgramme(contenido, { esco: await openEsco({ cacheDirectory }) })`. Si no, no se comprueba. Sin `cacheDirectory`, se descarga cada vez.
 - **`issueCredentials`** las da de una en una, ya validadas y sin sellar. Los formatos están en [la guía](issue.md).
+- **Con [un diseño propio](diploma.md)**, `institution.diploma` es la ruta de su fichero. Antes de dar la primera se miran todos los diplomas, y si alguno queda mal el
+  error es `design-wrong`, con los fallos en `details.mistakes`. Cada uno dice en `diplomas` de quién es, si no es de todos.
+- **`previewDiplomas({ programme, institution })`**, o `previewDiplomas({ credential }, { institution })`, da en `pdf` cómo va a quedar, en `mistakes` lo que impediría
+  generarlas y en `notes` lo que el diseño dice y no tiene efecto.
 
 ## Completar las de otro programa
 
@@ -62,7 +66,7 @@ const { credential, added, drawPdf } = await prepareCredential(await readFile('a
 
 - **`signCredential` no completa nada**: sella exactamente lo que se le da. Si le puede faltar algo, llama antes a `prepareCredential`.
 - **`added`** son las propiedades que no tenía. Si no le faltaba nada, `credential` es la misma.
-- **`drawPdf`** sólo está si el diploma se ha dibujado aquí. De `institution` se usan el color y el logotipo, y con `status` se puede [anular](#anular).
+- **`drawPdf`** sólo está si el diploma se ha dibujado aquí. De `institution` se usan el color y el logotipo, o su diseño, y con `status` se puede [anular](#anular).
 - **No la valida.** Lo que no se puede poner solo, como quien la emite, lo dice después `validateCredential`. Lo demás está en [la guía](own-credentials.md).
 
 ### Muchas, con un modelo y una tabla
