@@ -18,7 +18,7 @@ export const USUAL_COLOUR = '#2b50ec'
 export function contentOf(
   credential: PlainCredential,
   language: Language,
-  { color = USUAL_COLOUR, logo }: Institution,
+  { color = USUAL_COLOUR, secondaryColor = color, logo }: Institution,
 ): DiplomaContent {
   const { issuer, credentialSubject } = credential
   const achievement: Achievement = credentialSubject.hasClaim
@@ -29,7 +29,7 @@ export function contentOf(
   const isUnit = 'provenBy' in achievement
   return {
     language,
-    institution: { name, color, ...(logo && { logo }) },
+    institution: { name, color, secondaryColor, ...(logo && { logo }) },
     scope: isUnit ? 'unit' : 'programme',
     kind: 'category' in specifiedBy && specifiedBy.category ? read(specifiedBy.category) : '',
     title: read(isUnit ? achievement.specifiedBy.altLabel : specifiedBy.title),

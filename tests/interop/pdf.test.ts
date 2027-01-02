@@ -55,7 +55,7 @@ describe('What can be selected, searched and copied', () => {
     ],
     [
       'en',
-      4,
+      3,
       [
         'Example University',
         'certifies that',
@@ -81,7 +81,7 @@ describe('What can be selected, searched and copied', () => {
 test('It has its pages, its title and its fonts', async () => {
   const information = await read('pdfinfo', 'diploma.pdf')
   expect(information).toMatch(/^Title: +Comunicar la ciencia en público\. Inés Muestra Ejemplo$/m)
-  expect(information).toMatch(/^Pages: +6$/m)
+  expect(information).toMatch(/^Pages: +4$/m)
   expect(information).toMatch(/^Page size: +842 x 595 pts \(A4\)$/m)
   const fonts = (await read('pdffonts', 'diploma.pdf')).split('\n').slice(2).filter(Boolean)
   expect(fonts.length).toBeGreaterThan(3)

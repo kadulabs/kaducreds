@@ -48,10 +48,10 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-GEN-02 | Calcular qué ha superado cada estudiante |
 | RF-GEN-03 | Generar una credencial por cada microcredencial superada y otra por el título, enlazadas entre sí |
 | RF-GEN-04 | Diploma en imagen, dentro de la credencial, y en PDF |
-| RF-GEN-05 | El nombre, el color y el logotipo de cada universidad son una opción, con los mismos nombres que en Kadu Forms |
+| RF-GEN-05 | El nombre, el logotipo y dos colores de cada universidad son una opción, con los mismos nombres que en Kadu Forms. Con ellos se hace todo el diploma |
 | RF-GEN-06 | Una microcredencial suelta, que no es parte de ningún título |
 | RF-GEN-07 | Comprobar que lo que un título dice de ESCO es lo que dice ESCO. Se puede desactivar, y después de la primera vez funciona sin conexión |
-| RF-GEN-08 | Cada universidad puede poner su diseño de la primera página del diploma, con HTML y CSS. Se comprueban todos antes de generar el primero |
+| RF-GEN-08 | Cada universidad puede poner su portada, la primera página del diploma, con HTML y CSS. Hay varias de ejemplo, de estilos distintos. Se comprueban todas antes de generar la primera |
 | RF-GEN-09 | Ver en un PDF cómo queda el diploma de un título, de una credencial o de un modelo, también con un nombre muy largo |
 
 ## Etapas 3 y 4

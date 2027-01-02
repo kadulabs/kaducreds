@@ -13,16 +13,16 @@ import { type PlacedText, reviewPlaces, textsOf } from './places.ts'
 import { type Piece, fillMarkup, linesOf, readMarkup } from './markup.ts'
 import { LOGO, names, valueOf } from './values.ts'
 
-// The first page of the diploma, as the university has designed it: HTML and CSS, without programs, and with the files of its own
+// The cover of a credential, that is the first page of its diploma, as the university has designed it: HTML and CSS, without programs, and with the files of its own
 // directory and nothing else.
 
 /** The first page for somebody, already arranged. */
-export interface LaidPage {
+export interface LaidCover {
   width: number
   height: number
   /** What would spoil the diploma. With any of them, it must not be used. */
   mistakes: Mistake[]
-  /** What the design says and has no effect. It can be on purpose. */
+  /** What the cover says and has no effect. It can be on purpose. */
   notes: Mistake[]
   /** Where each text is, so that it can be selected in a PDF. */
   texts: PlacedText[]
@@ -30,9 +30,9 @@ export interface LaidPage {
   draw(scale?: number): Promise<Uint8Array>
 }
 
-export interface Design {
+export interface Cover {
   file: string
-  lay(content: DiplomaContent): Promise<LaidPage>
+  lay(content: DiplomaContent): Promise<LaidCover>
 }
 
 /** The ones of the other pages, with the names that they have for everybody. Who does not choose any has these ones. */
@@ -66,13 +66,13 @@ const PORTRAIT = /^(a4(\s+portrait)?|portrait(\s+a4)?|210mm\s+297mm)$/i
 /** What a browser would read, and here is not. */
 const NOT_READ = /<(script|link|iframe|object|embed)\b|@(import)\b/gi
 
-/** Read a design, or say everything that is wrong in it: an error `design-wrong`, with its `mistakes`. */
-export async function openDesign(file: string): Promise<Design> {
+/** Read a cover, or say everything that is wrong in it: an error `cover-wrong`, with its `mistakes`. */
+export async function openCover(file: string): Promise<Cover> {
   let source: string
   try {
     source = await readFile(file, 'utf8')
   } catch (error) {
-    throw new KaducredsError('design-not-readable', { file, reason: reasonOf(error) })
+    throw new KaducredsError('cover-not-readable', { file, reason: reasonOf(error) })
   }
   // What is in a comment is for people. The lines are still the same ones.
   const html = source
@@ -82,15 +82,15 @@ export async function openDesign(file: string): Promise<Design> {
   const { pieces, mistakes } = readMarkup(html, names)
   for (const { 1: tag, 2: rule, index } of html.matchAll(NOT_READ)) {
     const what = tag ? `<${tag.toLowerCase()}>` : `@${rule}`
-    mistakes.push(mistake('design-not-read', { line: lineAt(index) }, { what }))
+    mistakes.push(mistake('cover-not-read', { line: lineAt(index) }, { what }))
   }
   const size = /@page\b[^{]*\{[^}]*?\bsize\s*:\s*([^;}]+)/i.exec(html)
   const written = size?.[1]?.trim() ?? 'A4 landscape'
   const isPortrait = PORTRAIT.test(written)
   if (!isPortrait && !LANDSCAPE.test(written))
-    mistakes.push(mistake('design-page-wrong', { line: lineAt(size!.index) }, { value: written }))
+    mistakes.push(mistake('cover-page-wrong', { line: lineAt(size!.index) }, { value: written }))
   if (mistakes.length > 0)
-    throw new KaducredsError('design-wrong', {
+    throw new KaducredsError('cover-wrong', {
       file,
       mistakes: mistakes.toSorted((one, other) => one.line! - other.line!),
     })
@@ -117,7 +117,7 @@ interface Opened {
 
 type WhyNot = 'missing' | 'outside' | 'remote' | 'unreadable'
 
-async function lay(content: DiplomaContent, opened: Opened): Promise<LaidPage> {
+async function lay(content: DiplomaContent, opened: Opened): Promise<LaidCover> {
   const { file, html: source, pieces, renderer, width, height } = opened
   const { html, empty } = fillMarkup(pieces, (name) => valueOf(content, name))
   const lineAt = linesOf(source)
@@ -154,22 +154,22 @@ async function lay(content: DiplomaContent, opened: Opened): Promise<LaidPage> {
   const pixels = await paint(prepared)
 
   const mistakes = [
-    ...empty.map(({ name, line }) => mistake('design-value-empty', { line }, { name })),
-    ...[...failed].map(([url, why]) => mistake('design-file-wrong', lineOf(url), { file: url, why })),
+    ...empty.map(({ name, line }) => mistake('cover-value-empty', { line }, { name })),
+    ...[...failed].map(([url, why]) => mistake('cover-file-wrong', lineOf(url), { file: url, why })),
     ...reviewPlaces(texts, { width, height }, (text) => nameOf(text, pieces, content)),
   ]
   const notes: Mistake[] = []
   for (const { code, message } of warnings) {
     const [, quoted = message] = /["`](.+?)["`]/s.exec(message) ?? []
-    if (code === 'missing-glyph') mistakes.push(mistake('design-letters-missing', {}, { letters: quoted }))
+    if (code === 'missing-glyph') mistakes.push(mistake('cover-letters-missing', {}, { letters: quoted }))
     else if (code === 'image-decode-failed') {
       const url = [...asked].filter((one) => message.includes(one)).toSorted(longestFirst)[0] ?? quoted
       const image = url === LOGO ? '{{logo}}' : url
-      mistakes.push(mistake('design-file-wrong', lineOf(image), { file: image, why: 'unreadable' }))
+      mistakes.push(mistake('cover-file-wrong', lineOf(image), { file: image, why: 'unreadable' }))
     } else if (code === 'unresolved-font-family')
-      notes.push(mistake('design-font-missing', lineOf(quoted), { name: quoted }))
+      notes.push(mistake('cover-font-missing', lineOf(quoted), { name: quoted }))
     else if (code === 'unsupported-css' || code === 'invalid-css')
-      notes.push(mistake('design-css-ignored', lineOf(declarationOf(quoted)), { name: quoted }))
+      notes.push(mistake('cover-css-ignored', lineOf(declarationOf(quoted)), { name: quoted }))
   }
   return {
     width,
@@ -194,7 +194,7 @@ const declarationOf = (text: string): RegExp => {
   return new RegExp(`(?<![\\w-])${RegExp.escape(property!)}\\s*:\\s*${words.join('\\s+')}`)
 }
 
-/** Where the design paints nothing it is transparent, and the paper is white. */
+/** Where the cover paints nothing it is transparent, and the paper is white. */
 function onPaper(pixels: Uint8Array): Uint8ClampedArray {
   const result = new Uint8ClampedArray(pixels)
   for (let at = 3; at < result.length; at += 4) {
@@ -213,7 +213,7 @@ function encodeJpeg(pixels: Uint8ClampedArray, width: number, height: number): P
   return canvas.encode('jpeg', JPEG_QUALITY)
 }
 
-/** A file of the directory of the design, or why not. */
+/** A file of the directory of the cover, or why not. */
 async function readOwn(directory: string, url: string): Promise<Uint8Array | WhyNot> {
   if (/^(https?:)?\/\//i.test(url)) return 'remote'
   let path: string
@@ -234,14 +234,14 @@ async function readOwn(directory: string, url: string): Promise<Uint8Array | Why
 const clean = (text: string): string => text.replaceAll(/\s+/g, ' ').trim().toLowerCase()
 
 /** `es` is inside almost any text. */
-const NOT_TEXTS = new Set(['language', 'color', 'logo'])
+const NOT_TEXTS = new Set(['language', 'color', 'secondaryColor', 'logo'])
 
-/** Which text it is, for who corrects the design: the name of its data, or itself, but only if it is written in the design. */
+/** Which text it is, for who corrects the cover: the name of its data, or itself, but only if it is written in the cover. */
 function nameOf(text: string, pieces: readonly Piece[], content: DiplomaContent): string {
   const all = partsOf(pieces)
   const line = clean(text)
   const holes = all.flatMap((piece) => (piece.type === 'hole' ? piece.name : []))
-  // The ones of a list do not have a name of their own in the design.
+  // The ones of a list do not have a name of their own in the cover.
   const asked = new Set(
     holes.includes('value') ? [...holes, ...content.facts.flatMap(({ name }) => name ?? [])] : holes,
   )

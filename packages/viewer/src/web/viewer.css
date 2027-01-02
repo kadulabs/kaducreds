@@ -382,7 +382,7 @@ button {
 .button:hover {
   background: var(--hover);
 }
-.button:disabled {
+.button[aria-disabled='true'] {
   border-color: var(--line);
   background: none;
   color: var(--field-line);

@@ -1,7 +1,7 @@
 import type { Credential } from '../elm/credential.ts'
 import type { DiplomaContent } from '../diploma/diploma.ts'
-import { type DiplomaToReview, reviewDiplomas } from '../design/review.ts'
-import { designOf, drawPages } from '../diploma/render.ts'
+import { type DiplomaToReview, reviewDiplomas } from '../cover/review.ts'
+import { coverOf, drawPages } from '../diploma/render.ts'
 import { type PrepareOptions, contentsFor, prepareWith } from '../prepare.ts'
 import type { TemplateRecord } from './records.ts'
 
@@ -23,11 +23,11 @@ export async function* issueFromTemplate({
   records,
   ...options
 }: TemplateIssueOptions): AsyncGenerator<FilledCredential> {
-  const design = await designOf(options.institution)
-  if (design) await reviewDiplomas(design, diplomas())
+  const cover = await coverOf(options.institution)
+  if (cover) await reviewDiplomas(cover, diplomas())
   for (const { id, credential: filled } of records) {
-    const draw = (content: DiplomaContent) => drawPages(content, design)
-    const { credential, drawPdf } = await prepareWith(draw, filled, options, design)
+    const draw = (content: DiplomaContent) => drawPages(content, cover)
+    const { credential, drawPdf } = await prepareWith(draw, filled, options, cover)
     // A template never has a picture, so it is always drawn here.
     yield { id, credential, pdf: await drawPdf!() }
   }

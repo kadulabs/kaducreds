@@ -18,6 +18,16 @@ vocabularies.json, which is an extract:
 - fonts/PublicSans-*.ttf: Copyright 2015 The Public Sans Project Authors (https://github.com/uswds/public-sans). SIL Open
   Font License 1.1.
 
+And in examples/covers, converted to WOFF2 with no other change, each one with its licence beside it:
+
+- classic/OldStandard-*.woff2: Copyright 2011 The Old Standard Project Authors. SIL Open Font License 1.1.
+- elegant/Imbue.woff2: Copyright 2020 The Imbue Project Authors (https://github.com/Etcetera-Type-Co/Imbue). SIL Open Font
+  License 1.1.
+- vertical/FamiljenGrotesk.woff2: Copyright 2021 The Familjen Grotesk Project Authors
+  (https://github.com/Familjen-Sthlm/Familjen-Grotesk). SIL Open Font License 1.1.
+- vivid/BricolageGrotesque.woff2: Copyright 2022 The Bricolage Grotesque Project Authors
+  (https://github.com/ateliertriay/bricolage). SIL Open Font License 1.1.
+
 And in packages/viewer/src/web/fonts, not changed either:
 
 - figtree-*.woff2: Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree). SIL Open Font

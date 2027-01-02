@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path'
 import { type Canvas, createCanvas, loadImage } from '@napi-rs/canvas'
 import { afterAll } from 'vitest'
 import type { Mistake } from '../src/data/mistakes.ts'
-import { type LaidPage, openDesign } from '../src/design/design.ts'
+import { type LaidCover, openCover } from '../src/cover/cover.ts'
 import { contentOf } from '../src/diploma/content.ts'
 import type { DiplomaContent } from '../src/diploma/diploma.ts'
 import type { KaducredsError } from '../src/errors.ts'
@@ -38,9 +38,9 @@ export const diplomaOf = (code: string, language: Language = 'es', institution: 
   contentOf(credentials.get(code)!, language, { ...university, ...institution })
 export const microcredential = diplomaOf('COM-1')
 
-// ---- a design for each test
+// ---- a cover for each test
 
-const root = await mkdtemp(join(tmpdir(), 'kaducreds-design-'))
+const root = await mkdtemp(join(tmpdir(), 'kaducreds-cover-'))
 afterAll(() => rm(root, { recursive: true }))
 let count = 0
 
@@ -59,16 +59,16 @@ export const lay = async (
   html: string,
   content: DiplomaContent = microcredential,
   files?: Readonly<Record<string, string | Uint8Array>>,
-): Promise<LaidPage> => (await openDesign(await write(html, files))).lay(content)
+): Promise<LaidCover> => (await openCover(await write(html, files))).lay(content)
 
 /** What can be read, one line after the other. */
-export const textOf = ({ texts }: LaidPage): string => texts.map(({ text }) => text.trim()).join(' ')
+export const textOf = ({ texts }: LaidCover): string => texts.map(({ text }) => text.trim()).join(' ')
 export const said = (mistakes: readonly Mistake[]): string[] => mistakes.map(describeMistake)
 export async function wrongIn(html: string): Promise<string[]> {
   const error = (await expectError(
-    openDesign(await write(html)),
-    'design-wrong',
-  )) as KaducredsError<'design-wrong'>
+    openCover(await write(html)),
+    'cover-wrong',
+  )) as KaducredsError<'cover-wrong'>
   return said(error.details.mistakes)
 }
 

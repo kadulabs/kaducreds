@@ -1,22 +1,26 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas'
-import type { Canvas, SKRSContext2D } from '@napi-rs/canvas'
-import type { Logo } from '../institution.ts'
+import type { SKRSContext2D } from '@napi-rs/canvas'
 import type { DiplomaContent, Fact } from './diploma.ts'
-import { drawMark } from './sheet.ts'
+import { drawLogo, fitLogo } from './logo.ts'
+import type { LogoPicture } from './logo.ts'
+import { PAGE } from './sheet.ts'
 import type { Palette } from './sheet.ts'
-import { baselineOf, chunk, display, drawText, heightOf, largest, paragraph } from './text.ts'
+import { baselineOf, chunk, display, drawText, fontOf, heightOf, largest, paragraph } from './text.ts'
 import type { Style } from './text.ts'
-
-export interface LogoPicture {
-  picture: Canvas
-  forDark: boolean
-  /** It has the name of the university inside. */
-  wide: boolean
-}
 
 /** The base line of the initial and of the last line of text. */
 const BASE = 1140
-const MARK = { edge: 460, closing: 36, reach: 365, size: 840, base: BASE, lowest: 1190 }
+const MARK = {
+  /** Width of the field of colour. */
+  edge: 460,
+  /** Width of the band that closes the sheet of a whole programme at the other side. */
+  closing: 36,
+  /** The most that the initial takes at each side of the edge. */
+  reach: 365,
+  /** The largest size of the letter. */
+  size: 840,
+  /** Limit for the letters that go below the base line, such as `J` and `Q`. */
+  lowest: 1190,
+}
 const COLUMN = { left: 880, right: 1664, width: 784 }
 const FACT_SIZES = [
   [33, 40],
@@ -25,22 +29,13 @@ const FACT_SIZES = [
 ] as const
 const HEAD = { top: 96, height: 112 }
 
-/** An SVG drawn directly in a PDF becomes a picture of 72 dpi, so it is drawn here first, large. */
-export async function loadLogo({ image, forDark }: Logo): Promise<LogoPicture> {
-  const drawing = await loadImage(image)
-  const scale = 1400 / Math.max(drawing.width, drawing.height)
-  const picture = createCanvas(drawing.width * scale, drawing.height * scale)
-  picture.getContext('2d').drawImage(drawing, 0, 0, picture.width, picture.height)
-  return { picture, forDark, wide: drawing.width / drawing.height >= 2.5 }
-}
-
-export function drawFirstPage(
+export function drawUsualCover(
   ctx: SKRSContext2D,
   content: DiplomaContent,
   palette: Palette,
   logo: LogoPicture | undefined,
 ) {
-  drawMark(ctx, content, palette, MARK)
+  drawMark(ctx, content, palette)
   drawInstitution(ctx, content.institution.name, palette, logo)
   const foot = layFoot(content, palette)
   const headIsEmpty = logo?.wide && logo.forDark
@@ -48,16 +43,44 @@ export function drawFirstPage(
   foot.draw(ctx)
 }
 
+/** A field of colour and, across its edge, the initial of the student, which swaps colours with it. */
+function drawMark(ctx: SKRSContext2D, content: DiplomaContent, palette: Palette) {
+  const { edge, closing, reach, lowest } = MARK
+  ctx.fillStyle = palette.field
+  ctx.fillRect(0, 0, edge, PAGE.height)
+  if (content.scope === 'programme') {
+    ctx.fillStyle = palette.accent
+    ctx.fillRect(PAGE.width - closing, 0, closing, PAGE.height)
+  }
+  const letter = [...content.student.trim().normalize('NFC')][0]?.toLocaleUpperCase(content.language) ?? ''
+  ctx.textAlign = 'left'
+  ctx.font = fontOf({ face: 'serifBold', size: 1000 })
+  const box = ctx.measureText(letter)
+  const [left, right] = [box.actualBoundingBoxLeft / 1000, box.actualBoundingBoxRight / 1000]
+  const size = Math.min(MARK.size, (2 * reach) / (left + right))
+  const x = edge + ((left - right) / 2) * size
+  const y = Math.min(BASE, lowest - (box.actualBoundingBoxDescent / 1000) * size)
+  ctx.font = fontOf({ face: 'serifBold', size })
+  const half = (from: number, to: number, color: string) => {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(from, 0, to - from, PAGE.height)
+    ctx.clip()
+    ctx.fillStyle = color
+    ctx.fillText(letter, x, y)
+    ctx.restore()
+  }
+  half(0, edge, palette.onField)
+  half(edge, PAGE.width, palette.field)
+}
+
 function drawInstitution(ctx: SKRSContext2D, institution: string, { ink }: Palette, logo?: LogoPicture) {
   let x = COLUMN.left
   if (logo) {
-    const { picture, forDark, wide } = logo
+    const { forDark, wide } = logo
     const width = wide ? (forDark ? MARK.edge - 160 : 420) : 130
-    const scale = Math.min(width / picture.width, HEAD.height / picture.height)
-    const size = { width: picture.width * scale, height: picture.height * scale }
-    const y = HEAD.top + (HEAD.height - size.height) / 2
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(picture, forDark ? 80 : x, y, size.width, size.height)
+    const size = fitLogo(logo, { width, height: HEAD.height })
+    drawLogo(ctx, logo, forDark ? 80 : x, HEAD.top + (HEAD.height - size.height) / 2, size)
     if (wide) return
     if (!forDark) x += size.width + 28
   }

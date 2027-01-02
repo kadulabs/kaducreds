@@ -74,14 +74,14 @@ export function reviewPlaces(
   // When something above takes too much, all the rest goes down, and none of it has any fault.
   const isFull = new Set(low).size > 1
   const outside = [
-    ...[...out, ...(isFull ? [] : low)].map((text) => mistake('design-text-out', {}, { text })),
-    ...(isFull ? [mistake('design-page-full', {}, { first: low[0]! })] : []),
+    ...[...out, ...(isFull ? [] : low)].map((text) => mistake('cover-text-out', {}, { text })),
+    ...(isFull ? [mistake('cover-page-full', {}, { first: low[0]! })] : []),
   ]
   const covered = bodies.flatMap((one, index) =>
     bodies
       .slice(index + 1)
       .filter((other) => areOver(one, other))
-      .map((other) => mistake('design-texts-over', {}, { texts: [nameOf(one.text), nameOf(other.text)] })),
+      .map((other) => mistake('cover-texts-over', {}, { texts: [nameOf(one.text), nameOf(other.text)] })),
   )
   return [...outside, ...covered]
 }

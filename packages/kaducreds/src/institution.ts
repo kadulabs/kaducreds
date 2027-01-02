@@ -7,17 +7,21 @@ import { KaducredsError, reasonOf } from './errors.ts'
 import { hasConcept } from './vocabularies.ts'
 
 /** The university, as it is in the configuration. The name, the colour and the logo are called as in Kadu Forms. */
+const Color = Type.String({ pattern: '^#[0-9a-fA-F]{6}$' })
+
 export const InstitutionSchema = object('institution', {
   name: TextSchema,
   taxId: PlainText,
   country: Type.String(),
   address: PlainText,
   website: Web,
-  color: Type.Optional(Type.String({ pattern: '^#[0-9a-fA-F]{6}$' })),
+  color: Type.Optional(Color),
+  /** For what has to stand out of the other one. If there is none, it is the same. */
+  secondaryColor: Type.Optional(Color),
   logo: Type.Optional(PlainText),
   logoForDark: Type.Optional(Type.Boolean()),
-  /** The file of a design for the first page of the diploma. */
-  diploma: Type.Optional(PlainText),
+  /** The file of its own cover, that is the first page of the diploma. */
+  cover: Type.Optional(PlainText),
   quality: Type.Optional(object('quality', { name: TextSchema, website: Web })),
   timeZone: Type.Optional(Type.String()),
 })
@@ -53,6 +57,9 @@ export interface Logo {
 export interface Institution extends Omit<InstitutionConfig, 'logo' | 'logoForDark'> {
   logo?: Logo
 }
+
+/** What a diploma takes of a university, besides what the credential says. */
+export type Look = Pick<Institution, 'color' | 'secondaryColor' | 'logo' | 'cover'>
 
 /** The same limit as in Kadu Forms. */
 const MOST_BYTES = 500_000

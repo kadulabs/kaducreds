@@ -1,9 +1,12 @@
-import type { SKRSContext2D } from '@napi-rs/canvas'
 import type { DiplomaContent } from './diploma.ts'
-import { fontOf } from './text.ts'
+
+export interface Size {
+  width: number
+  height: number
+}
 
 /** A4 landscape at 150 dpi. */
-export const PAGE = { width: 1754, height: 1240 }
+export const PAGE: Size = { width: 1754, height: 1240 }
 
 export interface Palette {
   /** The colour of the university, as it is: only for areas and for the initial. */
@@ -12,6 +15,8 @@ export interface Palette {
   onField: string
   /** The same colour, darkened only as much as it needs to be read on white, or to have white on it. */
   tone: string
+  /** The second colour, only for areas and lines. The same as `field`, if the university only has one. */
+  accent: string
   ink: string
   quiet: string
   rule: string
@@ -28,53 +33,19 @@ const VISIBLE = 2
 /** With less, the field of colour is lost in the paper. */
 const PALE = 1.25
 
-export function paletteOf(brand: string, darkField: boolean): Palette {
-  const tone = readable(brand)
-  const field = darkField || contrast(brand, PAPER) < PALE ? tone : brand
-  const onField = contrast(field, PAPER) > VISIBLE ? PAPER : INK
-  return { field, onField, tone, ink: INK, quiet: '#5e5e5e', rule: '#cfcfcf', paper: PAPER }
-}
-
-interface MarkSize {
-  /** Width of the field of colour. */
-  edge: number
-  /** Width of the band that closes the sheet of a whole programme at the other side. */
-  closing: number
-  /** The most that the initial takes at each side of the edge. */
-  reach: number
-  /** The largest size of the letter. */
-  size: number
-  base: number
-  /** Limit for the letters that go below the base line, such as `J` and `Q`. */
-  lowest: number
-}
-
-/** A field of colour and, across its edge, the initial of the student, which swaps colours with it. */
-export function drawMark(ctx: SKRSContext2D, content: DiplomaContent, palette: Palette, mark: MarkSize) {
-  const { edge } = mark
-  ctx.fillStyle = palette.field
-  ctx.fillRect(0, 0, edge, PAGE.height)
-  if (content.scope === 'programme') ctx.fillRect(PAGE.width - mark.closing, 0, mark.closing, PAGE.height)
-  const letter = [...content.student.trim().normalize('NFC')][0]?.toLocaleUpperCase(content.language) ?? ''
-  ctx.textAlign = 'left'
-  ctx.font = fontOf({ face: 'serifBold', size: 1000 })
-  const box = ctx.measureText(letter)
-  const [left, right] = [box.actualBoundingBoxLeft / 1000, box.actualBoundingBoxRight / 1000]
-  const size = Math.min(mark.size, (2 * mark.reach) / (left + right))
-  const x = edge + ((left - right) / 2) * size
-  const y = Math.min(mark.base, mark.lowest - (box.actualBoundingBoxDescent / 1000) * size)
-  ctx.font = fontOf({ face: 'serifBold', size })
-  const half = (from: number, to: number, color: string) => {
-    ctx.save()
-    ctx.beginPath()
-    ctx.rect(from, 0, to - from, PAGE.height)
-    ctx.clip()
-    ctx.fillStyle = color
-    ctx.fillText(letter, x, y)
-    ctx.restore()
+export function paletteOf({ color, secondaryColor, logo }: DiplomaContent['institution']): Palette {
+  const tone = readable(color)
+  const field = logo?.forDark ? tone : visible(color)
+  return {
+    field,
+    onField: contrast(field, PAPER) > VISIBLE ? PAPER : INK,
+    tone,
+    accent: secondaryColor === color ? field : visible(secondaryColor),
+    ink: INK,
+    quiet: '#5e5e5e',
+    rule: '#cfcfcf',
+    paper: PAPER,
   }
-  half(0, edge, palette.onField)
-  half(edge, PAGE.width, palette.field)
 }
 
 /** WCAG 2 contrast between two colours, from 1 to 21. */
@@ -82,6 +53,8 @@ export function contrast(one: string, other: string): number {
   const [first, second] = [luminance(parse(one)), luminance(parse(other))]
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05)
 }
+
+const visible = (color: string): string => (contrast(color, PAPER) < PALE ? readable(color) : color)
 
 function readable(color: string): string {
   const [red, green, blue] = parse(color)

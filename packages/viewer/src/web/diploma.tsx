@@ -100,11 +100,12 @@ function Large({ pages, page, result, mark, reason, onPage, onClose }: LargeProp
           {diploma.pageOf(page + 1, pages.length)}
         </h2>
         {pages.length > 1 && (
+          // With `disabled` they would lose the focus in the last page, and the arrows of the keyboard would do nothing.
           <>
             <button
               type="button"
               className="button large__step"
-              disabled={page === 0}
+              aria-disabled={page === 0}
               onClick={() => move(-1)}
             >
               <Icon name="back" />
@@ -113,7 +114,7 @@ function Large({ pages, page, result, mark, reason, onPage, onClose }: LargeProp
             <button
               type="button"
               className="button large__step"
-              disabled={page === pages.length - 1}
+              aria-disabled={page === pages.length - 1}
               onClick={() => move(1)}
             >
               <span>{diploma.next}</span>

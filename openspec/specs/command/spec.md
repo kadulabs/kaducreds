@@ -197,21 +197,27 @@ Una columna que el modelo no usa se dice, y no es un error.
 - **WHEN** se ejecuta `issue` con un modelo `asistencia.jsonld` y su tabla
 - **THEN** de la persona `0201` salen `0201-asistencia.jsonld` y `0201-asistencia.pdf`
 
-### Requirement: Ver el diseño antes
+### Requirement: Ver el diploma antes
 
-`preview` debe (MUST) dejar en un PDF cómo queda la primera página del diploma de un título, de una credencial o de un modelo, con una persona de nombre corriente y otra de nombre muy largo, en cada idioma. Debe (MUST)
-decir lo que está mal, y dejar el PDF aunque lo haya. La segunda vez debe (MUST) poder escribir encima del PDF anterior, y nunca de otro tipo de fichero.
+`preview` debe (MUST) dejar en un PDF cómo queda el diploma de un título, de una credencial o de un modelo: primero la portada, con una persona de nombre corriente y otra de nombre muy largo, en
+cada idioma, y detrás las demás páginas. Debe (MUST) decir lo que está mal, y dejar el PDF aunque lo haya. Debe (MUST) poder probarse una portada sin ponerla en la configuración. La segunda vez debe (MUST) poder
+escribir encima del PDF anterior, y nunca de otro tipo de fichero.
 
 #### Scenario: Mientras se diseña
 
-- **GIVEN** un diseño en el que no cabe un nombre largo
+- **GIVEN** una portada en la que no cabe un nombre largo
 - **WHEN** se ejecuta `kaducreds preview titulo.json`
 - **THEN** hay un PDF donde se ve, se dice qué no cabe, y la orden termina con 1
 
-#### Scenario: Después de corregir el diseño
+#### Scenario: Después de corregir la portada
 
-- **WHEN** se corrige el diseño y se repite la orden
+- **WHEN** se corrige la portada y se repite la orden
 - **THEN** el PDF es el nuevo
+
+#### Scenario: Para elegir una
+
+- **WHEN** se ejecuta `kaducreds preview titulo.json --cover portada/cover.html`
+- **THEN** se ve con esa portada, y la configuración no cambia
 
 #### Scenario: Un fichero que no es la vista previa
 

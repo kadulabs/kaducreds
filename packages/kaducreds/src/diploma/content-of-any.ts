@@ -44,7 +44,11 @@ const isWhole = ({ kind }: Part): boolean => kind === 'achievement' || kind === 
 export function contentOfAny(
   credential: Thing,
   { language, own }: { language: string; own: Language },
-  { color = USUAL_COLOUR, logo }: Pick<Institution, 'color' | 'logo'> = {},
+  {
+    color = USUAL_COLOUR,
+    secondaryColor = color,
+    logo,
+  }: Pick<Institution, 'color' | 'secondaryColor' | 'logo'> = {},
 ): DiplomaContent {
   const words = diplomaWords[own]
   const names = propertyNames[own]
@@ -72,7 +76,7 @@ export function contentOfAny(
 
   return {
     language,
-    institution: { name: institution, color, ...(logo && { logo }) },
+    institution: { name: institution, color, secondaryColor, ...(logo && { logo }) },
     scope: claims.some(({ parts }) => parts.some(isWhole)) ? 'programme' : 'unit',
     kind: read.category?.text ?? '',
     title,

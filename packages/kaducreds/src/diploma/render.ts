@@ -1,8 +1,9 @@
 import type { Canvas, SKRSContext2D } from '@napi-rs/canvas'
-import type { Design, LaidPage } from '../design/design.ts'
+import type { Cover, LaidCover } from '../cover/cover.ts'
 import type { Institution } from '../institution.ts'
 import type { DiplomaContent } from './diploma.ts'
 import { encodePng } from './png.ts'
+import type { Size } from './sheet.ts'
 
 // The same drawing, as a picture and as a PDF. The libraries that draw are only loaded here: who seals or verifies does not
 // have to wait for them.
@@ -22,45 +23,45 @@ const load = async () => ({
 })
 
 /** The first page of the university, if it has its own. */
-export const designOf = async (
-  institution: Pick<Institution, 'diploma'> | undefined,
-): Promise<Design | undefined> =>
-  institution?.diploma === undefined
+export const coverOf = async (
+  institution: Pick<Institution, 'cover'> | undefined,
+): Promise<Cover | undefined> =>
+  institution?.cover === undefined
     ? undefined
-    : (await import('../design/design.ts')).openDesign(institution.diploma)
+    : (await import('../cover/cover.ts')).openCover(institution.cover)
 
 /** Each page of the diploma, in PNG or, if it has many colours, in JPEG. */
-export async function drawPages(content: DiplomaContent, design?: Design): Promise<Uint8Array[]> {
-  const { PAGE, createCanvas, drawDiploma } = await load()
-  const own = design && (await (await design.lay(content)).draw())
+export async function drawPages(content: DiplomaContent, cover?: Cover): Promise<Uint8Array[]> {
+  const { createCanvas, drawDiploma } = await load()
+  const own = await cover?.lay(content)
   const pages: Canvas[] = []
-  const newPage = (): SKRSContext2D => {
-    const page = createCanvas(PAGE.width, PAGE.height)
+  const newPage = ({ width, height }: Size): SKRSContext2D => {
+    const page = createCanvas(width, height)
     pages.push(page)
     return page.getContext('2d')
   }
-  await drawDiploma(content, newPage, { pages: own && 'details' })
+  await drawDiploma(content, newPage, { pages: own && 'details', size: own })
   const drawn = pages.map((page) => {
-    const { data } = page.getContext('2d').getImageData(0, 0, PAGE.width, PAGE.height)
-    return encodePng(data, PAGE.width, PAGE.height)
+    const { width, height } = page
+    return encodePng(page.getContext('2d').getImageData(0, 0, width, height).data, width, height)
   })
-  return own ? [own, ...drawn] : drawn
+  return own ? [await own.draw(), ...drawn] : drawn
 }
 
 export interface PdfOptions {
-  design?: Design | undefined
-  /** Without the pages of details. */
-  onlyFirst?: boolean
+  cover?: Cover | undefined
+  /** Of which ones the rest of the pages go at the end, after all the covers. If it is not said, each one has its own after its cover. */
+  detailsOf?: readonly DiplomaContent[]
   creator?: string
 }
 
 /** All the languages in the same PDF, one after the other. */
 export async function drawPdf(
   contents: readonly DiplomaContent[],
-  { design, onlyFirst = false, creator = CREATOR }: PdfOptions = {},
+  { cover, detailsOf, creator = CREATOR }: PdfOptions = {},
 ): Promise<Uint8Array> {
-  const { PAGE, PDFDocument, drawDiploma, loadImage } = await load()
-  const own = design && (await drawOwn(contents, design))
+  const { PDFDocument, drawDiploma, loadImage } = await load()
+  const own = cover && (await drawOwn(contents, cover))
   const [main] = contents
   const document = new PDFDocument({
     title: main ? `${main.title}. ${main.student}` : '',
@@ -71,7 +72,7 @@ export async function drawPdf(
     encodingQuality: own?.some(({ picture }) => isJpeg(picture)) ? JPEG_QUALITY : WITHOUT_LOSS,
   })
   let open = false
-  const newPage = ({ width, height }: { width: number; height: number } = PAGE): SKRSContext2D => {
+  const newPage = ({ width, height }: Size): SKRSContext2D => {
     if (open) document.endPage()
     open = true
     const size = width > height ? [POINTS.long, POINTS.short] : [POINTS.short, POINTS.long]
@@ -80,18 +81,19 @@ export async function drawPdf(
     context.scale(size[0]! / width, size[1]! / height)
     return context
   }
+  // A cover has the same size for everybody.
+  const drawDetails = (content: DiplomaContent) =>
+    drawDiploma(content, newPage, { pages: 'details', size: own?.[0] })
   for (const [index, content] of contents.entries()) {
     const page = own?.[index]
     if (page) {
       const context = newPage(page)
       writeUnder(context, page.texts)
       context.drawImage(await loadImage(Buffer.from(page.picture)), 0, 0, page.width, page.height)
-    }
-    if (!(page && onlyFirst))
-      await drawDiploma(content, () => newPage(), {
-        pages: page ? 'details' : onlyFirst ? 'first' : undefined,
-      })
+    } else await drawDiploma(content, newPage, { pages: 'cover' })
+    if (!detailsOf) await drawDetails(content)
   }
+  for (const content of detailsOf ?? []) await drawDetails(content)
   if (open) document.endPage()
   return document.close()
 }
@@ -101,12 +103,12 @@ export const JPEG_QUALITY = 90
 const WITHOUT_LOSS = 101
 export const isJpeg = (picture: Uint8Array): boolean => picture[0] === 0xff && picture[1] === 0xd8
 
-type OwnPage = Pick<LaidPage, 'width' | 'height' | 'texts'> & { picture: Uint8Array }
+type OwnPage = Pick<LaidCover, 'width' | 'height' | 'texts'> & { picture: Uint8Array }
 
-async function drawOwn(contents: readonly DiplomaContent[], design: Design): Promise<OwnPage[]> {
+async function drawOwn(contents: readonly DiplomaContent[], cover: Cover): Promise<OwnPage[]> {
   const pages: OwnPage[] = []
   for (const content of contents) {
-    const page = await design.lay(content)
+    const page = await cover.lay(content)
     const { width, height, texts } = page
     pages.push({ width, height, texts, picture: await page.draw(PAPER_SCALE) })
   }
@@ -114,7 +116,7 @@ async function drawOwn(contents: readonly DiplomaContent[], design: Design): Pro
 }
 
 /** A picture has no letters. These ones are under it: nobody sees them, and they can be selected, copied and read aloud. */
-function writeUnder(context: SKRSContext2D, texts: LaidPage['texts']): void {
+function writeUnder(context: SKRSContext2D, texts: LaidCover['texts']): void {
   context.fillStyle = '#ffffff'
   context.textBaseline = 'middle'
   // With them, `fi` is only one sign, and nobody finds `Delfina`.

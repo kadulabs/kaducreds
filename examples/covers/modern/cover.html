@@ -9,6 +9,8 @@
       :root {
         --color: {{color}};    /* el de la universidad: se cambia en kaducreds.json */
         --on-color: #ffffff;   /* lo que va escrito encima; si el color es claro, pon #1d1d1f */
+        /* La raya: el segundo color, mezclado con el de encima para que se distinga siempre del fondo. */
+        --line: color-mix(in srgb, {{secondaryColor}} 40%, var(--on-color));
         --ink: #1d1d1f;
         --margin: 20mm;
         --logo-height: 20mm;
@@ -28,7 +30,9 @@
       /* Arriba, en blanco, quién. Ocupa lo que deja libre la parte de abajo. */
       .who { flex: 1; display: flex; flex-direction: column; padding: 15mm var(--margin) 5mm }
       .issuer { display: flex; align-items: center; gap: 6mm; font-size: 24pt; font-weight: 600 }
-      .logo { height: var(--logo-height) }
+      .logo { height: var(--logo-height); max-width: 150mm; object-fit: contain; object-position: left }
+      /* Un logotipo hecho para un fondo oscuro lleva debajo una placa. */
+      {{#logoForDark}}.issuer { align-self: flex-start; padding: 4mm; background: oklch(from var(--color) min(l, 0.45) c h) }{{/logoForDark}}
       .certifies { margin: auto 0 1mm }
       /* Un nombre puede tener más de 60 letras: las dos últimas propiedades lo encogen hasta que cabe en una línea. */
       .name { font-size: var(--name-size); font-weight: 600; line-height: 1.2; white-space: nowrap; text-fit: shrink }
@@ -48,7 +52,7 @@
       .kind { margin-top: 2mm }
       .facts {
         display: flex; flex-wrap: wrap; gap: 3mm 11mm;
-        margin-top: auto; padding-top: 4mm; border-top: 0.3mm solid;
+        margin-top: auto; padding-top: 4mm; border-top: 0.8mm solid var(--line);
       }
       .label { font-size: var(--label-size) }
       .value { font-weight: 600 }

@@ -1,5 +1,5 @@
 import type { Mistake } from '../data/mistakes.ts'
-import type { Preview } from '../design/preview.ts'
+import type { Preview } from '../cover/preview.ts'
 import { textOf } from '../elm/issuer.ts'
 import type { Problem } from '../elm/validate.ts'
 import { codesFor } from '../issue/issue.ts'
@@ -46,6 +46,7 @@ export const help = `Uso: kaducreds <orden> [opciones]
                            las demás órdenes (en ./test-seal si no se dice otra)
 
 Opciones:
+  --cover <fichero>        Con otra portada que no es la de la configuración (preview)
   --config <fichero>       La configuración (kaducreds.json si no se dice otra)
   --json                   Da el resultado en JSON (check, validate y verify)
   --offline                No usa la red (verify)
@@ -166,14 +167,14 @@ export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): 
 /** Where the PDF is goes the last: it is what one opens next. */
 export function describePreview(
   file: string,
-  { pages, mistakes, notes }: Preview,
-  design: string | undefined,
+  { covers, mistakes, notes }: Preview,
+  cover: string | undefined,
 ): string {
-  const where = `${file}: ${pages === 1 ? 'un diploma' : `${pages} diplomas`}, con un nombre corriente y con uno muy largo.`
+  const where = `${file}: ${covers} portadas, con un nombre corriente y con uno muy largo, y detrás las demás páginas.`
   const idle = notes.map((note) => `· ${describeMistake(note)}`)
-  return mistakes.length > 0 && design !== undefined
+  return mistakes.length > 0 && cover !== undefined
     ? [
-        describeMistakesOf(design, mistakes),
+        describeMistakesOf(cover, mistakes),
         ...idle,
         `Así no se pueden generar credenciales. Cómo queda está en ${where}`,
       ].join('\n')

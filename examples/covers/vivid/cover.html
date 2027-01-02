@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      @page { size: A4 landscape; margin: 0 }
+
+      @font-face { font-family: "Bricolage Grotesque"; src: url("BricolageGrotesque.woff2"); font-weight: 200 800 }
+
+      :root {
+        /* Los dos de la universidad, que se cambian en kaducreds.json. */
+        --color: {{color}};
+        --second-color: {{secondaryColor}};
+        /* Los mismos, muy claros. El 0.82 y el 0.9 son la claridad: 0 es negro, y 1, blanco. */
+        --light-color: oklch(from var(--color) 0.82 c h);
+        --second-light-color: oklch(from var(--second-color) 0.9 c h);
+        /* El del título, que se oscurece si hace falta para que se lea sobre blanco. */
+        --title-color: oklch(from var(--color) min(l, 0.45) c h);
+        --ink: #1d1d1f;
+        --margin: 18mm;
+        --logo-height: 18mm;
+        --name-size: 48pt;
+        --title-size: 25pt;
+        --text-size: 15pt;
+        --label-size: 11.5pt;
+        --notice-size: 10pt;
+      }
+
+      * { margin: 0; box-sizing: border-box }
+      body { height: 100vh; font: 400 var(--text-size)/1.3 "Public Sans"; color: var(--ink) }
+
+      .shapes { position: absolute; top: 0; right: 0; width: 126mm; height: 210mm }
+      .first { fill: var(--color) }
+      .second { fill: var(--second-color) }
+      .first-light { fill: var(--light-color) }
+      .second-light { fill: var(--second-light-color) }
+      /* Como una tinta sobre otra: donde se cruzan dos figuras sale otro color, aunque las dos sean del mismo. */
+      .over { mix-blend-mode: multiply }
+
+      .text { position: relative; height: 100%; display: flex; flex-direction: column; padding: 13mm var(--margin) 10mm }
+      /* Más anchos, el nombre y el título llegarían a las figuras. Los largos ocupan varias líneas. */
+      .issuer, .name, .title { max-width: 165mm; text-wrap: balance }
+      .issuer { font-size: 22pt; font-weight: 600 }
+      .logo { height: var(--logo-height); max-width: 145mm; object-fit: contain; object-position: left }
+      /* Un logotipo hecho para un fondo oscuro lleva debajo una placa. */
+      {{#logoForDark}}.issuer { align-self: flex-start; padding: 4mm; background: var(--title-color) }{{/logoForDark}}
+      .certifies { margin-top: auto }
+      .name { margin: 1mm 0 4mm; font: 800 var(--name-size)/1.02 "Bricolage Grotesque" }
+      .title { margin: 0.5mm 0 1mm; font: 700 var(--title-size)/1.12 "Bricolage Grotesque"; color: var(--title-color) }
+      .facts { display: flex; flex-wrap: wrap; gap: 2mm 7mm; max-width: 200mm; margin-top: auto; padding-top: 3mm }
+      .label { font-size: var(--label-size) }
+      .value { font-weight: 600 }
+      .notice { max-width: 185mm; margin-top: 4mm; font-size: var(--notice-size); text-wrap: balance }
+    </style>
+  </head>
+  <body>
+    <!-- Las figuras. Las medidas son milímetros, y encajan en cuadrados de 42: cinco hacen el alto de la página. -->
+    <svg class="shapes" viewBox="0 0 126 210">
+      <path class="second-light" d="M0 0 H126 V126 A126 126 0 0 1 0 0" />
+      <circle class="second" cx="84" cy="42" r="42" />
+      <g class="first over">
+        <rect x="84" width="4.7" height="84" />
+        <rect x="93.3" width="4.7" height="84" />
+        <rect x="102.6" width="4.7" height="84" />
+        <rect x="112" width="4.7" height="84" />
+        <rect x="121.3" width="4.7" height="84" />
+        <path d="M42 126 A42 42 0 0 1 126 126" />
+      </g>
+      <circle class="second" cx="82.5" cy="144" r="18" />
+      <path class="first-light" d="M42 210 L126 126 V210" />
+      <path class="second over" d="M84 210 A42 42 0 0 1 126 168 V210" />
+    </svg>
+
+    <div class="text">
+      <div class="issuer">
+        {{#logo}}<img class="logo" src="{{logo}}" />{{/logo}}
+        <!-- El nombre sólo sale si no hay logotipo. Si el tuyo no lo lleva escrito, quita los dos signos. -->
+        {{^logo}}
+        <p>{{institution}}</p>
+        {{/logo}}
+      </div>
+      <p class="certifies">{{certifies}}</p>
+      <p class="name">{{student}}</p>
+      <p>{{hasPassed}}</p>
+      <p class="title">{{title}}</p>
+      <!-- Un taller, por ejemplo, no tiene tipo de título. -->
+      {{#kind}}
+      <p>{{kind}}</p>
+      {{/kind}}
+      <!-- Créditos, horas, nota, nivel, fecha y hasta cuándo vale: sólo salen los que hay. -->
+      <div class="facts">
+        {{#facts}}
+        <div>
+          <p class="label">{{label}}</p>
+          <p class="value">{{value}}</p>
+        </div>
+        {{/facts}}
+      </div>
+      <p class="notice">{{notice}}</p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      @page { size: A4 landscape; margin: 0 }
+
+      :root {
+        --color: {{color}};    /* el de la universidad: se cambia en kaducreds.json */
+        --ink: #1d1d1f;
+        --quiet: #5c5c61;      /* para lo que acompaña; más claro ya no se lee bien */
+        --margin: 20mm;
+        --words-width: 54mm;   /* la columna de la izquierda, la de las palabras pequeñas */
+        --logo-height: 18mm;
+        /* Sólo hay dos tamaños de letra, y el del aviso. Ahí está casi todo el orden. */
+        --big-size: 35pt;
+        --small-size: 13pt;
+        --notice-size: 10pt;
+      }
+
+      * { margin: 0; box-sizing: border-box }
+      body {
+        position: relative; height: 100vh; display: flex; flex-direction: column;
+        padding: 17mm var(--margin) 15mm;
+        font: 400 var(--small-size)/1.5 "Public Sans"; color: var(--ink);
+      }
+
+      /* La única raya. Marca dónde empieza todo lo importante. */
+      .line {
+        position: absolute; top: 17mm; bottom: 15mm; left: calc(var(--margin) + var(--words-width) - 7mm);
+        width: 0.6mm; background: var(--color);
+      }
+
+      .issuer { margin-left: var(--words-width); font-size: 20pt; font-weight: 600; line-height: 1.25; text-wrap: balance }
+      .logo { display: block; height: var(--logo-height); max-width: 150mm; object-fit: contain; object-position: left }
+      /* Un logotipo hecho para un fondo oscuro lleva debajo una placa. */
+      {{#logoForDark}}.issuer { align-self: flex-start; padding: 4mm; background: oklch(from var(--color) min(l, 0.45) c h) }{{/logoForDark}}
+
+      /* Cada fila: a la izquierda la palabra pequeña, y a la derecha lo que dice. */
+      .row { display: flex; align-items: baseline }
+      .word { flex: none; width: var(--words-width); color: var(--quiet) }
+
+      /* Los «auto» reparten el blanco que sobra. Un nombre o un título largos ocupan más líneas, y queda menos. */
+      .who { margin-top: auto; padding-top: 6mm }
+      .what { margin: 6mm 0 auto; padding-bottom: 6mm }
+      .name, .title { font-size: var(--big-size); line-height: 1.16; text-wrap: balance }
+      .name { font-weight: 600 }
+      .kind { margin-top: 1.5mm }
+
+      .notice {
+        margin: 6mm 0 0 var(--words-width);
+        font-size: var(--notice-size); line-height: 1.4; color: var(--quiet); text-wrap: balance;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="line"></div>
+
+    <div class="issuer">
+      {{#logo}}<img class="logo" src="{{logo}}" />{{/logo}}
+      <!-- El nombre sólo sale si no hay logotipo. Si el tuyo no lo lleva escrito, quita los dos signos. -->
+      {{^logo}}
+      <p>{{institution}}</p>
+      {{/logo}}
+    </div>
+
+    <div class="row who">
+      <p class="word">{{certifies}}</p>
+      <p class="name">{{student}}</p>
+    </div>
+
+    <div class="row what">
+      <p class="word">{{hasPassed}}</p>
+      <div>
+        <p class="title">{{title}}</p>
+        <!-- Un taller, por ejemplo, no tiene tipo de título. -->
+        {{#kind}}
+        <p class="kind">{{kind}}</p>
+        {{/kind}}
+      </div>
+    </div>
+
+    <!-- Créditos, horas, nota, nivel, fecha y hasta cuándo vale: sólo salen los que hay. -->
+    {{#facts}}
+    <div class="row">
+      <p class="word">{{label}}</p>
+      <p>{{value}}</p>
+    </div>
+    {{/facts}}
+
+    <p class="notice">{{notice}}</p>
+  </body>
+</html>
