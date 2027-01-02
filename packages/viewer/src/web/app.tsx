@@ -7,9 +7,10 @@ import { DropAnywhere, Home } from './home.tsx'
 import { LanguageProvider, WORDS } from './language.tsx'
 import { type PageLanguage, preferredLanguage } from './preferred-language.ts'
 import { Result } from './result.tsx'
+import { TONES } from './answer.ts'
 
 type Screen =
-  | { kind: 'home'; problem?: { problem: Problem; file: File } }
+  | { kind: 'home'; problem?: { problem: Problem; file: File }; isBack?: true }
   | { kind: 'checking'; file: File }
   | { kind: 'result'; file: File; checked: CheckedCredential; at: string }
 
@@ -17,6 +18,7 @@ export function App({ viewer }: { viewer: Viewer }) {
   const [language, setLanguage] = useState(() => preferredLanguage(location.search, navigator.languages))
   const [screen, setScreen] = useState<Screen>({ kind: 'home' })
   const running = useRef<AbortController>(undefined)
+  const main = useRef<HTMLElement>(null)
   const words = WORDS[language]
   const institution = viewer.institution && inLanguage(viewer.institution.name, language)
 
@@ -36,8 +38,12 @@ export function App({ viewer }: { viewer: Viewer }) {
   }, [])
   const cancel = (): void => {
     running.current?.abort()
-    setScreen({ kind: 'home' })
+    setScreen({ kind: 'home', isBack: true })
   }
+  // What is shown while it is checking goes away with the focus, and then Orca does not say the answer. This stays.
+  useEffect(() => {
+    if (screen.kind === 'checking') main.current?.focus()
+  }, [screen])
 
   const title = {
     home: words.home.title,
@@ -58,19 +64,28 @@ export function App({ viewer }: { viewer: Viewer }) {
   return (
     <LanguageProvider value={language}>
       <Header institution={institution} logo={viewer.institution?.logo} onLanguage={chooseLanguage} />
-      {screen.kind === 'home' && <Home institution={institution} problem={screen.problem} onOpen={open} />}
-      {screen.kind === 'checking' && <Checking file={screen.file} onCancel={cancel} />}
-      {screen.kind === 'result' && (
-        <Result
-          // Another one starts from the beginning.
-          key={screen.at}
-          file={screen.file}
-          checked={screen.checked}
-          at={screen.at}
-          institution={institution}
-          onOpen={open}
-        />
-      )}
+      <main
+        className={screen.kind === 'result' ? `result result--${TONES[screen.checked.result]}` : 'result'}
+        tabIndex={-1}
+        ref={main}
+        aria-labelledby={screen.kind === 'checking' ? 'checking' : undefined}
+      >
+        {screen.kind === 'home' && (
+          <Home institution={institution} problem={screen.problem} isBack={screen.isBack} onOpen={open} />
+        )}
+        {screen.kind === 'checking' && <Checking file={screen.file} onCancel={cancel} />}
+        {screen.kind === 'result' && (
+          <Result
+            // Another one starts from the beginning.
+            key={screen.at}
+            file={screen.file}
+            checked={screen.checked}
+            at={screen.at}
+            institution={institution}
+            onOpen={open}
+          />
+        )}
+      </main>
       <Footer />
       <DropAnywhere onDrop={open} />
     </LanguageProvider>

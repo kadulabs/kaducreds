@@ -7,7 +7,6 @@ import {
   type Mark,
   type Reason,
   type Result as Answer,
-  TONES,
   adviceOf,
   datesOf,
   isOfItsIssuer,
@@ -49,7 +48,7 @@ export function Result({ file, checked, at, institution, onOpen }: ResultProps) 
   const pages = read.diploma?.pages ?? []
   const what = [read.title, read.holder].flatMap((written) => (written ? written.text : []))
   return (
-    <main className={`result result--${TONES[result]}`}>
+    <>
       {mark && <MarkPatterns mark={mark} />}
       <Verdict result={result} what={what.join(' · ')} />
       <div className="why">
@@ -114,7 +113,7 @@ export function Result({ file, checked, at, institution, onOpen }: ResultProps) 
           <Paper pages={pages} result={result} mark={mark} at={at} institution={institution} />
         )}
       </div>
-    </main>
+    </>
   )
 }
 

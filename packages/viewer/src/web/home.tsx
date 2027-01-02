@@ -13,6 +13,8 @@ interface Failure {
 interface HomeProps {
   institution: string | undefined
   problem: Failure | undefined
+  /** They were checking one, and have cancelled it. */
+  isBack: boolean | undefined
   onOpen(file: File): void
 }
 
@@ -20,11 +22,11 @@ const QUESTIONS: readonly IconName[] = ['seal', 'who', 'date']
 /** Trying again with the same file can go better. */
 const CAN_TRY_AGAIN: readonly Problem[] = ['busy', 'failed', 'offline', 'too-long']
 
-export function Home({ institution, problem, onOpen }: HomeProps) {
+export function Home({ institution, problem, isBack, onOpen }: HomeProps) {
   const words = useWords()
   const { home } = words
   return (
-    <main className="result">
+    <>
       <div className="home-intro">
         <h1>{home.title}</h1>
         <p>{home.lead}</p>
@@ -35,7 +37,11 @@ export function Home({ institution, problem, onOpen }: HomeProps) {
             {problem && <ProblemMessage failure={problem} onRetry={() => onOpen(problem.file)} />}
             <div className="drop__area">
               <SealedFile />
-              <ChooseFile className="button button--primary button--large" onChoose={onOpen}>
+              <ChooseFile
+                className="button button--primary button--large"
+                isFocused={isBack}
+                onChoose={onOpen}
+              >
                 {home.choose}
               </ChooseFile>
               <p className="drop__or">
@@ -75,7 +81,7 @@ export function Home({ institution, problem, onOpen }: HomeProps) {
           </section>
         </div>
       </div>
-    </main>
+    </>
   )
 }
 
@@ -85,12 +91,14 @@ function ProblemMessage({ failure, onRetry }: { failure: Failure; onRetry(): voi
   // Who does not see the screen has to know it, and who uses the keyboard goes on from here.
   useEffect(() => message.current?.focus(), [failure])
   const { title, text } = messageOf(failure, words)
+  // If not, Orca only says the text, and not what has happened.
+  const said = { 'aria-labelledby': 'problem', 'aria-describedby': 'problem-text' }
   return (
-    <div className="drop__error" role="alert" tabIndex={-1} ref={message}>
+    <div className="drop__error" role="alert" tabIndex={-1} ref={message} {...said}>
       <Icon name="alert" />
       <div>
-        <h2>{title}</h2>
-        <p>{text}</p>
+        <h2 id="problem">{title}</h2>
+        <p id="problem-text">{text}</p>
         {CAN_TRY_AGAIN.includes(failure.problem) && (
           <button type="button" className="button" onClick={onRetry}>
             <Icon name="repeat" />
@@ -127,15 +135,21 @@ function messageOf(
 
 interface ChooseFileProps {
   className: string
+  /** From the first moment. */
+  isFocused?: boolean | undefined
   onChoose(file: File): void
   children: ReactNode
 }
 
-export function ChooseFile({ className, onChoose, children }: ChooseFileProps) {
+export function ChooseFile({ className, isFocused, onChoose, children }: ChooseFileProps) {
   const input = useRef<HTMLInputElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (isFocused) button.current?.focus()
+  }, [isFocused])
   return (
     <>
-      <button type="button" className={className} onClick={() => input.current?.click()}>
+      <button type="button" className={className} ref={button} onClick={() => input.current?.click()}>
         {children}
       </button>
       {/* Without `accept`: in some telephones, a `.jsonld` could not be chosen. */}

@@ -142,8 +142,9 @@ test('says that it does not know it, when it does not', async ({ page }) => {
 test('explains what is not a credential, and goes on', async ({ page }) => {
   await page.goto('./')
   await page.locator('input[type=file]').setInputFiles(fileOf('diploma.pdf'))
-  const problem = page.getByRole('alert')
-  await expect(problem).toContainText('«diploma.pdf» no es una credencial')
+  // The name and the description are what a screen reader says.
+  const problem = page.getByRole('alert', { name: '«diploma.pdf» no es una credencial' })
+  await expect(problem).toHaveAccessibleDescription(/^Las credenciales son ficheros/)
   await expect(problem).toBeFocused()
   await expectAccessible(page)
   await page.locator('input[type=file]').setInputFiles(fileOf('authentic.jsonld'))
@@ -163,6 +164,24 @@ test('says that there is no connection, and tries it again', async ({ page }) =>
   await expect(verdict(page)).toHaveText('Es auténtica')
 })
 
+test('what has the focus while it is checking is still there with the answer', async ({ page }) => {
+  // If not, Orca goes to the answer without saying it, and does not listen to its keys.
+  let answer = (): void => undefined
+  const asked = new Promise<void>((resolve) => (answer = resolve))
+  await page.goto('./')
+  await page.route('**/api/checks', async (route) => {
+    await asked
+    await route.continue()
+  })
+  await page.locator('input[type=file]').setInputFiles(fileOf('authentic.jsonld'))
+  const focused = page.getByRole('main', { name: 'Comprobando la credencial…' })
+  await expect(focused).toBeFocused()
+  await page.evaluate(() => document.activeElement!.setAttribute('data-was-focused', ''))
+  answer()
+  await expect(verdict(page)).toBeFocused()
+  await expect(page.locator('[data-was-focused]')).toBeVisible()
+})
+
 test('can be cancelled while it is checking', async ({ page }) => {
   await page.goto('./')
   await page.route('**/api/checks', () => undefined)
@@ -171,6 +190,7 @@ test('can be cancelled while it is checking', async ({ page }) => {
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Cancelar' }).click()
   await expect(verdict(page)).toHaveText('Comprueba una credencial digital')
+  await expect(page.getByRole('button', { name: 'Elegir el fichero' })).toBeFocused()
 })
 
 test('a file can be dropped in any place', async ({ page }) => {
