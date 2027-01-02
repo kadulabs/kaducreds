@@ -34,7 +34,7 @@ export async function loadLogo({ image, forDark }: Logo): Promise<LogoPicture> {
   return { picture, forDark, wide: drawing.width / drawing.height >= 2.5 }
 }
 
-export function drawFirstPage(
+export function drawUsualCover(
   ctx: SKRSContext2D,
   content: DiplomaContent,
   palette: Palette,

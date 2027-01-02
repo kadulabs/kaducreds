@@ -468,7 +468,7 @@ describe('Nothing is cut', () => {
     ['many words', words(40)],
     ['one letter', 'X'],
   ] as const)('A name and a title with %s', async ([, text]) => {
-    const institution = { name: text, color: '#7b1e3a' }
+    const institution = { name: text, color: '#7b1e3a', secondaryColor: '#7b1e3a' }
     const pages = await record(long({ student: `${text} Ejemplo`, title: text, kind: text, institution }))
     expect(written(pages)).toContain(squeeze(`${text} Ejemplo`))
     expectReadable(pages)

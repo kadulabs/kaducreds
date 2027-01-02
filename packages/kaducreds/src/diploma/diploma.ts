@@ -7,6 +7,8 @@ export interface DiplomaContent {
     name: string
     /** `#` and six hexadecimal digits. It can be any: very light, very dark, very bright. */
     color: string
+    /** Like the other one. The same, if the university only has one. */
+    secondaryColor: string
     logo?: Logo
   }
   /** `programme` is a whole degree; `unit` is one of the small courses that make it up, which can also be studied alone. */

@@ -1,7 +1,7 @@
 import type { Mistake } from '../data/mistakes.ts'
 import type { DiplomaContent } from '../diploma/diploma.ts'
 import { KaducredsError } from '../errors.ts'
-import type { Design } from './design.ts'
+import type { Cover } from './cover.ts'
 
 export interface DiplomaToReview {
   /** Whose it is, by its identifier. */
@@ -13,7 +13,7 @@ type Diplomas = Iterable<DiplomaToReview> | AsyncIterable<DiplomaToReview>
 
 /** What is wrong in some diplomas, and what has no effect. What happens in many of them is said once, with which ones they are. */
 export async function gatherMistakes(
-  design: Design,
+  cover: Cover,
   diplomas: Diplomas,
 ): Promise<{ mistakes: Mistake[]; notes: Mistake[] }> {
   const [wrong, idle] = [new Gathered(), new Gathered()]
@@ -21,7 +21,7 @@ export async function gatherMistakes(
   for await (const { name, contents } of diplomas) {
     total++
     for (const content of contents) {
-      const { mistakes, notes } = await design.lay(content)
+      const { mistakes, notes } = await cover.lay(content)
       wrong.add(mistakes, name)
       idle.add(notes, name)
     }
@@ -48,8 +48,8 @@ class Gathered {
   }
 }
 
-/** Look at all of them before using any: a credential that is sealed cannot be corrected. If something is wrong, an error `design-wrong`. */
-export async function reviewDiplomas(design: Design, diplomas: Diplomas): Promise<void> {
-  const { mistakes } = await gatherMistakes(design, diplomas)
-  if (mistakes.length > 0) throw new KaducredsError('design-wrong', { file: design.file, mistakes })
+/** Look at all of them before using any: a credential that is sealed cannot be corrected. If something is wrong, an error `cover-wrong`. */
+export async function reviewDiplomas(cover: Cover, diplomas: Diplomas): Promise<void> {
+  const { mistakes } = await gatherMistakes(cover, diplomas)
+  if (mistakes.length > 0) throw new KaducredsError('cover-wrong', { file: cover.file, mistakes })
 }

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { createCanvas, loadImage } from '@napi-rs/canvas'
 import { describe, expect, onTestFinished, test, vi } from 'vitest'
-import { openDesign } from '../src/design/design.ts'
+import { openCover } from '../src/cover/cover.ts'
 import { contentOfAny } from '../src/diploma/content-of-any.ts'
 import { drawPages, drawPdf } from '../src/diploma/render.ts'
 import {
@@ -16,10 +16,10 @@ import {
   textOf,
   write,
   wrongIn,
-} from './design-support.ts'
+} from './cover-support.ts'
 import { example, expectError } from './support.ts'
 
-// The first page of a diploma, as a university has designed it.
+// The cover of a credential, as a university has designed it.
 
 describe('What is asked by its name', () => {
   const ALL =
@@ -81,7 +81,7 @@ describe('What is asked by its name', () => {
     )
   })
 
-  test('What a text says does not change the design', async () => {
+  test('What a text says does not change the cover', async () => {
     const title = 'Programar en <canvas> & «{{student}}» <script>alert(1)</script>'
     const page = await lay('<p title="{{title}}">{{title}}', { ...microcredential, title })
     expect(textOf(page)).toBe(title)
@@ -148,7 +148,7 @@ describe('What is wrong in the file, with its line', () => {
   })
 
   test('There is no file', async () => {
-    const error = await expectError(openDesign(join(import.meta.dirname, 'none.html')), 'design-not-readable')
+    const error = await expectError(openCover(join(import.meta.dirname, 'none.html')), 'cover-not-readable')
     expect(error.message).toContain('none.html')
   })
 })
@@ -205,7 +205,7 @@ describe('What would spoil a diploma', () => {
     expect(said((await lay(html)).mistakes)).toEqual([expect.stringMatching(/^\{\{notice}} no cabe/)])
   })
 
-  test('Each text with its name, and the ones of the design, as they are', async () => {
+  test('Each text with its name, and the ones of the cover, as they are', async () => {
     const narrow = (text: string) => `<div style="width:10px;white-space:nowrap">${text}</div>`
     const facts = await lay(`{{#facts}}${narrow('{{value}}')}{{/facts}}`, diplomaOf('COM'))
     expect(said(facts.mistakes).map((one) => one.split(' ')[0])).toEqual([
@@ -222,8 +222,8 @@ describe('What would spoil a diploma', () => {
   test('In the order of the lines, whatever it is', async () => {
     const { mistakes } = await lay('<img src="none.png">\n<p>{{grade}}', diplomaOf('COM'))
     expect(mistakes.map(({ line, code }) => [line, code])).toEqual([
-      [1, 'design-file-wrong'],
-      [2, 'design-value-empty'],
+      [1, 'cover-file-wrong'],
+      [2, 'cover-value-empty'],
     ])
   })
 
@@ -259,9 +259,7 @@ describe('What would spoil a diploma', () => {
 
   test('A letter that no font has', async () => {
     const { mistakes } = await lay('<p>{{student}}', { ...microcredential, student: 'Mei 梅' })
-    expect(said(mistakes)).toEqual([
-      expect.stringContaining('ninguna letra del diseño tiene «梅»'.replace('n', 'N')),
-    ])
+    expect(said(mistakes)).toEqual([expect.stringContaining('Ninguna letra de la portada tiene «梅»')])
   })
 
   test('A text that is empty, when nothing says that it can be', async () => {
@@ -310,6 +308,13 @@ describe('Only the files of its directory', () => {
     expect(await colourAt(picture, 0.25, 0.25)).toEqual([0, 0, 255])
     expect(await colourAt(picture, 0.75, 0.75)).toEqual([0x14, 0x53, 0x2d])
     expect(await colourAt(await (await lay(html)).draw(), 0.25, 0.25)).toEqual([0x14, 0x53, 0x2d])
+  })
+
+  test('The second colour, or the same one if there is no other', async () => {
+    const html = '<p>{{color}} {{secondaryColor}}'
+    const both = diplomaOf('COM-1', 'es', { secondaryColor: '#c8a24a' })
+    expect(textOf(await lay(html, both))).toBe('#14532d #c8a24a')
+    expect(textOf(await lay(html))).toBe('#14532d #14532d')
   })
 
   test('Nothing is asked to the network, and nothing is read from other places', async () => {
@@ -389,8 +394,8 @@ describe('The picture and the paper', () => {
   })
 
   test('The rest of the pages are the ones of always', async () => {
-    const design = await openDesign(await write('<body style="background:#ffcc00">'))
-    const [own, usual] = [await drawPages(microcredential, design), await drawPages(microcredential)]
+    const cover = await openCover(await write('<body style="background:#ffcc00">'))
+    const [own, usual] = [await drawPages(microcredential, cover), await drawPages(microcredential)]
     expect(own).toHaveLength(usual.length)
     expect(await colourAt(own[0]!, 0.5, 0.5)).toEqual([0xff, 0xcc, 0])
     expect(own.slice(1)).toEqual(usual.slice(1))
@@ -398,8 +403,8 @@ describe('The picture and the paper', () => {
 
   test('A PDF with its letters under the picture, in each size of page', async () => {
     const pdfOf = async (html: string, files?: Record<string, Uint8Array>): Promise<string> => {
-      const design = await openDesign(await write(html, files))
-      return Buffer.from(await drawPdf([microcredential, diplomaOf('COM-1', 'en')], { design })).toString(
+      const cover = await openCover(await write(html, files))
+      return Buffer.from(await drawPdf([microcredential, diplomaOf('COM-1', 'en')], { cover })).toString(
         'latin1',
       )
     }
@@ -414,18 +419,16 @@ describe('The picture and the paper', () => {
     expect(withPhoto).toContain('/DCTDecode')
     expect(withPhoto.length).toBeLessThan(2_000_000)
     // A picture has no letters: these ones are the ones that can be selected.
-    const design = await openDesign(await write('<p>{{student}}'))
-    const first = Buffer.from(await drawPdf([microcredential], { design, onlyFirst: true })).toString(
-      'latin1',
-    )
+    const cover = await openCover(await write('<p>{{student}}'))
+    const first = Buffer.from(await drawPdf([microcredential], { cover, detailsOf: [] })).toString('latin1')
     expect(first).toContain('PublicSans-Regular')
     expect(first).toContain('/ToUnicode')
   })
 
   test('What is copied from the PDF has all its letters', async () => {
-    const design = await openDesign(await write('<p>{{title}}'))
+    const cover = await openCover(await write('<p>{{title}}'))
     const content = { ...microcredential, title: 'Oficina científica' }
-    const pdf = Buffer.from(await drawPdf([content], { design, onlyFirst: true }))
+    const pdf = Buffer.from(await drawPdf([content], { cover, detailsOf: [] }))
     // Which letters each sign is, in tables that are compressed.
     const tables = [...pdf.toString('latin1').matchAll(/stream\r?\n(.*?)\r?\nendstream/gs)]
       .map(({ 1: stream = '' }) => inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'))

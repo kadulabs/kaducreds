@@ -1,14 +1,14 @@
 import type { SKRSContext2D } from '@napi-rs/canvas'
 import type { DiplomaContent } from './diploma.ts'
 import { layDetailPages } from './detail-pages.ts'
-import { drawFirstPage, loadLogo } from './first-page.ts'
+import { drawUsualCover, loadLogo } from './usual-cover.ts'
 import { PAGE, paletteOf } from './sheet.ts'
 
 export { PAGE }
 
 export interface DrawOptions {
-  /** Which pages: all of them, if it is not said. The first one can be the one of the university. */
-  pages?: 'first' | 'details' | undefined
+  /** Which pages: all of them, if it is not said. The cover can be the one of the university. */
+  pages?: 'cover' | 'details' | undefined
 }
 
 /**
@@ -23,8 +23,8 @@ export async function drawDiploma(
   const { logo, color } = content.institution
   const picture = logo && (await loadLogo(logo))
   const palette = paletteOf(color, logo?.forDark ?? false)
-  const first = (ctx: SKRSContext2D) => drawFirstPage(ctx, content, palette, picture)
-  const details = pages === 'first' ? [] : layDetailPages(content, palette)
+  const first = (ctx: SKRSContext2D) => drawUsualCover(ctx, content, palette, picture)
+  const details = pages === 'cover' ? [] : layDetailPages(content, palette)
   for (const draw of pages === 'details' ? details : [first, ...details]) {
     const ctx = newPage()
     ctx.lang = content.language

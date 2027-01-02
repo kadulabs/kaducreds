@@ -47,6 +47,7 @@ const OPTIONS = {
   config: { type: 'string' },
   'dry-run': { type: 'boolean' },
   json: { type: 'boolean' },
+  cover: { type: 'string' },
   offline: { type: 'boolean' },
   output: { type: 'string' },
   level: { type: 'string' },
@@ -66,7 +67,7 @@ interface Command {
 const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['import', { options: ['config', 'output'], run: ending(importProgramme) }],
   ['check', { options: ['config', 'json'], run: ending(check) }],
-  ['preview', { options: ['config', 'output'], run: ending(preview) }],
+  ['preview', { options: ['config', 'cover', 'output'], run: ending(preview) }],
   ['issue', { options: ['config', 'output'], run: ending(issue) }],
   ['validate', { options: ['json'], run: validate }],
   [

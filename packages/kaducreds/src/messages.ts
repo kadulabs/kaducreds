@@ -103,10 +103,10 @@ export const errorMessages = {
     `El modelo no está bien:${describeMistakes(mistakes)}`,
   'table-wrong': ({ mistakes }: { mistakes: readonly Mistake[] }) =>
     `La tabla no está bien:${describeMistakes(mistakes)}`,
-  'design-not-readable': ({ file, reason }: { file: string; reason: string }) =>
-    `No se puede leer el diseño del diploma, ${file}: ${reason}`,
-  'design-wrong': ({ file, mistakes }: { file: string; mistakes: readonly Mistake[] }) =>
-    `El diploma no queda bien con el diseño ${file}:${describeMistakes(mistakes)}`,
+  'cover-not-readable': ({ file, reason }: { file: string; reason: string }) =>
+    `No se puede leer la portada, ${file}: ${reason}`,
+  'cover-wrong': ({ file, mistakes }: { file: string; mistakes: readonly Mistake[] }) =>
+    `No todas las credenciales quedan bien con la portada ${file}:${describeMistakes(mistakes)}`,
   'issued-not-valid': ({ code, problems }: { code: string; problems: Problem[] }) =>
     `La credencial de ${code} no cumple el modelo europeo. Es un fallo de Kadu Creds, y no de tus datos:${describeProblems(problems)}`,
 

@@ -1,9 +1,9 @@
 import type { Mistake } from '../data/mistakes.ts'
 import { contentOf } from '../diploma/content.ts'
 import type { DiplomaContent } from '../diploma/diploma.ts'
-import { PREVIEW, designOf, drawPdf } from '../diploma/render.ts'
+import { PREVIEW, coverOf, drawPdf } from '../diploma/render.ts'
 import { type Credential, readCredential } from '../elm/credential.ts'
-import type { Institution } from '../institution.ts'
+import type { Institution, Look } from '../institution.ts'
 import { buildCredentials } from '../issue/build-credential.ts'
 import { startOf } from '../issue/elm.ts'
 import { contentsFor } from '../prepare.ts'
@@ -17,22 +17,24 @@ import { gatherMistakes } from './review.ts'
 
 // How the diplomas are going to be, before having anybody to give them to.
 
-type Look = Pick<Institution, 'color' | 'logo' | 'diploma' | 'timeZone'>
+type PreviewLook = Look & Pick<Institution, 'timeZone'>
 
 export interface PreviewOptions {
-  /** Of a credential: its colour and its logo, or its design. */
-  institution?: Look | undefined
+  /** Of a credential: its colours, its logo and its cover. */
+  institution?: PreviewLook | undefined
   now?: Date
 }
 
 export interface Preview {
-  /** The first page of each diploma, in each language and for two people: one with a name as most of them, and one with a very long one. */
+  /**
+   * The cover of each diploma, in each language and for two people: one with a name as most of them, and one with a very long one.
+   * After all of them, the rest of the pages of the first person.
+   */
   pdf: Uint8Array
-  /** How many there are. */
-  pages: number
+  covers: number
   /** What would stop the credentials from being generated. */
   mistakes: Mistake[]
-  /** What the design says and has no effect. */
+  /** What the cover says and has no effect. */
   notes: Mistake[]
 }
 
@@ -45,7 +47,7 @@ const PEOPLE: readonly Student[] = [
     familyName: 'Fernández-Villaverde y Ruiz de la Concepción',
   },
 ]
-const LONG_NAME = `${PEOPLE[1]!.givenName} ${PEOPLE[1]!.familyName}`
+export const LONG_NAME = `${PEOPLE[1]!.givenName} ${PEOPLE[1]!.familyName}`
 
 /** With a programme, the diplomas of who passes all of it. With a credential, its own, and with a template, the one of each hole. */
 export async function previewDiplomas(
@@ -56,11 +58,13 @@ export async function previewDiplomas(
     'programme' in source
       ? ofProgramme(source.programme, source.institution, now)
       : await ofCredential(source.credential, { institution, now })
-  const design = await designOf('programme' in source ? source.institution : institution)
+  const cover = await coverOf('programme' in source ? source.institution : institution)
   const pages = contents.map((content, index) => ({ name: `página ${index + 1}`, contents: [content] }))
-  const found = design ? await gatherMistakes(design, pages) : { mistakes: [], notes: [] }
-  const pdf = await drawPdf(contents, { design, onlyFirst: true, creator: PREVIEW })
-  return { pdf, pages: contents.length, ...found }
+  const found = cover ? await gatherMistakes(cover, pages) : { mistakes: [], notes: [] }
+  // One of each two is of the other person, and there the rest would be the same.
+  const detailsOf = contents.filter((_, index) => index % 2 === 0)
+  const pdf = await drawPdf(contents, { cover, detailsOf, creator: PREVIEW })
+  return { pdf, covers: contents.length, ...found }
 }
 
 function ofProgramme(programme: Programme, institution: Institution, now: Date): DiplomaContent[] {
@@ -90,7 +94,7 @@ function ofProgramme(programme: Programme, institution: Institution, now: Date):
 
 async function ofCredential(
   given: Uint8Array | string | object,
-  options: { institution: Look | undefined; now: Date },
+  options: { institution: PreviewLook | undefined; now: Date },
 ): Promise<DiplomaContent[]> {
   const { credential } = readCredential(given)
   const contents = await contentsFor(
@@ -106,7 +110,7 @@ const NUMBERS = ['point', 'value', 'workload', 'volumeOfLearning', 'duration']
 /** In each hole, its own name. */
 function filledIn(
   given: Uint8Array | string | object,
-  { institution, now }: { institution: Look | undefined; now: Date },
+  { institution, now }: { institution: PreviewLook | undefined; now: Date },
 ): Credential {
   const text = given instanceof Uint8Array || typeof given === 'string' ? given : JSON.stringify(given)
   const today = startOf(now.toISOString().slice(0, 10), institution?.timeZone ?? 'Europe/Madrid')

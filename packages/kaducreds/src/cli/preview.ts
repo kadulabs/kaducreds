@@ -1,5 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { type Preview, previewDiplomas } from '../design/preview.ts'
+import { type Preview, previewDiplomas } from '../cover/preview.ts'
 import { PREVIEW } from '../diploma/render.ts'
 import { openInstitution } from '../institution.ts'
 import { isTemplate } from '../template/template.ts'
@@ -10,13 +10,14 @@ import { describeMistakesOf, describePreview, messages } from './texts.ts'
 
 const DEFAULT_OUTPUT = 'diploma-preview.pdf'
 
-/** Leave in a PDF how the diplomas are going to be, as many times as who designs them needs. */
+/** Leave in a PDF how the diplomas are going to be, as many times as who designs the cover needs. */
 export async function preview(
   files: readonly string[],
   {
     config: configFile,
+    cover,
     output = DEFAULT_OUTPUT,
-  }: { config?: string | undefined; output?: string | undefined },
+  }: { config?: string | undefined; cover?: string | undefined; output?: string | undefined },
   terminal: Output,
 ): Promise<Outcome> {
   const [file, other] = files
@@ -26,11 +27,16 @@ export async function preview(
   if ((await exists(output)) && !(await readFile(output)).includes(PREVIEW))
     throw new CommandError(messages.notAPreview(output), { showHelp: false })
   const config = await findConfig(configFile)
-  const institution = config?.institution && (await openInstitution(config.institution))
+  const own = config?.institution && (await openInstitution(config.institution))
+  const institution = own && { ...own, ...(cover && { cover }) }
   const content = await read(file)
 
   let result: Preview
-  if (isTemplate(content)) result = await previewDiplomas({ credential: content }, { institution })
+  if (isTemplate(content))
+    result = await previewDiplomas(
+      { credential: content },
+      { institution: institution ?? { ...(cover && { cover }) } },
+    )
   else {
     if (!institution) {
       const message = messages.institutionMissing(configFile ?? DEFAULT_CONFIG, config !== undefined)
@@ -44,6 +50,6 @@ export async function preview(
   await writeFile(output, result.pdf)
   return {
     state: result.mistakes.length > 0 ? 'notValid' : 'ok',
-    text: describePreview(output, result, institution?.diploma),
+    text: describePreview(output, result, cover ?? institution?.cover),
   }
 }

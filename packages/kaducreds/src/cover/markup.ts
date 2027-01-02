@@ -1,6 +1,6 @@
 import { type Mistake, closest, mistake } from '../data/mistakes.ts'
 
-// The language of a design is HTML with the signs of Mustache: `{{name}}` is a text, what is between `{{#name}}` and `{{/name}}` is
+// The language of a cover is HTML with the signs of Mustache: `{{name}}` is a text, what is between `{{#name}}` and `{{/name}}` is
 // only there if there is one, or once for each one of a list, and with `{{^name}}`, only if there is none.
 
 export type Piece =
@@ -35,7 +35,7 @@ export function readMarkup(html: string, names: Names): { pieces: Piece[]; mista
     const text = html.slice(from, to)
     // Two that close are normal in CSS: `@media print { p { color: black }}`.
     const broken = text.indexOf('{{')
-    if (broken >= 0) mistakes.push(mistake('design-hole-broken', { line: lineAt(from + broken) }))
+    if (broken >= 0) mistakes.push(mistake('cover-hole-broken', { line: lineAt(from + broken) }))
     if (text) add({ type: 'text', text })
   }
 
@@ -48,7 +48,7 @@ export function readMarkup(html: string, names: Names): { pieces: Piece[]; mista
       const section = open.pop()
       if (section?.name === name) continue
       if (section) open.push(section)
-      mistakes.push(mistake('design-section-not-open', { line }, { name, open: section?.name }))
+      mistakes.push(mistake('cover-section-not-open', { line }, { name, open: section?.name }))
       continue
     }
     const own = open.flatMap((section) => names.inside[section.name] ?? [])
@@ -56,9 +56,9 @@ export function readMarkup(html: string, names: Names): { pieces: Piece[]; mista
     if (!known.includes(name) && !names.isOther(name))
       mistakes.push(
         name === ''
-          ? mistake('design-hole-broken', { line })
+          ? mistake('cover-hole-broken', { line })
           : mistake(
-              'design-name-unknown',
+              'cover-name-unknown',
               { line },
               { name, similar: closest(name, known), names: names.texts },
             ),
@@ -71,7 +71,7 @@ export function readMarkup(html: string, names: Names): { pieces: Piece[]; mista
     }
   }
   addText(end, html.length)
-  mistakes.push(...open.map(({ name, line }) => mistake('design-section-open', { line }, { name })))
+  mistakes.push(...open.map(({ name, line }) => mistake('cover-section-open', { line }, { name })))
   return { pieces: all, mistakes }
 }
 
