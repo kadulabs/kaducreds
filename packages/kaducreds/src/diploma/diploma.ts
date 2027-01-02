@@ -34,9 +34,16 @@ export interface Fact {
   value: string
 }
 
+export interface Paragraph {
+  /** Without one, it takes all the width. With an empty one, it goes on with the one before. */
+  heading?: string
+  text: string
+}
+
 export type Section =
-  | { type: 'facts'; title: string; facts: Fact[] }
-  | { type: 'texts'; title: string; texts: { heading?: string; text: string }[] }
+  /** The long ones go after the short ones. */
+  | { type: 'facts'; title: string; facts: Fact[]; texts?: Paragraph[] }
+  | { type: 'texts'; title: string; texts: Paragraph[] }
   /** What the student knows how to do, and the names that it has in the European classification of skills. */
   | {
       type: 'outcomes'
@@ -50,7 +57,7 @@ export type Section =
       title: string
       columns: { part: string; weight: string; grade: string }
       parts: { text: string; weight?: string; grade: string }[]
-      total: { label: string; grade: string }
+      total?: { label: string; grade: string }
     }
   /** The courses that make up a programme. */
   | {

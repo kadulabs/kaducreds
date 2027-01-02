@@ -14,6 +14,8 @@ export interface Received {
 export interface FakeWallet {
   url: string
   received: Received[]
+  /** When each one has arrived, in milliseconds. */
+  arrivals: number[]
   /** What it answers to the next requests, in order. Without more, that it has kept the credential. */
   reply(...replies: Reply[]): void
 }
@@ -21,11 +23,13 @@ export interface FakeWallet {
 /** What the Europass wallet answers, without the wallet. It stops when the tests of the file end. */
 export async function startFakeWallet(): Promise<FakeWallet> {
   const received: Received[] = []
+  const arrivals: number[] = []
   let replies: Reply[] = []
   const server: Server = createServer((request, response) => {
     const pieces: Buffer[] = []
     request.on('data', (piece: Buffer) => pieces.push(piece))
     request.on('end', () => {
+      arrivals.push(performance.now())
       const { pathname, searchParams } = new URL(request.url ?? '/', 'http://wallet')
       const body = Buffer.concat(pieces).toString('utf8')
       const part = /name="([^"]+)"; filename="([^"]+)"[\s\S]*?\r\n\r\n([\s\S]*)\r\n--/.exec(body)
@@ -46,9 +50,11 @@ export async function startFakeWallet(): Promise<FakeWallet> {
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/europass/wallet`,
     received,
+    arrivals,
     reply: (...next) => {
       replies = [...next]
       received.length = 0
+      arrivals.length = 0
     },
   }
 }

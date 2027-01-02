@@ -1,4 +1,4 @@
-import type { Value } from '../../reading/reader.ts'
+import type { Value } from './reader.ts'
 
 /** How people write dates and amounts in the language of the page. */
 export interface Formats {
@@ -58,6 +58,7 @@ export function formatsOf(locale: string): Formats {
 export function briefly(value: Value, formats: Formats): string | undefined {
   switch (value.kind) {
     case 'text':
+      return value.topic ? `${value.topic}: ${value.text}` : value.text
     case 'concept':
     case 'link':
       return value.text

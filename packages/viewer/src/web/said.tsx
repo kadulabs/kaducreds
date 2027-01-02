@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Part, ReadCredential } from '../reading/document.ts'
+import type { Part, ReadCredential } from 'kaducreds/reading'
 import { Icon } from './icon.tsx'
 import { useWords } from './language.tsx'
 import { PartName, PartView, SimplePart, isBranch } from './part.tsx'

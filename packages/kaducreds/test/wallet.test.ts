@@ -5,7 +5,7 @@ import { listOf, startWeb, withStatus } from './status-support.ts'
 import { MAINTENANCE, startFakeWallet } from './wallet-support.ts'
 
 const authority = await startAuthority()
-const { url, received, reply } = await startFakeWallet()
+const { url, received, arrivals, reply } = await startFakeWallet()
 const web = await startWeb()
 const trust = { roots: [authority.pki.root.certificate], lists: false } as const
 
@@ -136,16 +136,18 @@ describe('What the wallet answers', () => {
   })
 
   test('Each time it waits for longer, or for what the service says', async () => {
-    const waitsOf = async (headers: Record<string, string>) => {
+    // From the first attempt: what it takes to verify the credential before depends on how busy the computer is.
+    const waitsOf = async (waits: number[], headers: Record<string, string>) => {
       reply([503, {}, headers], [503, {}, headers])
-      const start = performance.now()
-      await deposit({ waits: [200, 800] })
-      return performance.now() - start
+      await deposit({ waits })
+      const [first, second, third] = arrivals as [number, number, number]
+      return [second - first, third - second] as const
     }
-    const ours = await waitsOf({})
-    expect(ours).toBeGreaterThan(1000)
-    // The time that it takes to verify it depends on how busy the computer is.
-    expect(await waitsOf({ 'retry-after': '0' })).toBeLessThan(ours - 500)
+    const [one, other] = await waitsOf([200, 800], {})
+    expect(one).toBeGreaterThan(190)
+    expect(other).toBeGreaterThan(790)
+    const [asked] = await waitsOf([30_000, 30_000], { 'retry-after': '0' })
+    expect(asked).toBeLessThan(10_000)
   })
 })
 

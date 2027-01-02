@@ -8,14 +8,23 @@
   "engines": {
     "node": ">=24"
   },
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./reading": "./src/reading/index.ts"
+  },
   "bin": {
     "kaducreds": "./src/cli/main.ts"
   },
   "publishConfig": {
     "exports": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./reading": {
+        "types": "./dist/reading/index.d.ts",
+        "default": "./dist/reading/index.js"
+      }
     },
     "bin": {
       "kaducreds": "./dist/cli/main.js"

@@ -24,7 +24,10 @@ export const help = `Uso: kaducreds <orden> [opciones]
   issue <título> <notas>   Genera las credenciales de quienes han superado algo, con
                            su diploma en PDF. Están sin sellar
   validate <fichero>       Comprueba que una credencial cumple el modelo europeo
-  sign <fichero…>          Sella una credencial, o varias
+  prepare <fichero…>       Deja como se van a sellar unas credenciales hechas con otro
+                           programa, con su diploma en PDF, para verlas antes
+  sign <fichero…>          Sella una credencial, o varias. A las hechas con otro programa
+                           les pone antes lo que les falte, como el diploma
   verify <fichero>         Comprueba una credencial sellada: si alguien la ha
                            cambiado, quién la ha sellado y si se puede confiar en él
   deposit <fichero…>       Deja credenciales selladas en la cartera Europass de cada
@@ -41,8 +44,8 @@ Opciones:
   --offline                No usa la red (verify)
   --output <dónde>         En qué fichero dejar los datos del título (import) o la
                            credencial sellada (sign) o la lista de anuladas (revoke), o
-                           en qué carpeta las credenciales (issue). Si no se dice,
-                           titulo.json, diploma.sealed.jsonld, junto al registro y
+                           en qué carpeta las credenciales (issue y prepare). Si no se
+                           dice, titulo.json, diploma.sealed.jsonld, junto al registro y
                            ./credentials
   --level <nivel>          ${levels.join(', ')} (sign y revoke). Si no se dice, el de la configuración, o LTA
   --dry-run                Comprueba qué se entregaría, sin enviar nada (deposit)
@@ -103,10 +106,34 @@ export const fileReasons: Record<string, string> = {
   EISDIR: 'es una carpeta',
 }
 
-export const describeValidation = (problems: readonly Problem[]): string =>
-  problems.length === 0
-    ? '✔ La credencial cumple el modelo europeo.'
-    : `✘ La credencial no cumple el modelo europeo:${describeProblems(problems)}`
+/** With which name each thing that a credential lacked is known. */
+const ADDED: Record<string, string> = {
+  individualDisplay: 'el diploma',
+  credentialStatus: 'dónde mirar si está anulada',
+  title: 'el título',
+  primaryLanguage: 'el idioma',
+  language: 'el idioma',
+  id: 'el identificador',
+  issued: 'la fecha de emisión',
+  issuanceDate: 'la fecha de emisión',
+  validFrom: 'desde cuándo vale',
+}
+const spanish = new Intl.ListFormat('es', { type: 'conjunction' })
+const namesOf = (added: readonly string[]): string =>
+  spanish.format(new Set(added.map((name) => ADDED[name] ?? 'las reglas que cumple')))
+
+/** `added`: what it also lacks, and is put before sealing. */
+export function describeValidation(problems: readonly Problem[], added: readonly string[] = []): string {
+  if (problems.length > 0)
+    return `✘ La credencial no cumple el modelo europeo:${describeProblems(problems)}${
+      added.length > 0 ? `\n\nLo demás que le falta lo pone «kaducreds sign»: ${namesOf(added)}.` : ''
+    }`
+  if (added.length > 0)
+    return `✘ La credencial todavía no cumple el modelo europeo. Le falta: ${namesOf(added)}.
+
+Todo eso lo pone «kaducreds sign». Para ver antes cómo queda: kaducreds prepare`
+  return '✔ La credencial cumple el modelo europeo.'
+}
 
 export const describeEsco = {
   downloading: (version: string) =>
@@ -125,7 +152,6 @@ export function describeMistakesOf(file: string, mistakes: readonly Mistake[]): 
   return [title, ...lines, ...(more > 0 ? [`  y ${more} más`] : [])].join('\n')
 }
 
-const spanish = new Intl.ListFormat('es', { type: 'conjunction' })
 const languageNames = new Intl.DisplayNames(['es'], { type: 'language' })
 const inSpanish = (text: Text): string => (typeof text === 'string' ? text : textOf(text)) ?? ''
 
@@ -190,12 +216,8 @@ Los datos están en ${output}. Lo siguiente, con las notas:
   kaducreds check ${output} notas.csv`,
 }
 
-export const describeIssuing = {
-  issued: (file: string) => `✔ ${file}`,
-  summary: (count: number, students: number, directory: string, list: string | undefined) =>
-    count === 0
-      ? 'Nadie ha superado nada todavía: no hay ninguna credencial.'
-      : `${count === 1 ? 'Una credencial' : `${count} credenciales`} de ${students === 1 ? 'un estudiante' : `${students} estudiantes`}, con su PDF. Aún no valen: hay que sellarlas.
+const howToSeal = (directory: string, list: string | undefined): string =>
+  `Aún no valen: hay que sellarlas.
 
   kaducreds sign ${directory}/*.jsonld${
     list
@@ -205,7 +227,23 @@ Y antes de entregarlas, ${list} tiene que existir: es donde se mira si están an
 
   kaducreds revoke`
       : ''
-  }`,
+  }`
+
+export const describeIssuing = {
+  issued: (file: string) => `✔ ${file}`,
+  summary: (count: number, students: number, directory: string, list: string | undefined) =>
+    count === 0
+      ? 'Nadie ha superado nada todavía: no hay ninguna credencial.'
+      : `${count === 1 ? 'Una credencial' : `${count} credenciales`} de ${students === 1 ? 'un estudiante' : `${students} estudiantes`}, con su PDF. ${howToSeal(directory, list)}`,
+}
+
+export const describePreparing = {
+  prepared: (file: string, output: string, added: readonly string[]) =>
+    [
+      describeSealing.sealed(file, output),
+      ...(added.length > 0 ? [`  Le faltaba, y se le ha puesto: ${namesOf(added)}.`] : []),
+    ].join('\n'),
+  next: (directory: string, list: string | undefined) => `\n${howToSeal(directory, list)}`,
 }
 
 export const describeRevoking = {

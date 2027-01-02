@@ -29,7 +29,8 @@ Y una cosa que no depende de la universidad:
    Tiene que empezar por `https://`, abrirse sin contraseña y no llevar a otra. Y tiene que durar: si un día deja de existir, de ninguna de esas
    credenciales se podrá saber si está anulada, y el visor no las dará por comprobadas del todo.
 
-2. **Genera y sella** las credenciales [como siempre](issue.md#generar). Cada una recibe un sitio en la lista.
+2. **Genera y sella** las credenciales [como siempre](issue.md#generar). Cada una recibe un sitio en la lista. Las
+   [hechas con otro programa](own-credentials.md#poder-anularla), al prepararlas o al sellarlas.
 
 3. **Prepara la lista y publícala**, antes de entregar la primera credencial:
 

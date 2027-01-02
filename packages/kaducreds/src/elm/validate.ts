@@ -13,6 +13,14 @@ export interface Problem {
   property: string | undefined
   /** The part of the credential in which it is. */
   node: string | undefined
+  /** What that part is, such as `LearningActivity`, and how it is called. */
+  type?: string | undefined
+  title?: string | undefined
+  /** Which rule it breaks: one of SHACL, such as `MinCount`, or what JSON-LD does not understand. */
+  rule?: string | undefined
+  /** What is not understood. */
+  value?: string | undefined
+  /** As the library that has found it says it. */
   message: string
 }
 
@@ -58,6 +66,8 @@ async function loadValidator(): Promise<SHACLValidator> {
   return new SHACLValidator(shapes)
 }
 
+const TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+const TITLE = 'http://purl.org/dc/terms/title'
 const lastPart = (iri: string | undefined): string | undefined => iri?.replace(/^.*[/#]/, '')
 
 /**
@@ -80,9 +90,14 @@ export async function validateCredential(credential: object): Promise<Validation
 
   validator ??= loadValidator()
   const report = await (await validator).validate(data)
+  const said = (node: object | null | undefined, property: string): string | undefined =>
+    node ? data.getObjects(node as never, property, null)[0]?.value : undefined
   const problems = report.results.map((result) => ({
     property: lastPart(result.path?.value),
     node: result.focusNode?.value,
+    type: lastPart(said(result.focusNode, TYPE)),
+    title: said(result.focusNode, TITLE),
+    rule: lastPart(result.sourceConstraintComponent?.value)?.replace('ConstraintComponent', ''),
     message:
       result.message.map(({ value }) => value).join(' ') ||
       (lastPart(result.sourceConstraintComponent?.value) ?? ''),
@@ -91,20 +106,34 @@ export async function validateCredential(credential: object): Promise<Validation
 }
 
 interface SafeModeError {
-  details?: { event?: { message?: string; details?: Record<string, unknown> } }
+  details?: {
+    event?: { code?: string; message?: string; details?: Record<string, unknown> }
+    /** Of the context that could not be read. */
+    url?: string
+  }
 }
 
 /** The library only says that something is not safe, and hides which property it is. */
 function explain(error: unknown): Problem {
-  const event = (error as SafeModeError).details?.event
-  const { property, term, value, iri, type } = event?.details ?? {}
+  const { event, url } = (error as SafeModeError).details ?? {}
+  if (!event && url)
+    return {
+      property: '@context',
+      node: undefined,
+      rule: 'unknown context',
+      value: url,
+      message: reasonOf(error),
+    }
+  const { property, term, value, iri, type, object } = event?.details ?? {}
   const name = property ?? term
-  const what = name ?? value ?? iri ?? type
+  const what = name ?? value ?? iri ?? type ?? object
+  const text = typeof what === 'string' || what === undefined ? what : JSON.stringify(what)
   const message = event?.message ?? reasonOf(error)
   return {
     property: typeof name === 'string' ? name : undefined,
     node: undefined,
-    message:
-      what === undefined ? message : `${message} (${typeof what === 'string' ? what : JSON.stringify(what)})`,
+    rule: event?.code,
+    value: text,
+    message: text === undefined ? message : `${message} (${text})`,
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { example } from '../../kaducreds/test/support.ts'
+import { example } from './support.ts'
+import { briefly, formatsOf } from '../src/reading/formats.ts'
 import { type Part, type ReadCredential, readDocument } from '../src/reading/document.ts'
 import type { Thing } from '../src/reading/json.ts'
 import { languagesOf } from '../src/reading/languages.ts'
@@ -359,4 +360,45 @@ describe('a credential made to deceive', () => {
     expect(languagesOf(credential)).toEqual([])
     expect(readDocument(credential, 'es').parts).toBeInstanceOf(Array)
   })
+})
+
+test('a note says what it is about', () => {
+  const note = (subject?: Thing): Thing => ({
+    type: 'Note',
+    noteLiteral: { es: 'Acuerdo 3/2027' },
+    ...(subject && { subject }),
+  })
+  const notes = (subject?: Thing) => saidOf({ additionalNote: note(subject) })['additionalNote']
+  expect(notes()).toEqual([{ kind: 'text', text: 'Acuerdo 3/2027' }])
+  const topic = { type: 'Concept', prefLabel: { es: 'Aprobado por', en: 'Approved by' } }
+  const [said] = notes(topic)!
+  expect(said).toEqual({ kind: 'text', text: 'Acuerdo 3/2027', topic: 'Aprobado por' })
+  expect(briefly(said!, formatsOf('es'))).toBe('Aprobado por: Acuerdo 3/2027')
+  // Without a name, it does not say anything that a person understands.
+  expect(notes({ id: 'https://example.org/topics/3', type: 'Concept' })).toEqual([
+    { kind: 'text', text: 'Acuerdo 3/2027' },
+  ])
+})
+
+test('what is written only with its identifier has the name that it has in another place', () => {
+  const [id, country] = ['https://example.org/#organisation', 'http://example.org/country/ESP']
+  const fullAddress = { type: 'Note', noteLiteral: { es: 'Calle Mayor' } }
+  const read = (legal: Thing): unknown => {
+    const claim = achievement({
+      awardedBy: {
+        type: 'AwardingProcess',
+        awardingBody: id,
+        location: { type: 'Location', address: { type: 'Address', fullAddress, countryCode: country } },
+      },
+    })
+    const issuer = { id, type: 'Organisation', legalName: { es: 'Otra Universidad' }, ...legal }
+    return partOf(readDocument(credentialOf(claim, { issuer }), 'es'), 'achievement-1').fields
+  }
+  const valuesOf = (...values: object[]) => expect.objectContaining({ values })
+  const body = valuesOf(expect.objectContaining({ text: 'Otra Universidad' }))
+  const registered = { registration: { notation: '1', spatial: concept(country, 'España') } }
+  expect(read(registered)).toEqual(expect.arrayContaining([body]))
+  expect(read(registered)).toContainEqual(valuesOf({ kind: 'text', text: 'Calle Mayor', detail: 'España' }))
+  // If it is not said anywhere, its code is the only thing that is known.
+  expect(read({})).toContainEqual(valuesOf({ kind: 'text', text: 'Calle Mayor', detail: 'ESP' }))
 })

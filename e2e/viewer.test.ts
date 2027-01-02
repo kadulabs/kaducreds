@@ -60,6 +60,15 @@ test.describe('an authentic one', () => {
     await expect(checkOf(page, 'Anulación')).toContainText('Bien')
   })
 
+  test('made with another program, says what its university wanted to say', async ({ page }) => {
+    await openCredential(page, 'own.jsonld')
+    await expect(verdict(page)).toHaveText('Es auténtica')
+    await expect(summary(page)).toContainText('Taller de divulgación científica')
+    await expect(summary(page).getByRole('img', { name: 'Página 1 del diploma' })).toBeVisible()
+    await expect(page.getByText('Organiza: Unidad de Cultura Científica')).toBeVisible()
+    await expectAccessible(page)
+  })
+
   test('of some parts, shows one each time', async ({ page }) => {
     await openCredential(page, 'degree.jsonld')
     const parts = page.getByRole('navigation', { name: 'Partes de la credencial' })

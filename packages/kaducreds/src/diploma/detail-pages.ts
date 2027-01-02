@@ -64,6 +64,7 @@ const ROW_SPACE = 13
 const SECTION_GAP = 46
 /** Taller rows are divided. Lines of 30 and of 26 end together here, so the division is not seen. */
 const TALLEST = 390
+const BLANK: Piece = { height: ROW_SPACE, draw() {} }
 
 export function layDetailPages(content: DiplomaContent, palette: Palette): ((ctx: SKRSContext2D) => void)[] {
   const styles = stylesOf(palette)
@@ -169,18 +170,17 @@ function layBody(section: Section, styles: Styles, palette: Palette): Body {
         [fact.value, text],
       ])
       const columns = shareWidth([{}, {}, {}], [])
-      return { pieces: chunk(cells, columns.length).flatMap((row) => layRow(row, columns)) }
+      const rows = chunk(cells, columns.length).flatMap((row) => layRow(row, columns))
+      const texts = (section.texts ?? []).flatMap((each) => layText(each, styles))
+      return { pieces: texts.length > 0 ? [...rows, BLANK, ...texts] : rows }
     }
     case 'texts': {
-      const blank: Piece = { height: ROW_SPACE, draw() {} }
-      return { header: blank, pieces: section.texts.flatMap((each) => layText(each, styles)) }
+      return { header: BLANK, pieces: section.texts.flatMap((each) => layText(each, styles)) }
     }
     case 'outcomes': {
       const rows = section.outcomes.map((each): Cell[] => [
-        [
-          [each.code, strong],
-          [each.kind, label],
-        ],
+        // Without a code, the kind is beside the first line of the text, and not under an empty one.
+        [...(each.code ? [[each.code, strong] as Cell[number]] : []), [each.kind, label]],
         [[each.text, text]],
         each.skills.map((skill) => [skill, small]),
       ])
@@ -200,7 +200,8 @@ function layBody(section: Section, styles: Styles, palette: Palette): Body {
         [[each.weight ?? '', text]],
         [[each.grade, name]],
       ])
-      const last: Cell[] = [[[section.total.label, strong]], [], [[section.total.grade, total]]]
+      const { total: final } = section
+      const last: Cell[] | undefined = final && [[[final.label, strong]], [], [[final.grade, total]]]
       return layTable(columns, rows, styles, palette, last)
     }
     case 'units': {
@@ -325,7 +326,7 @@ function layPart(
 function layText({ heading, text }: { heading?: string; text: string }, styles: Styles): Piece[] {
   const side = paragraph(heading ?? '', styles.strong, HEADING_WIDTH)
   const { lines } = paragraph(text, styles.text, TEXT_WIDTH)
-  const x = heading ? RIGHT - TEXT_WIDTH : BODY
+  const x = heading === undefined ? BODY : RIGHT - TEXT_WIDTH
   const first = Math.max(2, side.lines.length)
   const last = Math.max(first, lines.length - 2)
   const middle = lines.slice(first, last).map((line) => [line])

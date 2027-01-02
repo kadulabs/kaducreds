@@ -1,27 +1,19 @@
-import { readFile, writeFile } from 'node:fs/promises'
-import { join, parse } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { parseArgs } from 'node:util'
 import { readCredential } from '../elm/credential.ts'
 import { validateCredential } from '../elm/validate.ts'
 import { KaducredsError } from '../errors.ts'
-import { openKey } from '../keys/index.ts'
-import { signCredential } from '../sign.ts'
+import { prepareCredential } from '../prepare.ts'
 import { createTestSeal } from '../test-seal/index.ts'
 import { EXAMPLE_ORGANIZATION } from '../test-seal/pki.ts'
 import { verifyCredential } from '../verify.ts'
 import { deposit } from './deposit.ts'
-import { CommandError, DEFAULT_CONFIG, assertFree, findConfig, read } from './files.ts'
+import { CommandError, findConfig, read } from './files.ts'
 import { importProgramme } from './import.ts'
 import { check, issue } from './programme.ts'
-import { levelOf, revoke } from './revoke.ts'
-import {
-  describeSealing,
-  describeTestSeal,
-  describeValidation,
-  describeVerification,
-  help,
-  messages,
-} from './texts.ts'
+import { revoke } from './revoke.ts'
+import { prepare, sign } from './sign.ts'
+import { describeTestSeal, describeValidation, describeVerification, help, messages } from './texts.ts'
 import { trustOf } from './trust.ts'
 
 /** `undetermined` is not a no: a service has not answered, for example, and later it can be different. */
@@ -68,7 +60,20 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map<string, Command>([
   ['check', { options: ['config', 'json'], run: ending(check) }],
   ['issue', { options: ['config', 'output'], run: ending(issue) }],
   ['validate', { options: ['json'], run: validate }],
-  ['sign', { options: ['config', 'output', 'level', 'skip-checks'], run: sign }],
+  [
+    'prepare',
+    {
+      options: ['config', 'output'],
+      run: async (files, values, output) => ((await prepare(files, values, output)) ? EXIT.ok : EXIT.failed),
+    },
+  ],
+  [
+    'sign',
+    {
+      options: ['config', 'output', 'level', 'skip-checks'],
+      run: async (files, values, output) => ((await sign(files, values, output)) ? EXIT.ok : EXIT.failed),
+    },
+  ],
   ['verify', { options: ['config', 'json', 'offline'], run: verify }],
   [
     'deposit',
@@ -122,51 +127,17 @@ export async function run(args: readonly string[], output: Output): Promise<Exit
 // ---- the commands ---------------------------------------------------------------------------------------------------
 
 async function validate(files: readonly string[], { json }: Values, { out }: Output): Promise<ExitCode> {
-  const { credential } = readCredential(await read(onlyOne(files)))
+  const { credential, sealed } = readCredential(await read(onlyOne(files)))
   const validation = await validateCredential(credential)
-  out(json ? toJson(validation) : describeValidation(validation.problems))
+  if (json) out(toJson(validation))
+  else if (validation.valid || sealed) out(describeValidation(validation.problems))
+  else {
+    // What is put before sealing does not have to be corrected by anybody, and without it some problems cannot be understood.
+    const prepared = await prepareCredential(credential)
+    const { problems } = await validateCredential(prepared.credential)
+    out(describeValidation(problems, prepared.added))
+  }
   return validation.valid ? EXIT.ok : EXIT.notValid
-}
-
-async function sign(files: readonly string[], values: Values, { out, error }: Output): Promise<ExitCode> {
-  if (files.length === 0) throw new CommandError(messages.fileMissing())
-  if (files.length > 1 && values.output) throw new CommandError(messages.outputForOne())
-  const config = await findConfig(values.config)
-  if (!config?.seal) {
-    const missing = config ? messages.sealMissing : messages.configMissing
-    throw new CommandError(missing(values.config ?? DEFAULT_CONFIG), { showHelp: false })
-  }
-  const level = levelOf(values.level ?? config.seal.level)
-  const key = await openKey(config.seal.key)
-  let sealed = 0
-  try {
-    // One after the other: the free services of timestamps do not admit many at the same time. If one fails, the others
-    // are not to blame.
-    for (const input of files) {
-      try {
-        const result = values.output ?? sealedName(input)
-        const content = await read(input)
-        await assertFree(result)
-        const document = await signCredential(content, {
-          key,
-          level,
-          timestampUrl: config.seal.timestampUrl,
-          skipChecks: values['skip-checks'],
-        })
-        // `wx`: a sealed credential is never lost under another one, not even if it appears meanwhile.
-        await writeFile(result, `${JSON.stringify(document, null, 2)}\n`, { flag: 'wx' })
-        out(describeSealing.sealed(input, result))
-        sealed++
-      } catch (reason) {
-        if (!(reason instanceof KaducredsError || reason instanceof CommandError)) throw reason
-        error(describeSealing.failed(input, reason.message))
-      }
-    }
-  } finally {
-    await key.close()
-  }
-  if (files.length > 1) out(describeSealing.summary(sealed, files.length))
-  return sealed === files.length ? EXIT.ok : EXIT.failed
 }
 
 async function verify(files: readonly string[], values: Values, { out }: Output): Promise<ExitCode> {
@@ -209,12 +180,6 @@ function onlyOne(files: readonly string[]): string {
   if (file === undefined) throw new CommandError(messages.fileMissing())
   if (other !== undefined) throw new CommandError(messages.tooMany(other))
   return file
-}
-
-/** `diploma.jsonld` → `diploma.sealed.jsonld` */
-function sealedName(file: string): string {
-  const { dir, name, ext } = parse(file)
-  return join(dir, `${name}.sealed${ext || '.jsonld'}`)
 }
 
 const toJson = (value: unknown): string => JSON.stringify(value, null, 2)

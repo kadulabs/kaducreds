@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["src/server", "src/reading", "src/api.ts", "test"]
+  "include": ["src/server", "src/api.ts", "test"]
 }

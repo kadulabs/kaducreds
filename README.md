@@ -123,6 +123,8 @@ pnpm viewer --config test-seal/kaducreds.json    # en http://127.0.0.1:8080
 - **Genera** las credenciales de una promoción con los datos de un título y las notas de sus actas: una por microcredencial superada y otra
   por el título, enlazadas, en castellano y en inglés, y con el diploma en imagen y en PDF. También la de una
   [microcredencial suelta](docs/issue.md#una-microcredencial-suelta). Antes dice todo lo que está mal en esos datos, con su línea.
+- **Completa** las que escribes tú o [tu propio programa](docs/own-credentials.md), como un certificado de asistencia: les pone el diploma y todo lo que exige el
+  formato y no depende de lo que acreditan.
 - **Valida** que una credencial cumple el modelo europeo (ELM v3), con las reglas que publica la Comisión Europea.
 - **Sella** con el certificado de la universidad, esté en un fichero, en un token o un HSM, o en un prestador de firma remota. Antes
   comprueba que la credencial es válida y que quien la emite es quien la sella: después no se puede corregir.
@@ -148,7 +150,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 |---|---|
 | [`packages/kaducreds`](packages/kaducreds) | La librería y el comando |
 | [`packages/viewer`](packages/viewer) | La página web para ver y comprobar credenciales, con la imagen de cada universidad |
-| [`examples`](examples) | Una universidad, un título y una microcredencial inventados, con sus notas, para probar, y la plantilla de Word |
+| [`examples`](examples) | Una universidad, un título y una microcredencial inventados, con sus notas, para probar, la plantilla de Word y un certificado de asistencia escrito a mano |
 | [`docs`](docs) | La documentación |
 
 ## Documentación
@@ -156,6 +158,7 @@ Cada proyecto tiene su carpeta en `packages`. En la raíz sólo está lo que com
 | | |
 |---|---|
 | [Generar credenciales](docs/issue.md) | Los datos del título, las notas, la imagen de la universidad y el diploma |
+| [Credenciales propias](docs/own-credentials.md) | Emitir algo que no es un título ni una microcredencial, desde lo mínimo que hay que escribir |
 | [Sellar](docs/seal.md) | Conseguir el sello de la universidad, dónde guardar la clave y cómo configurarlo |
 | [Entregar](docs/deliver.md) | La cartera Europass de cada estudiante, qué recibe y qué tiene que decidir la universidad |
 | [Anular](docs/revoke.md) | Decir que una credencial ya no vale, qué hay que preparar antes y qué fichero hay que guardar |

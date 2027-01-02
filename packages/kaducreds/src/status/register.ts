@@ -1,5 +1,7 @@
 import { randomInt } from 'node:crypto'
 import { appendFile, readFile, stat } from 'node:fs/promises'
+import { listOf } from '../elm/issuer.ts'
+import { STATUS_CONTEXT } from '../elm/validate.ts'
 import { KaducredsError, reasonOf } from '../errors.ts'
 import { SHORTEST_LIST, encodeList } from './bits.ts'
 import { ENTRY_TYPE, LIST_TYPE } from './check.ts'
@@ -132,6 +134,19 @@ export async function openStatusRegister(file: string, list: string): Promise<St
       await add(...missing.map((id) => ({ revoked: id, at: at.toISOString() })))
       for (const id of missing) content.revoked.set(id, at)
     },
+  }
+}
+
+/** The credential, that says now where to ask if it is revoked. */
+export async function withStatus<Any extends { '@context'?: unknown; id: string }>(
+  credential: Any,
+  register: StatusRegister,
+): Promise<Any & { '@context': unknown[]; credentialStatus: StatusEntry }> {
+  const contexts = listOf(credential['@context'])
+  return {
+    ...credential,
+    '@context': contexts.includes(STATUS_CONTEXT) ? contexts : [...contexts, STATUS_CONTEXT],
+    credentialStatus: await register.assign(credential.id),
   }
 }
 

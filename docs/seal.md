@@ -128,9 +128,12 @@ Otras opciones de `seal`:
 |---|---|
 | `timestampUrl` | Otro servicio de sellos de tiempo (RFC 3161) |
 
-## Lo que se comprueba antes de sellar
+## Lo que se hace antes de sellar
 
-Un sello no se puede retirar, así que `sign` se niega a sellar si:
+A una credencial [hecha con otro programa](own-credentials.md) le puede faltar algo que exige el modelo europeo y es igual en todas, como el diploma o las
+fechas. `sign` se lo pone, y dice qué ha puesto. Lo que ya tiene no lo cambia, y a las que genera `issue` no les falta nada.
+
+Después la comprueba. Un sello no se puede retirar, así que se niega a sellar si:
 
 - la credencial no cumple el modelo europeo;
 - quien dice que la emite no es la organización del certificado;

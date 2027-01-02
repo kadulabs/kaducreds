@@ -177,3 +177,13 @@ junto a su vigencia.
 
 - **WHEN** la lista no contesta
 - **THEN** se dice que no se sabe si la han anulado, y se puede volver a intentar
+
+### Requirement: Las notas, con su rótulo
+
+Una nota que dice de qué trata debe (MUST) enseñarse con ese rótulo delante.
+
+#### Scenario: Un dato propio de la universidad
+
+- **GIVEN** una credencial con una nota sobre «Organiza»
+- **WHEN** se abre
+- **THEN** se lee «Organiza: Unidad de Cultura Científica»
