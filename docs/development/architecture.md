@@ -16,6 +16,11 @@ flowchart TB
     CLI["cli: el comando"] --> ISSUE["issue: generar credenciales"]
     CLI --> WORD["word: el título, de un Word"]
     CLI --> SIGN["sign: sellar una credencial"]
+    CLI --> PREPARE["prepare: completar las de otro programa"]
+    PREPARE --> DIPLOMA
+    PREPARE --> STATUS
+    DIPLOMA --> READING["reading: lo que dice cualquier credencial"]
+    VIEWER --> READING
     WORD --> PROGRAMME
     ISSUE --> PROGRAMME["programme: el título y las notas"]
     ISSUE --> DIPLOMA["diploma: la imagen y el PDF"]
@@ -43,7 +48,9 @@ flowchart TB
 | `packages/kaducreds/src/word` | Los mismos datos de un título, de un documento de Word |
 | `packages/kaducreds/src/esco.ts` | ESCO entero: descargarlo una vez, guardar la copia y buscar en ella |
 | `packages/kaducreds/src/issue` | De esos datos, a la credencial en el modelo europeo |
-| `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de la credencial, `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
+| `packages/kaducreds/src/diploma` | El diploma: `content.ts` lo lee de una credencial generada aquí y `content-of-any.ts`, de cualquier otra; `draw.ts` lo dibuja y `render.ts` lo guarda en imagen y en PDF |
+| `packages/kaducreds/src/prepare.ts` | Ponerle a una credencial de otro programa lo que le falta para sellarla |
+| `packages/kaducreds/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma. Lo usan el diploma y el visor |
 | `packages/kaducreds/src/elm` | Leer una credencial, validarla y saber quién dice que la emite |
 | `packages/kaducreds/src/seal` | El sello: `jades.ts` lo escribe y lo lee; `timestamp.ts` pide y comprueba sellos de tiempo, y `revocation.ts`, si un certificado está revocado |
 | `packages/kaducreds/src/keys` | Las claves. Todas son un `SealKey`, así que quien sella no sabe dónde está |
@@ -54,9 +61,8 @@ flowchart TB
 | `packages/kaducreds/src/cli` | El comando y lo que dice |
 | `packages/kaducreds/resources` | Las reglas, los contextos y los vocabularios europeos, y las letras del diploma, que son [de otros](../../packages/kaducreds/resources/README.md); y el esquema de los datos de un título |
 | `packages/viewer/src/server` | El servidor del visor: sirve la página y comprueba las credenciales |
-| `packages/viewer/src/reading` | De una credencial a las partes, los campos y los valores que se enseñan, en un idioma |
 | `packages/viewer/src/web` | La página, con React. Lo que dice está en `words` |
-| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, y la plantilla de Word |
+| `examples` | Una universidad, un título y una microcredencial suelta inventados, con sus notas; una credencial ya hecha, otra escrita a mano con lo mínimo, y la plantilla de Word |
 | `tests/interop` | Las pruebas con programas de otros, y la de la imagen Docker del visor |
 | `e2e` | Las pruebas del visor en un navegador |
 
@@ -114,6 +120,18 @@ en PDF. El PNG lleva una paleta de 256 colores y ocupa menos de la mitad.
 
 Para añadir un idioma hacen falta sus textos en `issue/words.ts` y `diploma/words.ts`, y los nombres de los conceptos.
 
+### Las de otro programa
+
+`prepare.ts` completa una credencial que no ha salido de aquí. Lo que se pone es lo que exige el modelo y no depende de lo que acredita, y sólo si no está. Si no
+falta nada devuelve la misma, y por eso `sign` puede llamarlo siempre. El orden importa: el diploma se dibuja al final, porque dice las fechas.
+
+`reading` convierte cualquier credencial en partes, campos y valores. No sabe si acabarán en un diploma o en una página, no usa nada de Node.js y tiene una regla:
+**todo lo que dice la credencial sale en algún sitio**. Lo que no conoce sale con el nombre que tiene en el modelo. Una prueba recorre el ejemplo y busca cada
+texto.
+
+`diploma/content-of-any.ts` hace el diploma con eso. Deja fuera los datos de contacto, porque el diploma se imprime y se enseña. Las credenciales que
+genera `issue` tienen su propio lector, `content.ts`, porque se sabe qué llevan y se pueden colocar mejor.
+
 ## Validar
 
 Una credencial es JSON-LD: un texto que, con su contexto, se convierte en un grafo. Las reglas de la Comisión están escritas en SHACL y se
@@ -122,6 +140,9 @@ credencial decidiría qué significa cada palabra.
 
 Una propiedad que el modelo no conoce también es un error. JSON-LD la quitaría sin decir nada, y lo que se ve al leer el fichero no sería lo
 que se ha validado.
+
+Quien escribe una credencial a mano lee los problemas uno a uno. El motivo lo escribe `messages.ts` en castellano a partir de la regla que no se cumple (`rule`), y la
+parte en la que está, del tipo y del título que tiene en el grafo: lo demás que la identifica ahí sólo existe mientras se valida.
 
 Un fichero con más de cien niveles, unos dentro de otros, no se lee. Las bibliotecas que recorren el grafo se llaman a sí mismas en cada nivel, y con unos
 miles no contestan nunca.
@@ -215,8 +236,7 @@ Cualquiera le puede enviar cualquier fichero, y lo que enseña lo ha escrito un 
   una de las webs de la configuración, y no se sigue una redirección.
 - **El nombre de quien la emite es el del certificado.** Si la credencial usa otro, se dice al lado.
 
-`reading` no sabe nada de la página, y tiene una regla: **todo lo que dice la credencial sale en algún sitio**. Lo que no conoce sale con el nombre que tiene en
-el modelo. Una prueba recorre el ejemplo y busca cada texto.
+Lo que dice la credencial lo saca [`reading`](#las-de-otro-programa), y la página sólo lo coloca.
 
 Lo que tiene el foco no se quita nunca de la página. Si se quita, Orca salta a lo siguiente sin decirlo y deja de responder a sus teclas: se perdería la
 respuesta. Por eso `main` es siempre el mismo, y lleva el foco mientras se comprueba.

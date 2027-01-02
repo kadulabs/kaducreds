@@ -5,12 +5,12 @@ desde una copia del repositorio.
 
 ```ts
 import { readFile, writeFile } from 'node:fs/promises'
-import { openKey, signCredential, validateCredential, verifyCredential } from 'kaducreds'
+import { describeProblem, openKey, signCredential, validateCredential, verifyCredential } from 'kaducreds'
 
 const credential = JSON.parse(await readFile('diploma.jsonld', 'utf8'))
 
 const { valid, problems } = await validateCredential(credential)
-if (!valid) console.log(problems) // [{ property: 'issuer', node: 'urn:credential:…', message: '…' }]
+if (!valid) console.log(problems.map(describeProblem)) // ['issuer: falta (en EuropeanDigitalCredential …)']
 
 const key = await openKey({ type: 'p12', file: 'sello.p12' }) // la contraseña, en KADUCREDS_PASSWORD
 try {
@@ -52,6 +52,22 @@ for await (const { student, code, credential, pdf } of issueCredentials({
   `readProgramme(contenido, { esco: await openEsco({ cacheDirectory }) })`. Si no, no se comprueba. Sin `cacheDirectory`, se descarga cada vez.
 - **`issueCredentials`** las da de una en una, ya validadas y sin sellar. Los formatos están en [la guía](issue.md).
 
+## Completar las de otro programa
+
+```ts
+import { prepareCredential } from 'kaducreds'
+
+const { credential, added, drawPdf } = await prepareCredential(await readFile('asistencia.jsonld'), { institution, status })
+```
+
+- **`signCredential` no completa nada**: sella exactamente lo que se le da. Si le puede faltar algo, llama antes a `prepareCredential`.
+- **`added`** son las propiedades que no tenía. Si no le faltaba nada, `credential` es la misma.
+- **`drawPdf`** sólo está si el diploma se ha dibujado aquí. De `institution` se usan el color y el logotipo, y con `status` se puede [anular](#anular).
+- **No la valida.** Lo que no se puede poner solo, como quien la emite, lo dice después `validateCredential`. Lo demás está en [la guía](own-credentials.md).
+
+Lo que dice cualquier credencial, en partes, campos y valores listos para enseñarlos, se lee con `readDocument(credential, 'es')`, de `kaducreds/reading`. Es lo
+que usan el diploma y el visor, y funciona también en un navegador.
+
 ## Sellar y comprobar
 
 - **`openKey`** admite [las mismas claves que el comando](seal.md#la-configuración). Abre una vez el dispositivo, sella todas las que hagan
@@ -91,8 +107,7 @@ await register.revoke(ids)
 ```
 
 - **Sella la lista antes de apuntarlo en el registro**: si el sello falla, no ha cambiado nada.
-- **Una credencial de otro programa** también puede estar en la lista: `register.assign(id)` da el `credentialStatus` que tiene que llevar, junto al contexto
-  `https://www.w3.org/ns/credentials/status/v1`.
+- **Una credencial de otro programa** también puede estar en la lista: se la pone [`prepareCredential`](#completar-las-de-otro-programa), con `status: register`.
 - Lo demás está en [la guía](revoke.md).
 
 ## Los errores

@@ -19,12 +19,13 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | 2 | Generarlas a partir de un título y sus notas, con el diploma y la imagen de cada universidad | Terminada |
 | 3 | Leer el título de un documento de Word, y dejar las credenciales en la cartera Europass | Terminada |
 | 4 | Verlas y comprobarlas en una página web de la universidad | Terminada |
+| 5 | Emitir cualquier credencial del modelo europeo, escrita a mano o con otro programa | En marcha |
 
 ## Etapa 1: validar, sellar y verificar
 
 | Requisito | Qué |
 |---|---|
-| RF-VAL-01 | Validar una credencial con las reglas de la Comisión Europea, sin conexión, y decir qué propiedad falla y dónde |
+| RF-VAL-01 | Validar una credencial con las reglas de la Comisión Europea, sin conexión, y decir en castellano qué propiedad falla, por qué y dónde |
 | RF-SEL-01 | Sellar en el formato que usa Europass (JAdES), en los niveles B, T, LT y LTA |
 | RF-SEL-02 | Usar la clave donde esté: un fichero `.p12`, un token o HSM, o un prestador de firma remota |
 | RF-SEL-03 | No sellar lo que está mal: una credencial que no es válida, la de otra organización, o con un certificado revocado |
@@ -61,6 +62,16 @@ La única fuente de lo que tiene que hacer Kadu Creds. Los cambios citan los có
 | RF-VIS-01 | Una página web, con la imagen de la universidad, donde cualquiera abre una credencial, la lee y ve si es auténtica |
 | RF-VIS-02 | Una credencial que no es válida no puede parecerlo, tampoco en una captura de un trozo de la página ni impresa |
 | RF-VIS-03 | Abrir en el visor una credencial desde una dirección, sin tener el fichero. Sólo de las webs que elija la universidad |
+
+## Etapa 5: credenciales propias
+
+| Requisito | Qué |
+|---|---|
+| RF-LIB-01 | Completar antes de sellarla una credencial hecha con otro programa, con lo que exige el modelo europeo y no depende de lo que acredita. Decir qué se ha puesto, y no cambiar nada de lo que tiene |
+| RF-LIB-02 | Dibujar el diploma de cualquier credencial del modelo europeo, también con datos que no son del modelo |
+| RF-LIB-03 | Verla antes de sellarla, tal como va a quedar |
+| RF-LIB-04 | Poder anularla como las que se generan aquí |
+| RF-LIB-05 | Emitir muchas iguales con un modelo y una tabla, sin escribir una por persona |
 
 ## Lo que se exige siempre
 

@@ -246,4 +246,5 @@ Una persona puede tener la credencial de una microcredencial en diciembre y la d
 - El diploma tiene letras latinas. Un nombre en cirílico o en griego sale con las fuentes del ordenador, si las tiene: hay que mirarlo antes de
   sellar.
 
-Si hace falta algo de esto, la credencial también se puede escribir de otra forma y [sellarla](seal.md) con lo mismo.
+Si hace falta algo de esto, o un certificado que no es de un título ni de una microcredencial, [escribe tú la credencial](own-credentials.md): el diploma, el
+sello y lo demás son los mismos.
