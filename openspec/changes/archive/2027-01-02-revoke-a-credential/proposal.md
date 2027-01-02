@@ -25,8 +25,7 @@ otros emisores se entienden; y decir el motivo.
 
 - *Un servicio que conteste por cada credencial.* Hay que mantenerlo en marcha, y quien lo lleva sabe qué credencial mira cada uno.
 - *Una lista de identificadores anulados.* Diría en público cuáles son.
-- *Que todas las credenciales lleven el sitio de la lista sin pedirlo.* Su dirección es para siempre, y no se ha podido probar qué hace la cartera Europass
-  con una así.
+- *Que todas las credenciales lleven el sitio de la lista sin pedirlo.* Su dirección es para siempre, y la tiene que elegir la universidad.
 
 ## Capabilities
 

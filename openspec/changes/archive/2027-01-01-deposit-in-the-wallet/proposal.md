@@ -33,8 +33,6 @@ repitiendo la misma orden, sin enviar nada dos veces; y cuando con el servicio e
 **Queda fuera:** enviar las credenciales por correo desde la universidad, que ya tiene con qué hacerlo; otras carteras; y retirar una credencial,
 que en la cartera sólo puede hacer su dueño.
 
-**No se ha podido comprobar** contra el servicio de verdad: está parado, y sólo admite sellos de las listas de confianza europeas.
-
 **Descartado:**
 
 - *Enviar varias a la vez.* El servicio es compartido y comprueba cada sello; la Comisión pide no saturarlo.
