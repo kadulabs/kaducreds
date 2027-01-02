@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      /* La letra está en esta carpeta, con su licencia. En un solo fichero van todos los grosores, de 400 a 700. */
+      @font-face { font-family: "Familjen Grotesk"; font-weight: 400 700; src: url("FamiljenGrotesk.woff2") }
+
+      @page { size: A4 portrait; margin: 0 }
+
+      :root {
+        --color: {{color}};                      /* los de la universidad: se cambian en kaducreds.json */
+        --secondary-color: {{secondaryColor}};   /* si no hay segundo, es igual que el primero */
+        --ink: #1d1d1f;
+        --quiet: #5c5c61;
+        --margin: 17mm;
+        --column-width: 55mm;   /* la columna de color */
+        --logo-height: 20mm;
+        --name-size: 56pt;
+        --title-size: 27pt;
+        --text-size: 15pt;
+        --notice-size: 10pt;
+      }
+
+      * { margin: 0; box-sizing: border-box }
+      body {
+        height: 100vh; display: flex; flex-direction: column;
+        font: 400 var(--text-size)/1.35 "Familjen Grotesk"; color: var(--ink);
+      }
+
+      /* Arriba, quién, a todo lo ancho. Un nombre largo ocupa más líneas y empuja hacia abajo lo demás. */
+      .who { padding: 15mm var(--margin) 8mm }
+      .issuer { font-size: 20pt; font-weight: 700; line-height: 1.2; text-wrap: balance }
+      .logo { display: block; height: var(--logo-height); max-width: 150mm; object-fit: contain; object-position: left }
+      /* Un logotipo hecho para un fondo oscuro lleva debajo una placa. */
+      {{#logoForDark}}.issuer { width: fit-content; padding: 4mm; background: oklch(from var(--color) min(l, 0.45) c h) }{{/logoForDark}}
+      .certifies { margin-top: 12mm }
+      /* «text-fit» sólo actúa si un apellido larguísimo no cabe entero en una línea: entonces encoge el nombre. */
+      .name {
+        margin-top: 2mm; font-size: var(--name-size); font-weight: 700; line-height: 1.04;
+        text-wrap: balance; text-fit: shrink;
+      }
+
+      /* Abajo, qué. La columna de color va del nombre al final de la hoja: con un nombre corto, es más alta. */
+      .what { flex: 1; display: flex }
+      .text { flex: 1; display: flex; flex-direction: column; padding: 0 10mm 13mm var(--margin) }
+      .column { width: var(--column-width); background: var(--color); border-left: 3mm solid var(--secondary-color) }
+      .title { margin: 1.5mm 0 2mm; font-size: var(--title-size); font-weight: 700; line-height: 1.12; text-wrap: balance }
+
+      .facts { margin-top: auto; padding-top: 5mm }
+      .fact { display: flex; padding: 0.9mm 0; border-top: 0.25mm solid #b8b8bd }
+      .label { width: 38mm; color: var(--quiet) }
+      .notice { margin-top: 4mm; font-size: var(--notice-size); color: var(--quiet); text-wrap: balance }
+    </style>
+  </head>
+  <body>
+    <div class="who">
+      <div class="issuer">
+        {{#logo}}<img class="logo" src="{{logo}}" />{{/logo}}
+        <!-- El nombre sólo sale si no hay logotipo. Si el tuyo no lo lleva escrito, quita los dos signos. -->
+        {{^logo}}
+        <p>{{institution}}</p>
+        {{/logo}}
+      </div>
+      <p class="certifies">{{certifies}}</p>
+      <p class="name">{{student}}</p>
+    </div>
+
+    <div class="what">
+      <div class="text">
+        <p>{{hasPassed}}</p>
+        <p class="title">{{title}}</p>
+        <!-- Un taller, por ejemplo, no tiene tipo de título. -->
+        {{#kind}}
+        <p>{{kind}}</p>
+        {{/kind}}
+
+        <!-- Créditos, horas, nota, nivel, fecha y hasta cuándo vale: sólo salen los que hay. -->
+        <div class="facts">
+          {{#facts}}
+          <div class="fact">
+            <p class="label">{{label}}</p>
+            <p>{{value}}</p>
+          </div>
+          {{/facts}}
+        </div>
+        <p class="notice">{{notice}}</p>
+      </div>
+      <div class="column"></div>
+    </div>
+  </body>
+</html>

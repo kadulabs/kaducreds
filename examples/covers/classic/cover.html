@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="{{language}}">
+  <head>
+    <meta charset="utf-8" />
+    <title>{{title}}</title>
+    <style>
+      /* Las letras de las revistas y los diplomas de hace un siglo. Están en esta carpeta, con su licencia. */
+      @font-face { font-family: "Old Standard"; src: url("OldStandard-Regular.woff2") }
+      @font-face { font-family: "Old Standard"; font-style: italic; src: url("OldStandard-Italic.woff2") }
+
+      @page { size: A4 landscape; margin: 0 }
+
+      :root {
+        --color: {{color}};                      /* los de la universidad: se cambian en kaducreds.json */
+        --secondary-color: {{secondaryColor}};   /* si no hay segundo, es igual que el primero */
+        --ink: #1d1d1f;
+        --paper: #ffffff;
+        --margin: 12mm;        /* del borde de la hoja al marco */
+        --logo-height: 22mm;
+        --name-size: 56pt;
+        --title-size: 27pt;
+        --text-size: 15pt;
+        --notice-size: 10.5pt;
+      }
+
+      * { margin: 0; box-sizing: border-box }
+      body {
+        height: 100vh; padding: calc(var(--margin) + 8mm) var(--margin) var(--margin);
+        background: var(--paper); color: var(--ink);
+        font: 400 var(--text-size)/1.3 "Old Standard"; text-align: center;
+      }
+
+      /* El marco: una raya gruesa y, por dentro, separada, una fina. La sombra pinta primero el hueco y luego la fina. */
+      .frame {
+        height: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 14mm 9mm;
+        border: 1mm solid var(--color);
+        box-shadow: inset 0 0 0 1.2mm var(--paper), inset 0 0 0 1.5mm var(--secondary-color);
+      }
+
+      /* Quien la emite va encima de la raya de arriba, que se abre para dejarle sitio: sube la mitad de lo que mide. */
+      .issuer {
+        height: var(--logo-height); margin-top: calc(var(--logo-height) / -2); padding: 0 9mm;
+        display: flex; align-items: center; background: var(--paper);
+      }
+      .logo { height: var(--logo-height); max-width: 150mm; object-fit: contain }
+      /* Un logotipo hecho para un fondo oscuro lleva debajo una placa. */
+      {{#logoForDark}}.issuer { background: oklch(from var(--color) min(l, 0.45) c h) } .logo { height: 15mm }{{/logoForDark}}
+      .institution {
+        max-width: 190mm; font-size: 21pt; line-height: 1.25; text-wrap: balance;
+        text-transform: uppercase; letter-spacing: 0.07em;
+      }
+
+      .certifies { margin-top: auto }
+      .certifies, .has-passed { font-size: 18pt; font-style: italic }
+      /* Un nombre puede tener más de 60 letras: las dos últimas propiedades lo encogen hasta que cabe en una línea. */
+      .name {
+        width: 100%; margin: 2mm 0 1mm;
+        font-size: var(--name-size); line-height: 1.25; white-space: nowrap; text-fit: shrink;
+      }
+      .title { margin-top: 3mm; font-size: var(--title-size); line-height: 1.2; text-wrap: balance }
+      .kind { margin-top: 2.5mm; font-size: 13pt; text-transform: uppercase; letter-spacing: 0.12em }
+
+      .facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 2mm 8mm; margin-top: auto }
+      .label { font-size: 13pt; font-style: italic }
+      .notice { margin-top: 6mm; font-size: var(--notice-size); text-wrap: balance }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <div class="issuer">
+        {{#logo}}<img class="logo" src="{{logo}}" />{{/logo}}
+        <!-- El nombre sólo sale si no hay logotipo. Si el tuyo no lo lleva escrito, quita los dos signos. -->
+        {{^logo}}
+        <p class="institution">{{institution}}</p>
+        {{/logo}}
+      </div>
+
+      <p class="certifies">{{certifies}}</p>
+      <p class="name">{{student}}</p>
+      <p class="has-passed">{{hasPassed}}</p>
+      <p class="title">{{title}}</p>
+      <!-- Un taller, por ejemplo, no tiene tipo de título. -->
+      {{#kind}}
+      <p class="kind">{{kind}}</p>
+      {{/kind}}
+
+      <!-- Créditos, horas, nota, nivel, fecha y hasta cuándo vale: sólo salen los que hay. -->
+      <div class="facts">
+        {{#facts}}
+        <div>
+          <p class="label">{{label}}</p>
+          <p>{{value}}</p>
+        </div>
+        {{/facts}}
+      </div>
+      <p class="notice">{{notice}}</p>
+    </div>
+  </body>
+</html>
